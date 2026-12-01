@@ -542,52 +542,13 @@ def navigation():
 
 def home_page():
 
-    # ===== WELCOME BANNER =====
-    st.markdown("""
-    <div style="
-        background: linear-gradient(135deg, #0f172a, #172554, #1e40af);
-        padding: 40px;
-        border-radius: 20px;
-        border: 1px solid #3b82f6;
-        margin-bottom: 30px;
-    ">
-        <p style="
-            color: #38bdf8;
-            font-size: 13px;
-            font-weight: bold;
-            letter-spacing: 3px;
-        ">PERSONAL ENGINEERING PORTFOLIO</p>
+    st.title("HELLO, GERALD!")
 
-        <h1 style="
-            color: white !important;
-            font-size: 38px;
-            font-weight: 800;
-        ">Hello, Gerald!</h1>
+    st.subheader("Welcome to The Engineer's Hub")
 
-        <h3 style="color: #93c5fd !important;">
-            Welcome to Your Digital Space.
-        </h3>
+    st.write("This is a visibility test.")
 
-        <p style="
-            color: #e2e8f0 !important;
-            font-size: 15px;
-        ">
-            Explore my academic journey, engineering interests,
-            personal achievements, and development projects.
-        </p>
-
-        <p style="color: #38bdf8 !important; font-weight: bold;">
-            ⚙️ Mechanical Engineering | Student Developer
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # ===== ACADEMIC OVERVIEW =====
-    st.markdown("""
-    <h2 style="color:#ffffff !important;">
-        📊 Academic Overview
-    </h2>
-    """, unsafe_allow_html=True)
+    st.info("If you can read this, Streamlit is displaying text correctly.")
 
     col1, col2, col3 = st.columns(3)
 
@@ -600,91 +561,15 @@ def home_page():
     with col3:
         st.metric("SECTION", "BSME-2B")
 
-    st.write("")
+    st.divider()
 
-    # ===== UNIVERSITY INFORMATION =====
-    st.markdown("""
-    <div style="
-        background: #162338;
-        padding: 25px;
-        border-radius: 15px;
-        border: 1px solid #334155;
-        margin-bottom: 20px;
-    ">
-        <h3 style="color:#38bdf8 !important;">
-            🎓 University Information
-        </h3>
-        <p style="color:#ffffff !important; font-weight:bold;">
-            North Eastern Mindanao State University
-        </p>
-        <p style="color:#cbd5e1 !important;">
-            Bislig Campus
-        </p>
-        <p style="color:#cbd5e1 !important;">
-            Bachelor of Science in Mechanical Engineering
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.header("About This Application")
 
-    # ===== ABOUT APPLICATION =====
-    st.markdown("""
-    <h2 style="color:#ffffff !important;">
-        ⚙️ About This Application
-    </h2>
-
-    <div style="
-        background: #162338;
-        padding: 25px;
-        border-radius: 15px;
-        border: 1px solid #334155;
-    ">
-        <h3 style="color:#38bdf8 !important;">
-            Your Personal Digital Portfolio
-        </h3>
-
-        <p style="
-            color:#e2e8f0 !important;
-            font-size:14px;
-            line-height:1.9;
-        ">
-            This application serves as my personal digital profile,
-            showcasing my personal introduction, educational background,
-            academic journey, and developer information.
-        </p>
-
-        <p style="
-            color:#e2e8f0 !important;
-            font-size:14px;
-            line-height:1.9;
-        ">
-            Explore the different sections using the navigation menu
-            and discover more about my interests, experiences,
-            and aspirations as an aspiring Mechanical Engineer.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.write("")
-
-    # ===== FOOTER BANNER =====
-    st.markdown("""
-    <div style="
-        background: linear-gradient(90deg, #102b49, #172554);
-        padding: 20px;
-        border-radius: 12px;
-        text-align: center;
-        border: 1px solid #334155;
-    ">
-        <p style="
-            color:#7dd3fc !important;
-            font-size:12px;
-            font-weight:bold;
-            letter-spacing:2px;
-        ">
-            ENGINEERING • INNOVATION • CREATIVITY
-        </p>
-    </div>
-    """, unsafe_allow_html=True)    
+    st.write(
+        "This application showcases my personal profile, "
+        "educational background, academic journey, and "
+        "developer information."
+    )
     
 # ==========================================
 # ABOUT ME
