@@ -619,7 +619,7 @@ def home_page():
         border: 1px solid #334e75;
     ">
         <h1 style="color: white !important;">
-            Hello, Gerald!
+            Hello, Welcome!
         </h1>
         <h3 style="color: #60a5fa !important;">
             Welcome to The Engineer's Hub
