@@ -318,6 +318,37 @@ section[data-testid="stSidebar"] .stButton > button p {
     box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
 }
 
+/* ==========================================
+   FINAL HERO HEADING VISIBILITY FIX
+========================================== */
+
+/* WELCOME heading */
+.hero h1 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 42px !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Gerald Brandon Angus Seriño */
+.hero h2 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 34px !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Hero descriptions */
+.hero p {
+    color: #e2e8f0 !important;
+    -webkit-text-fill-color: #e2e8f0 !important;
+    opacity: 1 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
