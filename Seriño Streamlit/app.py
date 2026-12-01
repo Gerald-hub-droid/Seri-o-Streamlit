@@ -27,7 +27,8 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: #f4f6fa;
+    background: #0b1120 !important;
+    color: #e2e8f0;
 }
 
 #MainMenu, footer {
@@ -118,10 +119,19 @@ html, body, [class*="css"] {
 }
 
 div[data-testid="stMetric"] {
-    background: white;
-    padding: 20px;
-    border-radius: 15px;
-    border: 1px solid #e2e8f0;
+    background: linear-gradient(145deg, #162338, #1e293b);
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #38bdf8 !important;
 }
 
 /* ==========================================
@@ -440,7 +450,6 @@ def navigation():
         st.session_state.page = "Home"
         st.rerun()
 
-
 # ==========================================
 # HOME PAGE
 # ==========================================
@@ -448,34 +457,120 @@ def navigation():
 def home_page():
 
     st.markdown("""
-    <div class="hero">
-        <h1>Hello, Welcome!</h1>
-        <h2>I'm Gerald Brandon Angus Seriño</h2>
-        <p>Welcome to my personal application.</p>
+    <div style="
+        background: linear-gradient(135deg, #111c35, #172554, #1e3a5f);
+        padding: 45px 35px;
+        border-radius: 22px;
+        border: 1px solid #334e75;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+    ">
+        <p style="
+            color: #38bdf8;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 3px;
+        ">PERSONAL ENGINEERING PORTFOLIO</p>
+
+        <h1 style="
+            color: #ffffff !important;
+            font-size: 38px;
+            font-weight: 800;
+        ">Hello, Gerald!</h1>
+
+        <h2 style="
+            color: #60a5fa !important;
+            font-size: 23px;
+        ">Welcome to Your Digital Space.</h2>
+
+        <p style="
+            color: #cbd5e1 !important;
+            font-size: 15px;
+            line-height: 1.8;
+        ">
+            Explore my academic journey, engineering interests,
+            personal achievements, and development projects.
+        </p>
+
+        <p style="
+            color: #7dd3fc;
+            font-size: 13px;
+            font-weight: 600;
+        ">
+            ⚙️ Mechanical Engineering | Student Developer
+        </p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown('<div class="section-title">Dashboard</div>',
-                unsafe_allow_html=True)
+    st.markdown("""
+    <h2 style="color:#ffffff; font-size:25px;">
+        Academic Overview
+    </h2>
+    """, unsafe_allow_html=True)
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("Year Level", "2nd Year")
-    col2.metric("Program", "BSME")
-    col3.metric("Section", "BSME-2B")
+    with col1:
+        st.metric("Year Level", "2nd Year")
+
+    with col2:
+        st.metric("Program", "BSME")
+
+    with col3:
+        st.metric("Section", "BSME-2B")
 
     st.markdown("---")
 
-    st.subheader("About This Application")
+    st.markdown("""
+    <h2 style="color:#ffffff;">About This Application</h2>
 
-    st.write("""
-    This application serves as my personal digital profile,
-    showcasing my personal introduction, educational background,
-    academic journey, and developer information.
+    <div style="
+        background: #162338;
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid #334155;
+        margin-top: 15px;
+    ">
+        <h3 style="color:#38bdf8;">
+            ⚙️ Your Personal Digital Portfolio
+        </h3>
 
-    Explore the different sections using the navigation menu.
-    """)
+        <p style="
+            color:#cbd5e1;
+            font-size:14px;
+            line-height:1.9;
+        ">
+            This application serves as my personal digital profile,
+            showcasing my personal introduction, educational background,
+            academic journey, and developer information.
 
+            Explore the different sections using the navigation menu
+            and discover more about my interests, experiences,
+            and aspirations as an aspiring Mechanical Engineer.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div style="
+        background: linear-gradient(90deg, #102b49, #172554);
+        padding: 18px;
+        border-radius: 14px;
+        text-align: center;
+        margin-top: 25px;
+        border: 1px solid #334e75;
+    ">
+        <p style="
+            color:#7dd3fc;
+            font-weight:700;
+            letter-spacing:2px;
+            font-size:12px;
+        ">
+            ENGINEERING • INNOVATION • CREATIVITY
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    
 # ==========================================
 # ABOUT ME
 # ==========================================
