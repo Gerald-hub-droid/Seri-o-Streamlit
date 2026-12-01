@@ -260,6 +260,64 @@ section[data-testid="stSidebar"] .stButton > button p {
     color: #172554 !important;
 }
 
+/* ==========================================
+   WELCOME SCREEN TEXT VISIBILITY FIX
+========================================== */
+
+/* Hero section */
+.hero {
+    background: linear-gradient(
+        135deg,
+        #0f172a,
+        #172554,
+        #334155
+    );
+    color: #ffffff !important;
+}
+
+/* Hero headings */
+.hero h1,
+.hero h2,
+.hero h3 {
+    color: #ffffff !important;
+}
+
+/* Hero paragraphs */
+.hero p {
+    color: #cbd5e1 !important;
+}
+
+/* Get Started button */
+.stButton > button {
+    background: linear-gradient(
+        90deg,
+        #1d4ed8,
+        #2563eb
+    ) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    min-height: 50px;
+}
+
+/* Button text */
+.stButton > button p,
+.stButton > button span {
+    color: #ffffff !important;
+}
+
+/* Button hover effect */
+.stButton > button:hover {
+    background: linear-gradient(
+        90deg,
+        #2563eb,
+        #3b82f6
+    ) !important;
+    color: #ffffff !important;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+}
+
 </style>
 """, unsafe_allow_html=True)
 
