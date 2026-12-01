@@ -445,6 +445,54 @@ hr {
     color: #94a3b8 !important;
 }
 
+/* ==========================================
+   HOME PAGE HEADING VISIBILITY
+========================================== */
+
+/* Main headings */
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+/* Streamlit subheaders */
+.stApp [data-testid="stHeader"] {
+    color: #ffffff !important;
+}
+
+/* Markdown headings */
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Body text */
+.stApp p,
+.stApp label {
+    color: #cbd5e1 !important;
+}
+
+/* Metric labels */
+[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+/* Metric values */
+[data-testid="stMetricValue"] {
+    color: #38bdf8 !important;
+}
+
+/* Info messages */
+[data-testid="stAlert"] p {
+    color: #ffffff !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
