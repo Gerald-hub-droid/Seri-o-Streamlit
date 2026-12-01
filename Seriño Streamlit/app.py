@@ -542,94 +542,121 @@ def navigation():
 
 def home_page():
 
+    # ===== WELCOME BANNER =====
     st.markdown("""
     <div style="
-        background: linear-gradient(135deg, #111c35, #172554, #1e3a5f);
-        padding: 45px 35px;
-        border-radius: 22px;
-        border: 1px solid #334e75;
+        background: linear-gradient(135deg, #0f172a, #172554, #1e40af);
+        padding: 40px;
+        border-radius: 20px;
+        border: 1px solid #3b82f6;
         margin-bottom: 30px;
-        box-shadow: 0 8px 25px rgba(0,0,0,0.25);
     ">
         <p style="
             color: #38bdf8;
-            font-size: 12px;
-            font-weight: 700;
+            font-size: 13px;
+            font-weight: bold;
             letter-spacing: 3px;
         ">PERSONAL ENGINEERING PORTFOLIO</p>
 
         <h1 style="
-            color: #ffffff !important;
+            color: white !important;
             font-size: 38px;
             font-weight: 800;
         ">Hello, Gerald!</h1>
 
-        <h2 style="
-            color: #60a5fa !important;
-            font-size: 23px;
-        ">Welcome to Your Digital Space.</h2>
+        <h3 style="color: #93c5fd !important;">
+            Welcome to Your Digital Space.
+        </h3>
 
         <p style="
-            color: #cbd5e1 !important;
+            color: #e2e8f0 !important;
             font-size: 15px;
-            line-height: 1.8;
         ">
             Explore my academic journey, engineering interests,
             personal achievements, and development projects.
         </p>
 
-        <p style="
-            color: #7dd3fc;
-            font-size: 13px;
-            font-weight: 600;
-        ">
+        <p style="color: #38bdf8 !important; font-weight: bold;">
             ⚙️ Mechanical Engineering | Student Developer
         </p>
     </div>
     """, unsafe_allow_html=True)
 
+    # ===== ACADEMIC OVERVIEW =====
     st.markdown("""
-    <h2 style="color:#ffffff; font-size:25px;">
-        Academic Overview
+    <h2 style="color:#ffffff !important;">
+        📊 Academic Overview
     </h2>
     """, unsafe_allow_html=True)
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric("Year Level", "2nd Year")
+        st.metric("YEAR LEVEL", "2nd Year")
 
     with col2:
-        st.metric("Program", "BSME")
+        st.metric("PROGRAM", "BSME")
 
     with col3:
-        st.metric("Section", "BSME-2B")
+        st.metric("SECTION", "BSME-2B")
 
-    st.markdown("---")
+    st.write("")
 
+    # ===== UNIVERSITY INFORMATION =====
     st.markdown("""
-    <h2 style="color:#ffffff;">About This Application</h2>
+    <div style="
+        background: #162338;
+        padding: 25px;
+        border-radius: 15px;
+        border: 1px solid #334155;
+        margin-bottom: 20px;
+    ">
+        <h3 style="color:#38bdf8 !important;">
+            🎓 University Information
+        </h3>
+        <p style="color:#ffffff !important; font-weight:bold;">
+            North Eastern Mindanao State University
+        </p>
+        <p style="color:#cbd5e1 !important;">
+            Bislig Campus
+        </p>
+        <p style="color:#cbd5e1 !important;">
+            Bachelor of Science in Mechanical Engineering
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ===== ABOUT APPLICATION =====
+    st.markdown("""
+    <h2 style="color:#ffffff !important;">
+        ⚙️ About This Application
+    </h2>
 
     <div style="
         background: #162338;
         padding: 25px;
-        border-radius: 16px;
+        border-radius: 15px;
         border: 1px solid #334155;
-        margin-top: 15px;
     ">
-        <h3 style="color:#38bdf8;">
-            ⚙️ Your Personal Digital Portfolio
+        <h3 style="color:#38bdf8 !important;">
+            Your Personal Digital Portfolio
         </h3>
 
         <p style="
-            color:#cbd5e1;
+            color:#e2e8f0 !important;
             font-size:14px;
             line-height:1.9;
         ">
             This application serves as my personal digital profile,
             showcasing my personal introduction, educational background,
             academic journey, and developer information.
+        </p>
 
+        <p style="
+            color:#e2e8f0 !important;
+            font-size:14px;
+            line-height:1.9;
+        ">
             Explore the different sections using the navigation menu
             and discover more about my interests, experiences,
             and aspirations as an aspiring Mechanical Engineer.
@@ -637,25 +664,27 @@ def home_page():
     </div>
     """, unsafe_allow_html=True)
 
+    st.write("")
+
+    # ===== FOOTER BANNER =====
     st.markdown("""
     <div style="
         background: linear-gradient(90deg, #102b49, #172554);
-        padding: 18px;
-        border-radius: 14px;
+        padding: 20px;
+        border-radius: 12px;
         text-align: center;
-        margin-top: 25px;
-        border: 1px solid #334e75;
+        border: 1px solid #334155;
     ">
         <p style="
-            color:#7dd3fc;
-            font-weight:700;
-            letter-spacing:2px;
+            color:#7dd3fc !important;
             font-size:12px;
+            font-weight:bold;
+            letter-spacing:2px;
         ">
             ENGINEERING • INNOVATION • CREATIVITY
         </p>
     </div>
-    """, unsafe_allow_html=True)
+    """, unsafe_allow_html=True)    
     
 # ==========================================
 # ABOUT ME
