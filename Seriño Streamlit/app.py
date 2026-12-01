@@ -664,39 +664,103 @@ def home_page():
 
 def about_page():
 
-    st.markdown('<div class="section-title">About Me</div>',
-                unsafe_allow_html=True)
+    st.markdown("""
+    <h1 style="color:#ffffff !important;">
+        👨‍💻 About Me
+    </h1>
+    <p style="color:#38bdf8 !important;">
+        GET TO KNOW ME
+    </p>
+    """, unsafe_allow_html=True)
 
     st.markdown(f"""
-    <div class="profile-card">
-        <h2 style="color:#172554;">{NAME}</h2>
-        <p style="color:#64748b;">
-        Aspiring Mechanical Engineer | Technology Enthusiast
+    <div style="
+        background: linear-gradient(145deg, #162338, #1e293b);
+        padding: 30px;
+        border-radius: 20px;
+        border: 1px solid #334e75;
+        margin-top: 20px;
+    ">
+
+        <h2 style="
+            color:#ffffff !important;
+            font-size:28px;
+        ">{NAME}</h2>
+
+        <p style="
+            color:#38bdf8 !important;
+            font-weight:600;
+        ">
+            Aspiring Mechanical Engineer | Technology Enthusiast
         </p>
-        <hr>
-        <p style="color:#334155; line-height:1.9;">
-        Hello! My name is <b>{NAME}</b>. I am currently a sophomore
-        student pursuing a Bachelor of Science in Mechanical
-        Engineering at North Eastern Mindanao State University
-        (NEMSU) - Bislig Campus.
-        <br><br>
-        My academic journey includes elementary education,
-        the Special Program in the Arts (SPA) - Media Arts section
-        during junior high school, and the Science, Technology,
-        Engineering, and Mathematics (STEM) strand during senior
-        high school.
-        <br><br>
-        I am interested in creativity, technology, engineering,
-        innovation, and application development. I enjoy learning
-        new things and exploring ideas that can help me grow
-        academically and personally.
-        <br><br>
-        My goal is to continuously improve my knowledge and
-        abilities while creating meaningful and practical solutions.
+
+        <hr style="border-color:#334155;">
+
+        <p style="
+            color:#e2e8f0 !important;
+            font-size:15px;
+            line-height:2;
+        ">
+            Hello! My name is <b>{NAME}</b>. I am currently a sophomore
+            student pursuing a Bachelor of Science in Mechanical
+            Engineering at North Eastern Mindanao State University
+            (NEMSU) - Bislig Campus.
         </p>
+
+        <p style="
+            color:#cbd5e1 !important;
+            font-size:15px;
+            line-height:2;
+        ">
+            My academic journey includes elementary education,
+            the Special Program in the Arts (SPA) - Media Arts section
+            during junior high school, and the Science, Technology,
+            Engineering, and Mathematics (STEM) strand during senior
+            high school.
+        </p>
+
+        <p style="
+            color:#cbd5e1 !important;
+            font-size:15px;
+            line-height:2;
+        ">
+            I am interested in creativity, technology, engineering,
+            innovation, and application development. I enjoy learning
+            new things and exploring ideas that can help me grow
+            academically and personally.
+        </p>
+
+        <p style="
+            color:#cbd5e1 !important;
+            font-size:15px;
+            line-height:2;
+        ">
+            My goal is to continuously improve my knowledge and
+            abilities while creating meaningful and practical solutions.
+        </p>
+
     </div>
     """, unsafe_allow_html=True)
 
+    st.write("")
+
+    st.markdown("""
+    <div style="
+        background:#102b49;
+        padding:18px;
+        border-radius:14px;
+        text-align:center;
+        border:1px solid #334e75;
+    ">
+        <p style="
+            color:#7dd3fc !important;
+            font-weight:bold;
+            letter-spacing:2px;
+        ">
+            ENGINEERING • INNOVATION • CREATIVITY
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
 # ==========================================
 # EDUCATIONAL BACKGROUND
@@ -704,51 +768,111 @@ def about_page():
 
 def education_page():
 
-    st.markdown(
-        '<div class="section-title">Educational Background</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <h1 style="color:#ffffff !important;">
+        🎓 Educational Background
+    </h1>
+    <p style="color:#38bdf8 !important;">
+        MY ACADEMIC JOURNEY
+    </p>
+    """, unsafe_allow_html=True)
 
     education = [
         {
             "level": "Elementary Education",
             "school": "Mangagoy Hilltop Elementary School",
             "years": "2013–2019",
-            "details": "Elementary Graduate"
+            "details": "Elementary Graduate",
+            "icon": "🏫"
         },
         {
             "level": "Junior High School",
             "school": "Tabon Maximino Estrella National High School (TMENHS)",
             "years": "2019–2023",
-            "details": "Section: Special Program in the Arts (SPA) – Media Arts"
+            "details": "Special Program in the Arts (SPA) – Media Arts",
+            "icon": "🎨"
         },
         {
             "level": "Senior High School",
             "school": "Tabon Maximino Estrella National High School (TMENHS)",
             "years": "2023–2025",
-            "details": "Strand: Science, Technology, Engineering, and Mathematics (STEM)"
+            "details": "Science, Technology, Engineering, and Mathematics (STEM)",
+            "icon": "🔬"
         },
         {
             "level": "College Education",
             "school": "North Eastern Mindanao State University (NEMSU) – Bislig Campus",
             "years": "2025–Present",
-            "details": "Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B"
+            "details": "Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B",
+            "icon": "⚙️"
         }
     ]
 
     for item in education:
+
         st.markdown(f"""
-        <div class="profile-card">
-            <div class="info-label">{item['years']}</div>
-            <h3 style="color:#172554;">{item['level']}</h3>
-            <p style="color:#334155;font-weight:600;">
+        <div style="
+            background: linear-gradient(145deg, #162338, #1e293b);
+            padding: 25px;
+            border-radius: 18px;
+            border: 1px solid #334e75;
+            margin: 18px 0;
+            border-left: 5px solid #38bdf8;
+        ">
+
+            <p style="
+                color:#38bdf8 !important;
+                font-size:13px;
+                font-weight:bold;
+                letter-spacing:2px;
+            ">
+                {item['years']}
+            </p>
+
+            <h2 style="
+                color:#ffffff !important;
+                font-size:23px;
+            ">
+                {item['icon']} {item['level']}
+            </h2>
+
+            <p style="
+                color:#e2e8f0 !important;
+                font-size:16px;
+                font-weight:600;
+            ">
                 {item['school']}
             </p>
-            <p style="color:#64748b;">
+
+            <p style="
+                color:#94a3b8 !important;
+                font-size:14px;
+                line-height:1.8;
+            ">
                 {item['details']}
             </p>
+
         </div>
         """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div style="
+        background:#102b49;
+        padding:18px;
+        border-radius:14px;
+        text-align:center;
+        border:1px solid #334e75;
+        margin-top:25px;
+    ">
+        <p style="
+            color:#7dd3fc !important;
+            font-weight:bold;
+            letter-spacing:2px;
+        ">
+            LEARNING • GROWTH • EXCELLENCE
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
 # ==========================================
 # DEVELOPER PROFILE
