@@ -356,12 +356,43 @@ SECTION = "BSME-2B"
 def welcome_screen():
 
     st.markdown("""
-    <div class="hero">
-        <h1>WELCOME</h1>
-        <p>Discover my profile, academic journey, and personal introduction.</p>
+    <div class="hero" style="
+        background: linear-gradient(135deg, #0f172a, #172554, #334155);
+        padding: 65px 30px;
+        border-radius: 25px;
+        text-align: center;
+        color: #ffffff;
+        margin-bottom: 25px;
+    ">
+        <h1 style="
+            color: #ffffff !important;
+            font-size: 38px;
+            font-weight: 800;
+        ">WELCOME</h1>
+
+        <p style="
+            color: #cbd5e1 !important;
+            font-size: 15px;
+        ">
+            Discover my profile, academic journey, and personal introduction.
+        </p>
+
         <br>
-        <h2>Gerald Brandon Angus Seriño</h2>
-        <p>Aspiring Mechanical Engineer | Student | Future Innovator</p>
+
+        <h2 style="
+            color: #ffffff !important;
+            font-size: 32px;
+            font-weight: 700;
+        ">
+            Gerald Brandon Angus Seriño
+        </h2>
+
+        <p style="
+            color: #cbd5e1 !important;
+            font-size: 15px;
+        ">
+            Aspiring Mechanical Engineer | Student | Future Innovator
+        </p>
     </div>
     """, unsafe_allow_html=True)
 
