@@ -493,6 +493,26 @@ hr {
     color: #ffffff !important;
 }
 
+/* DARK PROFILE AND EDUCATION CARDS */
+
+.dark-card {
+    background: #162338;
+    border: 1px solid #334e75;
+    border-left: 5px solid #38bdf8;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+}
+
+.dark-card h2,
+.dark-card h3 {
+    color: #ffffff !important;
+}
+
+.dark-card p {
+    color: #cbd5e1 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -664,215 +684,114 @@ def home_page():
 
 def about_page():
 
-    st.markdown("""
-    <h1 style="color:#ffffff !important;">
-        👨‍💻 About Me
-    </h1>
-    <p style="color:#38bdf8 !important;">
-        GET TO KNOW ME
-    </p>
-    """, unsafe_allow_html=True)
+    st.title("👨‍💻 About Me")
+    st.caption("GET TO KNOW ME")
 
-    st.markdown(f"""
-    <div style="
-        background: linear-gradient(145deg, #162338, #1e293b);
-        padding: 30px;
-        border-radius: 20px;
-        border: 1px solid #334e75;
-        margin-top: 20px;
-    ">
+    with st.container(border=True):
 
-        <h2 style="
-            color:#ffffff !important;
-            font-size:28px;
-        ">{NAME}</h2>
+        st.header(NAME)
 
-        <p style="
-            color:#38bdf8 !important;
-            font-weight:600;
-        ">
-            Aspiring Mechanical Engineer | Technology Enthusiast
-        </p>
+        st.markdown("### Aspiring Mechanical Engineer")
+        st.caption("Technology Enthusiast | Student Developer")
 
-        <hr style="border-color:#334155;">
+        st.divider()
 
-        <p style="
-            color:#e2e8f0 !important;
-            font-size:15px;
-            line-height:2;
-        ">
-            Hello! My name is <b>{NAME}</b>. I am currently a sophomore
-            student pursuing a Bachelor of Science in Mechanical
-            Engineering at North Eastern Mindanao State University
-            (NEMSU) - Bislig Campus.
-        </p>
+        st.subheader("Personal Introduction")
 
-        <p style="
-            color:#cbd5e1 !important;
-            font-size:15px;
-            line-height:2;
-        ">
-            My academic journey includes elementary education,
-            the Special Program in the Arts (SPA) - Media Arts section
-            during junior high school, and the Science, Technology,
-            Engineering, and Mathematics (STEM) strand during senior
-            high school.
-        </p>
+        st.write(
+            f"Hello! My name is {NAME}. I am currently a "
+            "sophomore student pursuing a Bachelor of Science "
+            "in Mechanical Engineering at North Eastern "
+            "Mindanao State University (NEMSU) - Bislig Campus."
+        )
 
-        <p style="
-            color:#cbd5e1 !important;
-            font-size:15px;
-            line-height:2;
-        ">
-            I am interested in creativity, technology, engineering,
-            innovation, and application development. I enjoy learning
-            new things and exploring ideas that can help me grow
-            academically and personally.
-        </p>
+        st.write(
+            "My academic journey includes elementary education, "
+            "the Special Program in the Arts (SPA) - Media Arts "
+            "section during junior high school, and the Science, "
+            "Technology, Engineering, and Mathematics (STEM) "
+            "strand during senior high school."
+        )
 
-        <p style="
-            color:#cbd5e1 !important;
-            font-size:15px;
-            line-height:2;
-        ">
-            My goal is to continuously improve my knowledge and
-            abilities while creating meaningful and practical solutions.
-        </p>
+        st.write(
+            "I am interested in creativity, technology, engineering, "
+            "innovation, and application development. I enjoy "
+            "learning new things and exploring ideas that can help "
+            "me grow academically and personally."
+        )
 
-    </div>
-    """, unsafe_allow_html=True)
+        st.write(
+            "My goal is to continuously improve my knowledge "
+            "and abilities while creating meaningful and "
+            "practical solutions."
+        )
 
-    st.write("")
+    st.divider()
 
-    st.markdown("""
-    <div style="
-        background:#102b49;
-        padding:18px;
-        border-radius:14px;
-        text-align:center;
-        border:1px solid #334e75;
-    ">
-        <p style="
-            color:#7dd3fc !important;
-            font-weight:bold;
-            letter-spacing:2px;
-        ">
-            ENGINEERING • INNOVATION • CREATIVITY
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.subheader("My Interests")
 
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.info("⚙️ Engineering")
+
+    with col2:
+        st.info("💻 Technology")
+
+    with col3:
+        st.info("💡 Innovation")
+    
 # ==========================================
 # EDUCATIONAL BACKGROUND
 # ==========================================
 
 def education_page():
 
-    st.markdown("""
-    <h1 style="color:#ffffff !important;">
-        🎓 Educational Background
-    </h1>
-    <p style="color:#38bdf8 !important;">
-        MY ACADEMIC JOURNEY
-    </p>
-    """, unsafe_allow_html=True)
+    st.title("🎓 Educational Background")
+    st.caption("MY ACADEMIC JOURNEY")
 
     education = [
         {
             "level": "Elementary Education",
             "school": "Mangagoy Hilltop Elementary School",
             "years": "2013–2019",
-            "details": "Elementary Graduate",
-            "icon": "🏫"
+            "details": "Elementary Graduate"
         },
         {
             "level": "Junior High School",
             "school": "Tabon Maximino Estrella National High School (TMENHS)",
             "years": "2019–2023",
-            "details": "Special Program in the Arts (SPA) – Media Arts",
-            "icon": "🎨"
+            "details": "Special Program in the Arts (SPA) – Media Arts"
         },
         {
             "level": "Senior High School",
             "school": "Tabon Maximino Estrella National High School (TMENHS)",
             "years": "2023–2025",
-            "details": "Science, Technology, Engineering, and Mathematics (STEM)",
-            "icon": "🔬"
+            "details": "Science, Technology, Engineering, and Mathematics (STEM)"
         },
         {
             "level": "College Education",
             "school": "North Eastern Mindanao State University (NEMSU) – Bislig Campus",
             "years": "2025–Present",
-            "details": "Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B",
-            "icon": "⚙️"
+            "details": "Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B"
         }
     ]
 
     for item in education:
 
-        st.markdown(f"""
-        <div style="
-            background: linear-gradient(145deg, #162338, #1e293b);
-            padding: 25px;
-            border-radius: 18px;
-            border: 1px solid #334e75;
-            margin: 18px 0;
-            border-left: 5px solid #38bdf8;
-        ">
+        with st.container(border=True):
 
-            <p style="
-                color:#38bdf8 !important;
-                font-size:13px;
-                font-weight:bold;
-                letter-spacing:2px;
-            ">
-                {item['years']}
-            </p>
+            st.caption(item["years"])
 
-            <h2 style="
-                color:#ffffff !important;
-                font-size:23px;
-            ">
-                {item['icon']} {item['level']}
-            </h2>
+            st.subheader(item["level"])
 
-            <p style="
-                color:#e2e8f0 !important;
-                font-size:16px;
-                font-weight:600;
-            ">
-                {item['school']}
-            </p>
+            st.write(item["school"])
 
-            <p style="
-                color:#94a3b8 !important;
-                font-size:14px;
-                line-height:1.8;
-            ">
-                {item['details']}
-            </p>
+            st.info(item["details"])
 
-        </div>
-        """, unsafe_allow_html=True)
+    st.divider()
 
-    st.markdown("""
-    <div style="
-        background:#102b49;
-        padding:18px;
-        border-radius:14px;
-        text-align:center;
-        border:1px solid #334e75;
-        margin-top:25px;
-    ">
-        <p style="
-            color:#7dd3fc !important;
-            font-weight:bold;
-            letter-spacing:2px;
-        ">
-            LEARNING • GROWTH • EXCELLENCE
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.success("Learning • Growth • Excellence")
 
 # ==========================================
 # DEVELOPER PROFILE
