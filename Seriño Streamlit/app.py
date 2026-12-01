@@ -28,7 +28,15 @@ html, body, [class*="css"] {
 
 .stApp {
     background: #0b1120 !important;
-    color: #e2e8f0;
+    color: #e2e8f0 !important;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: #0b1120 !important;
+}
+
+[data-testid="stHeader"] {
+    background: #0b1120 !important;
 }
 
 #MainMenu, footer {
@@ -357,6 +365,84 @@ section[data-testid="stSidebar"] .stButton > button p {
     color: #e2e8f0 !important;
     -webkit-text-fill-color: #e2e8f0 !important;
     opacity: 1 !important;
+}
+
+/* ===== COMPLETE DARK THEME ===== */
+
+html, body, [class*="css"] {
+    color: #e2e8f0;
+}
+
+.stApp {
+    background-color: #0b1120 !important;
+}
+
+/* Main headings */
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #ffffff !important;
+}
+
+/* Paragraphs and normal text */
+.stApp p {
+    color: #cbd5e1;
+}
+
+/* Hero section */
+.hero {
+    background: linear-gradient(135deg, #0f172a, #172554, #334155) !important;
+    border: 1px solid #334e75;
+}
+
+.hero h1,
+.hero h2 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.hero p {
+    color: #e2e8f0 !important;
+}
+
+/* Dashboard metric cards */
+[data-testid="stMetric"] {
+    background: #162338 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #38bdf8 !important;
+}
+
+/* Dark containers */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #162338 !important;
+    border-color: #334155 !important;
+}
+
+/* Subheaders */
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3 {
+    color: #ffffff !important;
+}
+
+/* Horizontal divider */
+hr {
+    border-color: #334155 !important;
+}
+
+/* Footer */
+.footer {
+    color: #94a3b8 !important;
 }
 
 </style>
