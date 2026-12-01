@@ -542,13 +542,30 @@ def navigation():
 
 def home_page():
 
-    st.title("HELLO, GERALD!")
+    # WELCOME BANNER
+    st.markdown("""
+    <div style="
+        background: linear-gradient(135deg, #0f172a, #172554, #1e40af);
+        padding: 35px;
+        border-radius: 20px;
+        border: 1px solid #334e75;
+    ">
+        <h1 style="color: white !important;">
+            Hello, Gerald!
+        </h1>
+        <h3 style="color: #60a5fa !important;">
+            Welcome to The Engineer's Hub
+        </h3>
+        <p style="color: #e2e8f0 !important;">
+            Your personal engineering portfolio and digital space.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.subheader("Welcome to The Engineer's Hub")
+    st.write("")
 
-    st.write("This is a visibility test.")
-
-    st.info("If you can read this, Streamlit is displaying text correctly.")
+    # ACADEMIC OVERVIEW
+    st.subheader("📊 Academic Overview")
 
     col1, col2, col3 = st.columns(3)
 
@@ -561,14 +578,36 @@ def home_page():
     with col3:
         st.metric("SECTION", "BSME-2B")
 
+    st.write("")
+
+    # UNIVERSITY INFORMATION
+    st.subheader("🎓 University Information")
+
+    st.info(
+        "North Eastern Mindanao State University | Bislig Campus"
+    )
+
+    st.write("Bachelor of Science in Mechanical Engineering")
+
     st.divider()
 
-    st.header("About This Application")
+    # ABOUT APPLICATION
+    st.subheader("⚙️ About This Application")
 
-    st.write(
-        "This application showcases my personal profile, "
-        "educational background, academic journey, and "
-        "developer information."
+    st.write("""
+    This application serves as my personal digital profile,
+    showcasing my personal introduction, educational background,
+    academic journey, and developer information.
+
+    Explore the different sections using the navigation menu
+    and discover more about my interests, experiences, and
+    aspirations as an aspiring Mechanical Engineer.
+    """)
+
+    st.divider()
+
+    st.caption(
+        "ENGINEERING • INNOVATION • CREATIVITY"
     )
     
 # ==========================================
