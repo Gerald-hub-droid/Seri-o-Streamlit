@@ -220,6 +220,46 @@ section[data-testid="stSidebar"] .stButton:last-of-type > button:hover {
     border-color: #f87171;
 }
 
+/* ==========================================
+   FIX INVISIBLE TEXT
+========================================== */
+
+.stApp p,
+.stApp span,
+.stApp label,
+.stApp li {
+    color: #334155;
+}
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #172554;
+}
+
+[data-testid="stMarkdownContainer"] p {
+    color: #334155;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+    color: #ffffff !important;
+}
+
+section[data-testid="stSidebar"] .stButton > button p {
+    color: #ffffff !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #64748b !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #172554 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
