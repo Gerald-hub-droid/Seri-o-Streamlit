@@ -520,13 +520,11 @@ hr {
 /* FIXED LIVE DATE AND TIME */
 
 .live-clock {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 3px;
+    float: right;
+    clear: both;
 
     width: fit-content;
-    margin: 12px 0 20px auto;
+    margin: 12px 0 20px 15px;
     padding: 10px 16px;
 
     background: linear-gradient(135deg, #142b4a, #1e4975);
@@ -535,6 +533,7 @@ hr {
 
     box-shadow: 0 4px 12px rgba(0,0,0,0.12);
     font-family: 'Poppins', sans-serif;
+    text-align: right;
 }
 
 .live-clock .time {
