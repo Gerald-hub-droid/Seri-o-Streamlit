@@ -1420,8 +1420,6 @@ def chess_corner_page():
 
     st.subheader("📜 History of Chess")
 
-    chess_image("historical chess game medieval chess", "Historical chess")
-
     st.write("""
     Chess originated from an ancient Indian strategy game called
     Chaturanga, which developed around the 6th century.
@@ -1575,8 +1573,6 @@ def chess_corner_page():
 
                     st.markdown(f"### {name}")
 
-                    chess_image(image)
-
                     st.markdown(f"**Starting Moves:** `{moves}`")
 
                     st.write(description)
@@ -1667,8 +1663,6 @@ def chess_corner_page():
 
                     st.markdown(f"### {name}")
 
-                    chess_image(image)
-
                     st.markdown(f"**Starting Moves:** `{moves}`")
 
                     st.write(description)
@@ -1743,8 +1737,6 @@ def chess_corner_page():
                 with st.container(border=True):
 
                     st.markdown(f"### {name}")
-
-                    chess_image(image)
 
                     st.markdown(f"**Starting Moves:** `{moves}`")
 
@@ -1821,8 +1813,6 @@ def chess_corner_page():
 
                     st.markdown(f"### {name}")
 
-                    chess_image(image)
-
                     st.markdown(f"**Starting Moves:** `{moves}`")
 
                     st.write(description)
@@ -1898,8 +1888,6 @@ def chess_corner_page():
                 with st.container(border=True):
 
                     st.markdown(f"### {name}")
-
-                    chess_image(image)
 
                     st.markdown(f"**Starting Moves:** `{moves}`")
 
@@ -2159,8 +2147,6 @@ def chess_corner_page():
                     with st.container(border=True):
 
                         st.markdown(f"### {name}")
-
-                        chess_image(image)
 
                         st.write(description)
 
