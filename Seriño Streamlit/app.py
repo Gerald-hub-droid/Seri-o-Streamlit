@@ -1367,6 +1367,18 @@ def bmi_page():
         "Adult BMI categories are not intended for children or teenagers."
     )
     
+# ==========================================
+# PAGE HEADING HELPER
+# ==========================================
+
+def page_heading(title, subtitle):
+
+    st.markdown(f"""
+        <div class="page-heading">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+        </div>
+    """, unsafe_allow_html=True)    
 # =========================================================
 # CHESS CORNER
 # =========================================================
