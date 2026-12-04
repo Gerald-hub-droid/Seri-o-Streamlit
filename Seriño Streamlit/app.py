@@ -2344,7 +2344,7 @@ st.caption(
 
 st.divider()
 
-    st.subheader("📚 Chess Terminologies")
+st.subheader("📚 Chess Terminologies")
 
     st.write(
         "Discover the language of chess through important "
