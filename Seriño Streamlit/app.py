@@ -1891,10 +1891,10 @@ else:
     elif st.session_state.page == "BMI Calculator":
         bmi_page()
         
-    elif current_page == "Chess Corner":
+    elif st.session_state.page == "Chess Corner":
         chess_corner_page()
 
-    elif current_page == "Pokémon Encyclopedia":
+    elif st.session_state.page == "Pokémon Encyclopedia":
         pokemon_encyclopedia_page()
         
     st.markdown("""
