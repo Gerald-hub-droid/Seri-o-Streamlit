@@ -2342,7 +2342,7 @@ st.caption(
     # CHESS TERMINOLOGY GLOSSARY
     # =========================================================
 
-    st.divider()
+st.divider()
 
     st.subheader("📚 Chess Terminologies")
 
