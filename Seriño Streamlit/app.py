@@ -1477,56 +1477,700 @@ def chess_corner_page():
 
     st.divider()
 
-    st.subheader("📚 Famous Chess Openings")
+    # =========================================================
+    # CHESS OPENINGS
+    # =========================================================
 
-    openings = {
-        "Italian Game": (
+    st.subheader("♟️ Chess Openings")
+
+    st.write(
+        "Chess openings are the first moves of a chess game. "
+        "They help players control the center, develop their pieces, "
+        "protect their king, and prepare for the middle game."
+    )
+
+    st.info(
+        "Explore popular chess openings below, including "
+        "their starting moves, descriptions, and board positions."
+    )
+
+    # =========================================================
+    # OPEN GAMES
+    # =========================================================
+
+    st.markdown("## 1. Open Games")
+    st.caption("Open Games begin with 1. e4 e5.")
+
+    open_games = [
+        (
+            "Italian Game",
             "1. e4 e5 2. Nf3 Nc6 3. Bc4",
-            "Develops pieces and targets the center."
+            "White develops the bishop toward the center and "
+            "targets Black's vulnerable f7 square.",
+            "Italian Game chess opening position diagram"
         ),
-        "Ruy Lopez": (
+        (
+            "Ruy Lopez",
             "1. e4 e5 2. Nf3 Nc6 3. Bb5",
-            "A classical opening that pressures Black's position."
+            "White attacks the knight defending Black's e5 pawn "
+            "and builds long-term central pressure.",
+            "Ruy Lopez chess opening position diagram"
         ),
-        "Sicilian Defense": (
-            "1. e4 c5",
-            "A popular response to White's king pawn opening."
+        (
+            "Scotch Game",
+            "1. e4 e5 2. Nf3 Nc6 3. d4",
+            "White immediately challenges the center and opens "
+            "the position for active piece development.",
+            "Scotch Game chess opening position diagram"
         ),
-        "Queen's Gambit": (
-            "1. d4 d5 2. c4",
-            "An opening that offers a pawn to influence the center."
+        (
+            "Four Knights Game",
+            "1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6",
+            "Both players develop their knights early and "
+            "fight for control of the center.",
+            "Four Knights Game chess opening position diagram"
         ),
-        "French Defense": (
-            "1. e4 e6",
-            "A defensive opening that challenges the center."
+        (
+            "King's Gambit",
+            "1. e4 e5 2. f4",
+            "White offers a pawn to gain space and open attacking "
+            "lines toward the Black king.",
+            "Kings Gambit chess opening position diagram"
+        ),
+        (
+            "Vienna Game",
+            "1. e4 e5 2. Nc3",
+            "White develops the knight and prepares flexible "
+            "central and attacking plans.",
+            "Vienna Game chess opening position diagram"
+        ),
+        (
+            "Petrov's Defense",
+            "1. e4 e5 2. Nf3 Nf6",
+            "Black responds symmetrically by attacking White's "
+            "e4 pawn with the knight.",
+            "Petrov Defense chess opening position diagram"
+        ),
+        (
+            "Philidor Defense",
+            "1. e4 e5 2. Nf3 d6",
+            "Black supports the e5 pawn with d6 and builds "
+            "a solid but somewhat passive position.",
+            "Philidor Defense chess opening position diagram"
         )
-    }
+    ]
 
-    for name, (moves, description) in openings.items():
-        with st.expander(name):
-            st.code(moves)
-            st.write(description)
+    for i in range(0, len(open_games), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, opening in zip(
+            [col1, col2],
+            open_games[i:i + 2]
+        ):
+
+            with col:
+
+                name, moves, description, image = opening
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {name}")
+
+                    chess_image(image)
+
+                    st.markdown(f"**Starting Moves:** `{moves}`")
+
+                    st.write(description)
+
+    # =========================================================
+    # SEMI-OPEN GAMES
+    # =========================================================
+
+    st.markdown("## 2. Semi-Open Games")
+    st.caption(
+        "Semi-Open Games begin with 1. e4, but Black replies "
+        "with a move other than 1...e5."
+    )
+
+    semi_open_games = [
+        (
+            "Sicilian Defense",
+            "1. e4 c5",
+            "Black challenges White's control of the center "
+            "from the side and creates an unbalanced position.",
+            "Sicilian Defense chess opening position diagram"
+        ),
+        (
+            "French Defense",
+            "1. e4 e6",
+            "Black prepares to challenge the center with ...d5 "
+            "and creates a solid pawn structure.",
+            "French Defense chess opening position diagram"
+        ),
+        (
+            "Caro-Kann Defense",
+            "1. e4 c6",
+            "Black prepares ...d5 while maintaining a solid "
+            "pawn structure.",
+            "Caro Kann Defense chess opening position diagram"
+        ),
+        (
+            "Pirc Defense",
+            "1. e4 d6",
+            "Black allows White to build a central pawn center "
+            "before challenging it with pieces and pawns.",
+            "Pirc Defense chess opening position diagram"
+        ),
+        (
+            "Modern Defense",
+            "1. e4 g6",
+            "Black develops the bishop through a fianchetto "
+            "and controls the center from a distance.",
+            "Modern Defense chess opening position diagram"
+        ),
+        (
+            "Scandinavian Defense",
+            "1. e4 d5",
+            "Black immediately challenges White's central pawn "
+            "with a direct pawn attack.",
+            "Scandinavian Defense chess opening position diagram"
+        ),
+        (
+            "Alekhine's Defense",
+            "1. e4 Nf6",
+            "Black attacks White's e4 pawn with the knight "
+            "and invites White to advance.",
+            "Alekhine Defense chess opening position diagram"
+        ),
+        (
+            "Nimzowitsch Defense",
+            "1. e4 Nc6",
+            "Black develops the knight early and places pressure "
+            "on White's central pawns.",
+            "Nimzowitsch Defense chess opening position diagram"
+        )
+    ]
+
+    for i in range(0, len(semi_open_games), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, opening in zip(
+            [col1, col2],
+            semi_open_games[i:i + 2]
+        ):
+
+            with col:
+
+                name, moves, description, image = opening
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {name}")
+
+                    chess_image(image)
+
+                    st.markdown(f"**Starting Moves:** `{moves}`")
+
+                    st.write(description)
+
+    # =========================================================
+    # CLOSED GAMES
+    # =========================================================
+
+    st.markdown("## 3. Closed Games")
+    st.caption(
+        "Closed Games commonly begin with 1. d4 d5."
+    )
+
+    closed_games = [
+        (
+            "Queen's Gambit",
+            "1. d4 d5 2. c4",
+            "White offers the c-pawn to challenge Black's "
+            "central pawn and gain central control.",
+            "Queens Gambit chess opening position diagram"
+        ),
+        (
+            "Slav Defense",
+            "1. d4 d5 2. c4 c6",
+            "Black supports the d5 pawn with c6 and maintains "
+            "a solid central structure.",
+            "Slav Defense chess opening position diagram"
+        ),
+        (
+            "Queen's Gambit Declined",
+            "1. d4 d5 2. c4 e6",
+            "Black refuses the gambit pawn and strengthens "
+            "the center with e6.",
+            "Queens Gambit Declined chess opening position diagram"
+        ),
+        (
+            "London System",
+            "1. d4 d5 2. Bf4",
+            "White develops the dark-squared bishop early "
+            "and builds a dependable setup.",
+            "London System chess opening position diagram"
+        ),
+        (
+            "Colle System",
+            "1. d4 d5 2. Nf3 Nf6 3. e3",
+            "White develops solidly and prepares a central "
+            "pawn advance with e4.",
+            "Colle System chess opening position diagram"
+        ),
+        (
+            "Trompowsky Attack",
+            "1. d4 Nf6 2. Bg5",
+            "White pins or pressures Black's knight and "
+            "creates an early imbalance.",
+            "Trompowsky Attack chess opening position diagram"
+        )
+    ]
+
+    for i in range(0, len(closed_games), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, opening in zip(
+            [col1, col2],
+            closed_games[i:i + 2]
+        ):
+
+            with col:
+
+                name, moves, description, image = opening
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {name}")
+
+                    chess_image(image)
+
+                    st.markdown(f"**Starting Moves:** `{moves}`")
+
+                    st.write(description)
+
+    # =========================================================
+    # INDIAN DEFENSES
+    # =========================================================
+
+    st.markdown("## 4. Indian Defenses")
+    st.caption(
+        "Indian Defenses usually begin with 1. d4 Nf6."
+    )
+
+    indian_defenses = [
+        (
+            "King's Indian Defense",
+            "1. d4 Nf6 2. c4 g6 3. Nc3 Bg7",
+            "Black develops the bishop on g7 and prepares "
+            "to challenge White's center.",
+            "Kings Indian Defense chess opening position diagram"
+        ),
+        (
+            "Queen's Indian Defense",
+            "1. d4 Nf6 2. c4 e6 3. Nf3 b6",
+            "Black develops the bishop to b7 and controls "
+            "important central squares.",
+            "Queens Indian Defense chess opening position diagram"
+        ),
+        (
+            "Nimzo-Indian Defense",
+            "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4",
+            "Black pins the knight on c3 and places pressure "
+            "on White's central structure.",
+            "Nimzo Indian Defense chess opening position diagram"
+        ),
+        (
+            "Grünfeld Defense",
+            "1. d4 Nf6 2. c4 g6 3. Nc3 d5",
+            "Black allows White to occupy the center and then "
+            "attacks it with pieces and pawns.",
+            "Grunfeld Defense chess opening position diagram"
+        ),
+        (
+            "Benoni Defense",
+            "1. d4 Nf6 2. c4 c5 3. d5",
+            "Black creates an unbalanced pawn structure "
+            "and looks for active counterplay.",
+            "Benoni Defense chess opening position diagram"
+        ),
+        (
+            "Benko Gambit",
+            "1. d4 Nf6 2. c4 c5 3. d5 b5",
+            "Black offers a pawn to gain active queenside "
+            "pressure and open files.",
+            "Benko Gambit chess opening position diagram"
+        )
+    ]
+
+    for i in range(0, len(indian_defenses), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, opening in zip(
+            [col1, col2],
+            indian_defenses[i:i + 2]
+        ):
+
+            with col:
+
+                name, moves, description, image = opening
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {name}")
+
+                    chess_image(image)
+
+                    st.markdown(f"**Starting Moves:** `{moves}`")
+
+                    st.write(description)
+
+    # =========================================================
+    # FLANK OPENINGS
+    # =========================================================
+
+    st.markdown("## 5. Flank Openings")
+    st.caption(
+        "Flank openings begin with a pawn or knight move "
+        "other than the usual 1. e4 or 1. d4."
+    )
+
+    flank_openings = [
+        (
+            "English Opening",
+            "1. c4",
+            "White controls the d5 square and develops "
+            "a flexible queenside-oriented setup.",
+            "English Opening chess opening position diagram"
+        ),
+        (
+            "Réti Opening",
+            "1. Nf3 d5 2. c4",
+            "White uses flexible development and pressures "
+            "the center from the sides.",
+            "Reti Opening chess opening position diagram"
+        ),
+        (
+            "Bird's Opening",
+            "1. f4",
+            "White controls the e5 square and may prepare "
+            "an attacking setup on the kingside.",
+            "Birds Opening chess opening position diagram"
+        ),
+        (
+            "Larsen's Opening",
+            "1. b3",
+            "White prepares to develop the bishop to b2 "
+            "and control long diagonals.",
+            "Larsen Opening chess opening position diagram"
+        ),
+        (
+            "Réti King's Indian Attack",
+            "1. Nf3 d5 2. g3",
+            "White prepares a kingside fianchetto and "
+            "a flexible central setup.",
+            "Kings Indian Attack chess opening position diagram"
+        ),
+        (
+            "Polish Opening",
+            "1. b4",
+            "White immediately expands on the queenside "
+            "and prepares to develop the bishop.",
+            "Polish Opening chess opening position diagram"
+        )
+    ]
+
+    for i in range(0, len(flank_openings), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, opening in zip(
+            [col1, col2],
+            flank_openings[i:i + 2]
+        ):
+
+            with col:
+
+                name, moves, description, image = opening
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {name}")
+
+                    chess_image(image)
+
+                    st.markdown(f"**Starting Moves:** `{moves}`")
+
+                    st.write(description)
 
     st.divider()
 
-    st.subheader("🧠 Chess Tactics")
+    # =========================================================
+    # COMPLETE CHESS TACTICS ENCYCLOPEDIA
+    # =========================================================
 
-    tactics = {
-        "Fork": "One piece attacks two or more enemy pieces.",
-        "Pin": "A piece cannot move without exposing a more valuable piece.",
-        "Skewer": "An attack forces a valuable piece to move, exposing another.",
-        "Discovered Attack": "Moving one piece reveals an attack from another.",
-        "Double Check": "Two pieces attack the king simultaneously.",
-        "Sacrifice": "Giving up material to gain another advantage."
-    }
+    st.subheader("🧠 Chess Tactics Encyclopedia")
 
-    chess_image("chess tactical position chess board", "Chess tactics")
+    st.write(
+        "Explore common and advanced chess tactics. "
+        "Each tactic includes an illustration, explanation, "
+        "and a practical example."
+    )
 
-    for name, description in tactics.items():
-        with st.expander(name):
-            st.write(description)
+    tactics = [
 
-    st.divider()
+        # BASIC TACTICS
+        (
+            "1. Fork",
+            "Chess fork tactic diagram",
+            "One piece attacks two or more enemy pieces "
+            "at the same time.",
+            "A knight attacks the enemy king and queen simultaneously.",
+            "Basic Tactics"
+        ),
+        (
+            "2. Pin",
+            "Chess pin tactic diagram",
+            "A piece cannot safely move because doing so "
+            "would expose a more valuable piece behind it.",
+            "A bishop pins a knight against the enemy king.",
+            "Basic Tactics"
+        ),
+        (
+            "3. Skewer",
+            "Chess skewer tactic diagram",
+            "A valuable piece is attacked first. When it moves, "
+            "a less valuable piece behind it becomes exposed.",
+            "A rook checks the king and captures the queen behind it.",
+            "Basic Tactics"
+        ),
+        (
+            "4. Discovered Attack",
+            "Chess discovered attack tactic diagram",
+            "Moving one piece reveals an attack from another "
+            "piece positioned behind it.",
+            "A knight moves away, revealing a bishop's attack on a queen.",
+            "Basic Tactics"
+        ),
+        (
+            "5. Double Attack",
+            "Chess double attack tactic diagram",
+            "One move creates two separate threats that "
+            "the opponent must deal with.",
+            "A queen attacks a rook while threatening checkmate.",
+            "Basic Tactics"
+        ),
+        (
+            "6. Double Check",
+            "Chess double check tactic diagram",
+            "Two pieces give check to the enemy king at the "
+            "same time.",
+            "A discovered attack causes both a bishop and rook to check.",
+            "Basic Tactics"
+        ),
+
+        # ADVANCED TACTICS
+        (
+            "7. Deflection",
+            "Chess deflection tactic diagram",
+            "An enemy defender is forced away from an important "
+            "square or defensive responsibility.",
+            "A queen sacrifice draws a rook away from protecting the king.",
+            "Advanced Tactics"
+        ),
+        (
+            "8. Decoy",
+            "Chess decoy tactic diagram",
+            "An opponent's piece is lured onto a vulnerable "
+            "square where it can be attacked.",
+            "A sacrifice attracts the enemy king into a mating net.",
+            "Advanced Tactics"
+        ),
+        (
+            "9. Attraction",
+            "Chess attraction tactic diagram",
+            "An enemy piece is deliberately drawn toward "
+            "a square where it becomes vulnerable.",
+            "A sacrifice attracts the king into a forced combination.",
+            "Advanced Tactics"
+        ),
+        (
+            "10. Interference",
+            "Chess interference tactic diagram",
+            "A piece blocks the connection between two "
+            "enemy pieces, disrupting their coordination.",
+            "A bishop moves between a rook and its defending piece.",
+            "Advanced Tactics"
+        ),
+        (
+            "11. Clearance",
+            "Chess clearance tactic diagram",
+            "A piece moves away to open a file, rank, "
+            "diagonal, or important square for another piece.",
+            "A pawn moves to open a bishop's attacking diagonal.",
+            "Advanced Tactics"
+        ),
+        (
+            "12. Overloading",
+            "Chess overloading tactic diagram",
+            "An enemy piece is given too many defensive "
+            "responsibilities to handle at once.",
+            "A rook must defend both a queen and a checkmate threat.",
+            "Advanced Tactics"
+        ),
+
+        # SACRIFICE TACTICS
+        (
+            "13. Sacrifice",
+            "Chess sacrifice tactic diagram",
+            "A player intentionally gives up material to gain "
+            "an attacking or positional advantage.",
+            "A bishop is sacrificed to expose the enemy king.",
+            "Sacrifice Tactics"
+        ),
+        (
+            "14. Greek Gift Sacrifice",
+            "Chess Greek gift sacrifice diagram",
+            "A bishop sacrifice on h7 or h2 intended to expose "
+            "the enemy king to a dangerous attack.",
+            "A bishop captures the h7 pawn to begin a kingside attack.",
+            "Sacrifice Tactics"
+        ),
+        (
+            "15. Exchange Sacrifice",
+            "Chess exchange sacrifice diagram",
+            "A player gives up a rook for a minor piece to "
+            "obtain compensation.",
+            "A rook is exchanged for a knight to weaken the king's defense.",
+            "Sacrifice Tactics"
+        ),
+        (
+            "16. Clearance Sacrifice",
+            "Chess clearance sacrifice diagram",
+            "A piece is sacrificed to clear an important "
+            "square or line for another piece.",
+            "A rook is sacrificed to open a queen's attacking route.",
+            "Sacrifice Tactics"
+        ),
+
+        # MATE AND ATTACKING PATTERNS
+        (
+            "17. Back-Rank Mate",
+            "Chess back rank checkmate diagram",
+            "A rook or queen checkmates a king trapped behind "
+            "its own pawns on the back rank.",
+            "A rook delivers checkmate along the eighth rank.",
+            "Mating Patterns"
+        ),
+        (
+            "18. Smothered Mate",
+            "Chess smothered mate diagram",
+            "A knight checkmates a king surrounded by its "
+            "own pieces, leaving it with no escape.",
+            "A knight delivers checkmate to a trapped king.",
+            "Mating Patterns"
+        ),
+        (
+            "19. Arabian Mate",
+            "Chess Arabian mate diagram",
+            "A rook and knight work together to trap the "
+            "enemy king near a corner.",
+            "A knight controls escape squares while a rook delivers mate.",
+            "Mating Patterns"
+        ),
+        (
+            "20. Anastasia's Mate",
+            "Chess Anastasias mate diagram",
+            "A rook and knight coordinate to trap the king "
+            "against the side of the board.",
+            "A knight blocks escape squares while a rook attacks the king.",
+            "Mating Patterns"
+        ),
+
+        # PAWN AND ENDGAME TACTICS
+        (
+            "21. Zwischenzug",
+            "Chess zwischenzug intermediate move diagram",
+            "An unexpected intermediate move is played "
+            "instead of the expected recapture.",
+            "A player gives a checking move before recapturing a piece.",
+            "Special Tactics"
+        ),
+        (
+            "22. Zwischenzug Check",
+            "Chess intermediate check tactic diagram",
+            "A player inserts a check into a sequence "
+            "to gain time or improve the position.",
+            "A player checks the king before capturing an exposed rook.",
+            "Special Tactics"
+        ),
+        (
+            "23. Windmill",
+            "Chess windmill tactic diagram",
+            "A repeated series of discovered checks allows "
+            "a player to capture multiple enemy pieces.",
+            "A rook and bishop repeatedly coordinate discovered checks.",
+            "Special Tactics"
+        ),
+        (
+            "24. Perpetual Check",
+            "Chess perpetual check tactic diagram",
+            "A player continuously checks the opponent's king, "
+            "often forcing a draw.",
+            "A queen repeatedly checks the king so it cannot escape.",
+            "Special Tactics"
+        )
+    ]
+
+    # DISPLAY TACTICS BY CATEGORY
+
+    categories = [
+        "Basic Tactics",
+        "Advanced Tactics",
+        "Sacrifice Tactics",
+        "Mating Patterns",
+        "Special Tactics"
+    ]
+
+    for category in categories:
+
+        st.markdown(f"## {category}")
+
+        category_tactics = [
+            tactic for tactic in tactics
+            if tactic[4] == category
+        ]
+
+        for i in range(0, len(category_tactics), 2):
+
+            col1, col2 = st.columns(2)
+
+            for col, tactic in zip(
+                [col1, col2],
+                category_tactics[i:i + 2]
+            ):
+
+                with col:
+
+                    name, image, description, example, _ = tactic
+
+                    with st.container(border=True):
+
+                        st.markdown(f"### {name}")
+
+                        chess_image(image)
+
+                        st.write(description)
+
+                        st.caption(
+                            f"Example: {example}"
+                        )
+
+        st.divider()
 
     st.subheader("🏁 Three Phases of Chess")
 
@@ -1546,39 +2190,553 @@ def chess_corner_page():
 
     st.divider()
 
-    st.subheader("🏆 Famous Chess Players")
+    # =========================================================
+    # TOP 15 GREATEST CHESS PLAYERS
+    # =========================================================
+
+    st.subheader("🏆 Top 15 Greatest Chess Players")
+
+    st.write(
+        "Explore 15 of the most influential and accomplished "
+        "chess players in history. This editorial ranking considers "
+        "world championship achievements, playing strength, "
+        "longevity, and historical influence."
+    )
 
     players = [
-        "Magnus Carlsen",
-        "Garry Kasparov",
-        "Viswanathan Anand",
-        "Judit Polgar",
-        "Bobby Fischer"
+
+        (
+            "1. Magnus Carlsen",
+            "Norway",
+            "World Champion: 2013–2023",
+            "Record 2882 peak classical rating. Dominated classical, "
+            "rapid, and blitz chess through exceptional consistency.",
+            "Magnus Carlsen chess portrait"
+        ),
+
+        (
+            "2. Garry Kasparov",
+            "Russia",
+            "World Champion: 1985–2000",
+            "One of the most dominant champions in chess history. "
+            "Known for aggressive play, preparation, and calculation.",
+            "Garry Kasparov chess portrait"
+        ),
+
+        (
+            "3. Bobby Fischer",
+            "United States",
+            "World Champion: 1972–1975",
+            "Known for extraordinary competitive dominance, "
+            "deep calculation, and precise positional understanding.",
+            "Bobby Fischer chess portrait"
+        ),
+
+        (
+            "4. José Raúl Capablanca",
+            "Cuba",
+            "World Champion: 1921–1927",
+            "Famous for natural talent, simplicity, and outstanding "
+            "endgame technique.",
+            "Jose Raul Capablanca chess portrait"
+        ),
+
+        (
+            "5. Emanuel Lasker",
+            "Germany",
+            "World Champion: 1894–1921",
+            "Held the world championship for 27 years. "
+            "Known for practical play and psychological resilience.",
+            "Emanuel Lasker chess portrait"
+        ),
+
+        (
+            "6. Anatoly Karpov",
+            "Soviet Union / Russia",
+            "World Champion: 1975–1985",
+            "Master of positional chess, strategic pressure, "
+            "and restricting an opponent's options.",
+            "Anatoly Karpov chess portrait"
+        ),
+
+        (
+            "7. Mikhail Botvinnik",
+            "Soviet Union",
+            "World Champion: 1948–1957, 1958–1960, 1961–1963",
+            "Three-time world champion and influential chess educator. "
+            "Helped shape the Soviet chess school.",
+            "Mikhail Botvinnik chess portrait"
+        ),
+
+        (
+            "8. Alexander Alekhine",
+            "Russia / France",
+            "World Champion: 1927–1935, 1937–1946",
+            "Known for complex combinations, attacking creativity, "
+            "and ambitious opening preparation.",
+            "Alexander Alekhine chess portrait"
+        ),
+
+        (
+            "9. Mikhail Tal",
+            "Latvia / Soviet Union",
+            "World Champion: 1960–1961",
+            "Nicknamed the Magician from Riga. Famous for imaginative "
+            "sacrifices and attacking combinations.",
+            "Mikhail Tal chess portrait"
+        ),
+
+        (
+            "10. Viswanathan Anand",
+            "India",
+            "World Champion: 2000–2002 (FIDE), 2007–2013",
+            "A versatile champion recognized for fast calculation, "
+            "adaptability, and longevity.",
+            "Viswanathan Anand chess portrait"
+        ),
+
+        (
+            "11. Vladimir Kramnik",
+            "Russia",
+            "World Champion: 2000–2007",
+            "Defeated Garry Kasparov in 2000 and became known "
+            "for his deep positional understanding and opening theory.",
+            "Vladimir Kramnik chess portrait"
+        ),
+
+        (
+            "12. Vasily Smyslov",
+            "Soviet Union",
+            "World Champion: 1957–1958",
+            "Known for harmonious piece coordination, "
+            "excellent endgame technique, and positional understanding.",
+            "Vasily Smyslov chess portrait"
+        ),
+
+        (
+            "13. Boris Spassky",
+            "Soviet Union / France",
+            "World Champion: 1969–1972",
+            "A versatile player capable of both strategic and "
+            "aggressive chess. Faced Bobby Fischer in 1972.",
+            "Boris Spassky chess portrait"
+        ),
+
+        (
+            "14. Tigran Petrosian",
+            "Soviet Union",
+            "World Champion: 1963–1969",
+            "Famous for defensive mastery, prophylactic thinking, "
+            "and preventing opponents' plans.",
+            "Tigran Petrosian chess portrait"
+        ),
+
+        (
+            "15. Paul Morphy",
+            "United States",
+            "19th-century chess legend",
+            "One of the strongest players of his era. Helped establish "
+            "the importance of rapid development and open-piece play.",
+            "Paul Morphy chess portrait"
+        )
+
     ]
 
-    for player in players:
-        with st.expander(player):
-            chess_image(
-                f"{player} chess player portrait",
-                player
-            )
+    # DISPLAY PLAYERS IN TWO-COLUMN CARDS
+
+    for i in range(0, len(players), 2):
+
+        col1, col2 = st.columns(2)
+
+        for col, player in zip(
+            [col1, col2],
+            players[i:i + 2]
+        ):
+
+            with col:
+
+                with st.container(border=True):
+
+                    st.markdown(f"### {player[0]}")
+
+                    chess_image(
+                        player[4],
+                        caption=player[0]
+                    )
+
+                    st.markdown(
+                        f"**Country:** {player[1]}"
+                    )
+
+                    st.markdown(
+                        f"**Achievement:** {player[2]}"
+                    )
+
+                    st.write(player[3])
+
+    # =========================================================
+    # HONORABLE MENTION
+    # =========================================================
 
     st.divider()
 
-    st.subheader("📘 Chess Terminology")
+    st.subheader("⭐ Honorable Mention")
 
-    terms = {
-        "Blunder": "A serious mistake.",
-        "Gambit": "Offering material for another advantage.",
-        "Tempo": "A unit of time represented by one move.",
-        "Material": "The total value of pieces and pawns.",
-        "Zugzwang": "A situation where any legal move worsens a player's position.",
-        "Endgame": "The final phase of a chess game."
+    st.markdown("### Hikaru Nakamura")
+
+    col1, col2 = st.columns([1, 2])
+
+    with col1:
+
+        chess_image(
+            "Hikaru Nakamura professional chess portrait",
+            caption="Hikaru Nakamura"
+        )
+
+    with col2:
+
+        st.markdown("**Country:** United States")
+
+        st.markdown(
+            "**Known for:** Elite blitz and bullet chess, "
+            "online chess influence, and strong classical performances."
+        )
+
+        st.write(
+            "Hikaru Nakamura is one of the strongest modern chess "
+            "grandmasters. His achievements in speed chess and his "
+            "influence on online chess make him an important figure "
+            "in contemporary chess history."
+        )
+
+    st.caption(
+        "Note: This is an editorial historical ranking, "
+        "not an official FIDE ranking. Player positions are subjective."
+    )
+
+    st.divider()
+
+    # =========================================================
+    # CHESS TERMINOLOGY GLOSSARY
+    # =========================================================
+
+    st.divider()
+
+    st.subheader("📚 Chess Terminologies")
+
+    st.write(
+        "Discover the language of chess through important "
+        "strategic, positional, analytical, and competitive terms."
+    )
+
+    chess_terms = {
+
+        "🧠 Strategic Concepts": [
+
+            ("Initiative", "The ability to make threats and force the opponent to respond."),
+
+            ("Tempo", "A unit of time measured in moves. Gaining a tempo means making useful progress without losing a move."),
+
+            ("Prophylaxis", "Preventing an opponent's plans before they become dangerous."),
+
+            ("Compensation", "Positional or tactical benefits received in exchange for sacrificed material."),
+
+            ("Positional Play", "Improving piece placement and coordination to gain long-term advantages."),
+
+            ("Space Advantage", "Having more room to maneuver pieces and control important squares."),
+
+            ("Coordination", "How effectively a player's pieces work together."),
+
+            ("King Safety", "The degree to which a king is protected from potential attacks."),
+
+            ("Simplification", "Exchanging pieces to make a position easier to handle or convert."),
+
+            ("Imbalance", "A difference between the two positions, such as different pawn structures, material, or piece activity."),
+
+            ("Dynamic Play", "Play based on activity, initiative, and changing tactical possibilities."),
+
+            ("Static Advantage", "A lasting positional benefit that does not depend on immediate tactical activity."),
+
+            ("Counterplay", "Creating active threats or opportunities while defending against an opponent's plans."),
+
+            ("Conversion", "Turning an advantage into a winning position or victory."),
+
+            ("Restriction", "Limiting the movement and activity of an opponent's pieces.")
+        ],
+
+        "♟️ Pawn Structure and Positional Terms": [
+
+            ("Pawn Structure", "The arrangement of pawns on the chessboard."),
+
+            ("Pawn Chain", "A connected line of pawns that protect one another."),
+
+            ("Pawn Island", "A group of connected pawns separated from other pawn groups."),
+
+            ("Isolated Pawn", "A pawn without friendly pawns on neighboring files."),
+
+            ("Doubled Pawns", "Two friendly pawns occupying the same file."),
+
+            ("Backward Pawn", "A pawn that cannot safely advance and is difficult to protect with neighboring pawns."),
+
+            ("Passed Pawn", "A pawn with no opposing pawn able to stop it from promoting."),
+
+            ("Connected Passed Pawns", "Two or more passed pawns that support one another."),
+
+            ("Pawn Majority", "Having more pawns than the opponent on one side of the board."),
+
+            ("Pawn Minority", "Having fewer pawns than the opponent on one side of the board."),
+
+            ("Weak Square", "A square that is difficult to defend, often because friendly pawns cannot control it."),
+
+            ("Outpost", "A strong square, often in enemy territory, where a piece can establish itself."),
+
+            ("Blockade", "Preventing an opposing passed pawn from advancing."),
+
+            ("Pawn Break", "A pawn advance or exchange intended to change the pawn structure and open lines."),
+
+            ("Pawn Storm", "Advancing several pawns toward the opponent's king or position."),
+
+            ("Pawn Lever", "A pawn move that challenges or attacks an opposing pawn structure."),
+
+            ("Pawn Breakthrough", "A sequence of pawn advances that creates a passed pawn or opens a path to promotion."),
+
+            ("Open File", "A file containing no pawns."),
+
+            ("Semi-Open File", "A file containing pawns belonging to only one player."),
+
+            ("Weak Pawn", "A pawn that is difficult to defend or vulnerable to attack."),
+
+            ("Pawn Island", "A separate group of pawns with no connection to other friendly pawn groups.")
+        ],
+
+        "♜ Piece Activity and Coordination": [
+
+            ("Piece Activity", "How effectively a piece influences squares and participates in the game."),
+
+            ("Piece Mobility", "The number and quality of squares available to a piece."),
+
+            ("Active Piece", "A piece occupying a useful square and creating threats or controlling important areas."),
+
+            ("Passive Piece", "A piece with limited activity or influence."),
+
+            ("Good Bishop", "A bishop whose movement is relatively unrestricted by its own pawns."),
+
+            ("Bad Bishop", "A bishop whose movement is restricted by its own pawns."),
+
+            ("Bishop Pair", "Having both bishops while the opponent has lost at least one bishop."),
+
+            ("Knight Outpost", "A strong square where a knight can establish itself, often protected by a pawn."),
+
+            ("Rook Lift", "Moving a rook vertically and then horizontally to an attacking position."),
+
+            ("Rook Activity", "The effectiveness of a rook in controlling files, ranks, and important squares."),
+
+            ("Connected Rooks", "Two friendly rooks that protect one another along the same rank or file."),
+
+            ("Battery", "Two or more pieces lined up to attack along the same file, rank, or diagonal."),
+
+            ("Coordination Failure", "A situation where friendly pieces do not support one another effectively."),
+
+            ("Exchange Advantage", "Having a rook for a minor piece, usually giving a material advantage."),
+
+            ("Minor Pieces", "Bishops and knights."),
+
+            ("Major Pieces", "Queens and rooks."),
+
+            ("Heavy Pieces", "Queens and rooks."),
+
+            ("Piece Harmony", "A position where pieces cooperate efficiently and support a common plan.")
+        ],
+
+        "🏰 Advanced Endgame Concepts": [
+
+            ("King Activity", "Using the king actively to support pawns and attack weaknesses."),
+
+            ("Triangulation", "A king maneuver that loses a tempo to reach a desired position."),
+
+            ("Shouldering", "Using the king to prevent the opposing king from reaching important squares."),
+
+            ("Lucena Position", "A famous rook endgame position demonstrating how to win with a rook and a passed pawn."),
+
+            ("Philidor Position", "A defensive rook endgame position that can secure a draw."),
+
+            ("Fortress", "A defensive setup that prevents the opponent from making progress."),
+
+            ("Outside Passed Pawn", "A passed pawn located far away from the remaining pawns."),
+
+            ("Opposite-Colored Bishops", "An endgame in which each player has a bishop operating on different square colors."),
+
+            ("Rook Endgame", "An endgame involving rooks, kings, and sometimes pawns."),
+
+            ("Minor Piece Endgame", "An endgame involving bishops and/or knights."),
+
+            ("Pawn Race", "A situation where both players attempt to promote their passed pawns first."),
+
+            ("Corresponding Squares", "Pairs of squares where a king must occupy one square to prevent the opposing king from reaching another."),
+
+            ("Vancura Position", "A defensive rook endgame technique used against a rook pawn supported by its king."),
+
+            ("Rule of the Square", "A method of determining whether a king can catch a passed pawn without assistance."),
+
+            ("Opposition", "A king positioning concept used to restrict the opposing king."),
+
+            ("Tablebase", "A computer database containing theoretically perfect evaluations of endgame positions with a limited number of pieces."),
+
+            ("Dead Draw", "A position that cannot be won by either player with correct play."),
+
+            ("Fortress Draw", "A draw achieved by maintaining an unbreakable defensive position.")
+        ],
+
+        "📝 Chess Analysis and Notation": [
+
+            ("Algebraic Notation", "The standard system for recording chess moves using letters and numbers."),
+
+            ("SAN", "Standard Algebraic Notation, such as Nf3 or Bxe5."),
+
+            ("UCI", "Universal Chess Interface move notation, such as e2e4."),
+
+            ("PGN", "Portable Game Notation, a text format used to record chess games."),
+
+            ("FEN", "Forsyth–Edwards Notation, a format used to describe a chess position."),
+
+            ("Evaluation", "An assessment of which side has the better position."),
+
+            ("Engine", "A computer program that analyzes chess positions and suggests moves."),
+
+            ("Candidate Move", "A move considered during the process of choosing a move."),
+
+            ("Variation Tree", "A collection of possible move sequences analyzed from a position."),
+
+            ("Analysis", "Examining possible moves and positions to understand their consequences."),
+
+            ("Opening Repertoire", "The collection of openings and variations a player regularly uses."),
+
+            ("Novelty", "A new move or idea introduced in a previously analyzed position."),
+
+            ("Move Order", "The sequence in which moves are played."),
+
+            ("Transposition", "Reaching the same or a similar position through a different sequence of moves."),
+
+            ("Deep Calculation", "Analyzing several possible moves and responses ahead."),
+
+            ("Horizon Effect", "A limitation in computer analysis where an important consequence falls beyond the engine's search depth."),
+
+            ("Evaluation Bar", "A visual indicator showing a chess engine's assessment of a position."),
+
+            ("Search Depth", "How many half-moves a chess engine examines during its analysis."),
+
+            ("Best Move", "The move considered strongest according to the position and analysis."),
+
+            ("Critical Position", "A position where an important decision can significantly affect the game's outcome.")
+        ],
+
+        "🏅 Tournament and Competitive Terms": [
+
+            ("Elo Rating", "A numerical rating used to estimate a player's playing strength."),
+
+            ("FIDE", "The International Chess Federation, the global governing body of chess."),
+
+            ("Arbiter", "An official responsible for enforcing tournament rules."),
+
+            ("Pairing", "The process of assigning opponents in a tournament round."),
+
+            ("Swiss System", "A tournament format in which players are paired with others on similar scores."),
+
+            ("Round Robin", "A tournament format in which every participant plays every other participant."),
+
+            ("Tiebreak", "A method used to determine final standings when players have equal scores."),
+
+            ("Time Control", "The amount of time allocated to each player."),
+
+            ("Increment", "Additional time added to a player's clock after each move."),
+
+            ("Flagging", "Losing on time when a player's clock runs out."),
+
+            ("Sudden Death", "A time control in which players must finish before their remaining time expires."),
+
+            ("Classical Chess", "A chess format with longer time controls."),
+
+            ("Rapid Chess", "A format with more than 10 minutes but less than 60 minutes per player under standard FIDE definitions."),
+
+            ("Blitz Chess", "A format with more than 3 minutes but no more than 10 minutes per player under standard FIDE definitions."),
+
+            ("Bullet Chess", "A very fast chess format, commonly played with one or two minutes per player."),
+
+            ("Over-the-Board Chess", "Chess played physically using a chessboard and pieces."),
+
+            ("Simultaneous Exhibition", "An event where one player plays multiple opponents at the same time."),
+
+            ("Blindfold Chess", "Chess played without visually seeing the board."),
+
+            ("Performance Rating", "An estimate of a player's playing strength based on results in a particular event."),
+
+            ("Norm", "A performance requirement that contributes toward earning certain FIDE titles.")
+        ]
     }
 
-    for term, meaning in terms.items():
-        with st.expander(term):
-            st.write(meaning)
+    # SEARCH TERMINOLOGIES
+
+    search_term = st.text_input(
+        "🔍 Search Chess Terminologies",
+        placeholder="Search a term or definition..."
+    )
+
+    # COUNT ALL TERMS
+
+    total_terms = sum(
+        len(terms) for terms in chess_terms.values()
+    )
+
+    st.caption(
+        f"{total_terms} glossary entries across "
+        f"{len(chess_terms)} categories."
+    )
+
+    # DISPLAY GLOSSARY
+
+    for category, terms in chess_terms.items():
+
+        filtered_terms = [
+            (term, meaning)
+            for term, meaning in terms
+            if search_term.lower() in term.lower()
+            or search_term.lower() in meaning.lower()
+        ]
+
+        if filtered_terms:
+
+            with st.expander(
+                f"{category} ({len(filtered_terms)} terms)",
+                expanded=bool(search_term)
+            ):
+
+                for term, meaning in filtered_terms:
+
+                    st.markdown(f"**{term}**")
+
+                    st.write(meaning)
+
+                    st.divider()
+
+    # NO RESULTS MESSAGE
+
+    if search_term and not any(
+        search_term.lower() in term.lower()
+        or search_term.lower() in meaning.lower()
+        for terms in chess_terms.values()
+        for term, meaning in terms
+    ):
+
+        st.warning(
+            "No matching terminology found. "
+            "Try another keyword."
+        )
+
+    st.caption(
+        "This glossary focuses on additional chess vocabulary "
+        "and avoids repeating the separate rules, openings, "
+        "tactics, and player sections."
+    )
 
     st.divider()
 
