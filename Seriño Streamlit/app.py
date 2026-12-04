@@ -562,6 +562,133 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 
+# =========================================================
+# CHESS IMAGE HELPER
+# =========================================================
+
+@st.cache_data(ttl=86400)
+def get_wikimedia_image(search_term):
+
+    try:
+        url = "https://commons.wikimedia.org/w/api.php"
+
+        params = {
+            "action": "query",
+            "generator": "search",
+            "gsrsearch": f"filetype:bitmap {search_term}",
+            "gsrnamespace": 6,
+            "gsrlimit": 1,
+            "prop": "imageinfo",
+            "iiprop": "url",
+            "iiurlwidth": 900,
+            "format": "json"
+        }
+
+        response = requests.get(
+            url,
+            params=params,
+            headers={"User-Agent": "TheEngineersHub/1.0"},
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+        pages = response.json().get("query", {}).get("pages", {})
+
+        for page in pages.values():
+
+            info = page.get("imageinfo", [])
+
+            if info:
+                return info[0].get(
+                    "thumburl",
+                    info[0].get("url")
+                )
+
+    except requests.RequestException:
+        return None
+
+    return None
+
+
+def chess_image(search_term, caption=None):
+
+    image_url = get_wikimedia_image(search_term)
+
+    if image_url:
+        st.image(
+            image_url,
+            caption=caption,
+            use_container_width=True
+        )
+    else:
+        st.caption("Image currently unavailable.")
+
+
+# =========================================================
+# POKEMON DATA HELPERS
+# =========================================================
+
+@st.cache_data(ttl=86400)
+def get_pokemon_list():
+
+    response = requests.get(
+        "https://pokeapi.co/api/v2/pokemon-species/?limit=2000",
+        timeout=20
+    )
+
+    response.raise_for_status()
+
+    return response.json()["results"]
+
+
+@st.cache_data(ttl=86400)
+def get_pokemon_details(name):
+
+    response = requests.get(
+        f"https://pokeapi.co/api/v2/pokemon/{name.lower()}",
+        timeout=20
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+@st.cache_data(ttl=86400)
+def get_pokemon_species(name):
+
+    response = requests.get(
+        f"https://pokeapi.co/api/v2/pokemon-species/{name.lower()}",
+        timeout=20
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+@st.cache_data(ttl=86400)
+def get_evolution_chain(url):
+
+    response = requests.get(url, timeout=20)
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+def collect_evolutions(chain):
+
+    results = [
+        chain["species"]["name"].replace("-", " ").title()
+    ]
+
+    for evolution in chain.get("evolves_to", []):
+        results.extend(collect_evolutions(evolution))
+
+    return results
+    
 # ==========================================
 # SESSION STATE
 # ==========================================
@@ -661,6 +788,23 @@ def navigation():
     }
 
     for label, page in tool_pages.items():
+        if st.sidebar.button(label, use_container_width=True):
+            st.session_state.page = page
+            st.rerun()
+
+    st.sidebar.divider()
+    
+    # ==============================
+    # PERSONAL INTERESTS
+    # ==============================
+    st.sidebar.markdown("### 🎮 PERSONAL INTERESTS")
+
+    interest_pages = {
+        "♟️ Chess Corner": "Chess Corner",
+        "⚡ Pokémon Encyclopedia": "Pokémon Encyclopedia"
+    }
+
+    for label, page in interest_pages.items():
         if st.sidebar.button(label, use_container_width=True):
             st.session_state.page = page
             st.rerun()
@@ -1222,7 +1366,495 @@ def bmi_page():
         "BMI is a screening measure, not a medical diagnosis. "
         "Adult BMI categories are not intended for children or teenagers."
     )
+    
+# =========================================================
+# CHESS CORNER
+# =========================================================
 
+def chess_corner_page():
+
+    page_heading(
+        "♟️ Chess Corner",
+        "Explore the history, rules, pieces, and knowledge of chess"
+    )
+
+    st.markdown("""
+    <div class="hero">
+        <h1>THE WORLD OF CHESS</h1>
+        <p>Discover the history, principles, and knowledge behind chess.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.subheader("♟️ What is Chess?")
+
+    col1, col2 = st.columns([1.4, 1])
+
+    with col1:
+        st.write("""
+        Chess is a two-player strategy board game played on an
+        8 × 8 board consisting of 64 squares.
+
+        Each player begins with 16 pieces. The objective is to
+        checkmate the opponent's king.
+
+        Chess develops logical thinking, patience, planning,
+        concentration, and problem-solving skills.
+        """)
+
+    with col2:
+        chess_image("wooden chess board chess pieces", "A traditional chess set")
+
+    st.divider()
+
+    st.subheader("📜 History of Chess")
+
+    chess_image("historical chess game medieval chess", "Historical chess")
+
+    st.write("""
+    Chess originated from an ancient Indian strategy game called
+    Chaturanga, which developed around the 6th century.
+
+    It spread through Persia and the Islamic world before reaching
+    Europe. Over time, its rules developed into the modern game.
+    """)
+
+    st.divider()
+
+    st.subheader("♜ The Six Chess Pieces")
+
+    pieces = [
+        ("♔", "King", "The most important piece. Protect it from checkmate."),
+        ("♕", "Queen", "Moves horizontally, vertically, and diagonally."),
+        ("♖", "Rook", "Moves horizontally and vertically."),
+        ("♗", "Bishop", "Moves diagonally."),
+        ("♘", "Knight", "Moves in an L-shaped pattern and jumps over pieces."),
+        ("♙", "Pawn", "Moves forward and captures diagonally.")
+    ]
+
+    for i in range(0, 6, 3):
+        cols = st.columns(3)
+
+        for col, piece in zip(cols, pieces[i:i + 3]):
+            with col:
+                with st.container(border=True):
+                    st.markdown(
+                        f"<h1 style='text-align:center;'>{piece[0]}</h1>",
+                        unsafe_allow_html=True
+                    )
+                    st.markdown(f"**{piece[1]}**")
+                    st.caption(piece[2])
+
+    chess_image("chess pieces king queen rook bishop knight pawn")
+
+    st.divider()
+
+    st.subheader("📖 Basic Chess Rules")
+
+    rules = {
+        "Check": "The king is under attack.",
+        "Checkmate": "The king is under attack and cannot escape.",
+        "Stalemate": "A player has no legal moves but is not in check.",
+        "Castling": "A special move involving the king and rook.",
+        "En Passant": "A special pawn capture.",
+        "Promotion": "A pawn reaching the opposite end can become a queen, rook, bishop, or knight."
+    }
+
+    for rule, explanation in rules.items():
+        with st.expander(rule):
+            st.write(explanation)
+
+    st.divider()
+
+    st.subheader("📚 Famous Chess Openings")
+
+    openings = {
+        "Italian Game": (
+            "1. e4 e5 2. Nf3 Nc6 3. Bc4",
+            "Develops pieces and targets the center."
+        ),
+        "Ruy Lopez": (
+            "1. e4 e5 2. Nf3 Nc6 3. Bb5",
+            "A classical opening that pressures Black's position."
+        ),
+        "Sicilian Defense": (
+            "1. e4 c5",
+            "A popular response to White's king pawn opening."
+        ),
+        "Queen's Gambit": (
+            "1. d4 d5 2. c4",
+            "An opening that offers a pawn to influence the center."
+        ),
+        "French Defense": (
+            "1. e4 e6",
+            "A defensive opening that challenges the center."
+        )
+    }
+
+    for name, (moves, description) in openings.items():
+        with st.expander(name):
+            st.code(moves)
+            st.write(description)
+
+    st.divider()
+
+    st.subheader("🧠 Chess Tactics")
+
+    tactics = {
+        "Fork": "One piece attacks two or more enemy pieces.",
+        "Pin": "A piece cannot move without exposing a more valuable piece.",
+        "Skewer": "An attack forces a valuable piece to move, exposing another.",
+        "Discovered Attack": "Moving one piece reveals an attack from another.",
+        "Double Check": "Two pieces attack the king simultaneously.",
+        "Sacrifice": "Giving up material to gain another advantage."
+    }
+
+    chess_image("chess tactical position chess board", "Chess tactics")
+
+    for name, description in tactics.items():
+        with st.expander(name):
+            st.write(description)
+
+    st.divider()
+
+    st.subheader("🏁 Three Phases of Chess")
+
+    phases = [
+        ("Opening", "Develop pieces, control the center, and protect the king."),
+        ("Middlegame", "Create plans and look for tactical opportunities."),
+        ("Endgame", "Use remaining pieces and pawns to pursue victory.")
+    ]
+
+    cols = st.columns(3)
+
+    for col, (name, description) in zip(cols, phases):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"**{name}**")
+                st.write(description)
+
+    st.divider()
+
+    st.subheader("🏆 Famous Chess Players")
+
+    players = [
+        "Magnus Carlsen",
+        "Garry Kasparov",
+        "Viswanathan Anand",
+        "Judit Polgar",
+        "Bobby Fischer"
+    ]
+
+    for player in players:
+        with st.expander(player):
+            chess_image(
+                f"{player} chess player portrait",
+                player
+            )
+
+    st.divider()
+
+    st.subheader("📘 Chess Terminology")
+
+    terms = {
+        "Blunder": "A serious mistake.",
+        "Gambit": "Offering material for another advantage.",
+        "Tempo": "A unit of time represented by one move.",
+        "Material": "The total value of pieces and pawns.",
+        "Zugzwang": "A situation where any legal move worsens a player's position.",
+        "Endgame": "The final phase of a chess game."
+    }
+
+    for term, meaning in terms.items():
+        with st.expander(term):
+            st.write(meaning)
+
+    st.divider()
+
+    st.subheader("🔗 Further Reading")
+
+    st.markdown("""
+    - [FIDE – International Chess Federation](https://www.fide.com/)
+    - [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)
+    - [Chess](https://en.wikipedia.org/wiki/Chess)
+    - [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)
+    """)
+    
+# =========================================================
+# POKEMON ENCYCLOPEDIA
+# =========================================================
+
+def pokemon_encyclopedia_page():
+
+    page_heading(
+        "⚡ Pokémon Encyclopedia",
+        "Explore Pokémon species, characteristics, and evolutions"
+    )
+
+    st.markdown("""
+    <div class="hero">
+        <h1>WELCOME TO THE POKÉDEX</h1>
+        <p>
+            Discover Pokémon from different generations.
+            Explore their types, abilities, characteristics,
+            and evolutionary families.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.info(
+        "Search using a Pokémon name or National Pokédex number."
+    )
+
+    st.subheader("🔎 Search Pokémon")
+
+    try:
+        pokemon_list = get_pokemon_list()
+
+        search = st.text_input(
+            "Enter Pokémon name or Pokédex number",
+            placeholder="Example: Pikachu or 25"
+        ).strip().lower()
+
+        if search:
+
+            selected_name = None
+
+            if search.isdigit():
+
+                number = int(search)
+
+                if 1 <= number <= len(pokemon_list):
+                    selected_name = pokemon_list[number - 1]["name"]
+
+            else:
+
+                matches = [
+                    item["name"]
+                    for item in pokemon_list
+                    if search in item["name"]
+                ]
+
+                if search in matches:
+                    selected_name = search
+
+                elif len(matches) == 1:
+                    selected_name = matches[0]
+
+                elif matches:
+                    selected_name = st.selectbox(
+                        "Choose a Pokémon",
+                        matches[:30],
+                        format_func=lambda x: x.replace("-", " ").title()
+                    )
+
+            if selected_name:
+
+                pokemon = get_pokemon_details(selected_name)
+                species = get_pokemon_species(selected_name)
+
+                st.divider()
+
+                st.subheader(
+                    f"#{pokemon['id']:04d} — "
+                    f"{selected_name.replace('-', ' ').title()}"
+                )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    artwork = (
+                        pokemon.get("sprites", {})
+                        .get("other", {})
+                        .get("official-artwork", {})
+                        .get("front_default")
+                    )
+
+                    if artwork:
+                        st.image(
+                            artwork,
+                            use_container_width=True
+                        )
+                    else:
+                        st.info("Artwork unavailable.")
+
+                with col2:
+
+                    st.markdown("### Basic Information")
+
+                    st.write(f"**Pokédex Number:** #{pokemon['id']:04d}")
+
+                    st.write(
+                        f"**Height:** {pokemon['height'] / 10:.1f} m"
+                    )
+
+                    st.write(
+                        f"**Weight:** {pokemon['weight'] / 10:.1f} kg"
+                    )
+
+                    types = [
+                        item["type"]["name"].title()
+                        for item in pokemon["types"]
+                    ]
+
+                    st.write("**Type:** " + " / ".join(types))
+
+                    generation = species["generation"]["name"]
+
+                    st.write(
+                        "**Generation:** " +
+                        generation.replace("-", " ").title()
+                    )
+
+                st.divider()
+
+                st.subheader("📖 Pokédex Description")
+
+                descriptions = [
+                    entry["flavor_text"]
+                    .replace("\n", " ")
+                    .replace("\f", " ")
+                    for entry in species.get("flavor_text_entries", [])
+                    if entry["language"]["name"] == "en"
+                ]
+
+                if descriptions:
+                    st.write(descriptions[0])
+                else:
+                    st.write("No description available.")
+
+                st.divider()
+
+                st.subheader("✨ Abilities")
+
+                abilities = pokemon.get("abilities", [])
+
+                cols = st.columns(min(len(abilities), 3) or 1)
+
+                for i, ability in enumerate(abilities):
+
+                    with cols[i % len(cols)]:
+
+                        with st.container(border=True):
+
+                            name = (
+                                ability["ability"]["name"]
+                                .replace("-", " ")
+                                .title()
+                            )
+
+                            st.markdown(f"**{name}**")
+
+                            st.caption(
+                                "Hidden Ability"
+                                if ability["is_hidden"]
+                                else "Regular Ability"
+                            )
+
+                st.divider()
+
+                st.subheader("🔄 Evolution Family")
+
+                evolution_url = species.get(
+                    "evolution_chain", {}
+                ).get("url")
+
+                if evolution_url:
+
+                    evolution_data = get_evolution_chain(evolution_url)
+
+                    evolution_names = collect_evolutions(
+                        evolution_data["chain"]
+                    )
+
+                    cols = st.columns(
+                        min(len(evolution_names), 3)
+                    )
+
+                    for i, name in enumerate(evolution_names):
+
+                        with cols[i % len(cols)]:
+
+                            with st.container(border=True):
+                                st.markdown(f"**{name}**")
+
+                else:
+                    st.write("Evolution information unavailable.")
+
+                st.divider()
+
+                st.subheader("🌿 Additional Information")
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    habitat = species.get("habitat")
+
+                    st.markdown("**Habitat**")
+
+                    st.write(
+                        habitat["name"].replace("-", " ").title()
+                        if habitat else "Unknown"
+                    )
+
+                with col2:
+
+                    color = species.get("color")
+
+                    st.markdown("**Pokémon Color**")
+
+                    st.write(
+                        color["name"].title()
+                        if color else "Unknown"
+                    )
+
+                st.divider()
+
+                st.subheader("📊 Base Statistics")
+
+                st.caption(
+                    "General species statistics, not competitive rankings."
+                )
+
+                for stat in pokemon["stats"]:
+
+                    stat_name = (
+                        stat["stat"]["name"]
+                        .replace("-", " ")
+                        .title()
+                    )
+
+                    stat_value = stat["base_stat"]
+
+                    st.write(f"**{stat_name}: {stat_value}**")
+
+                    st.progress(min(stat_value / 255, 1.0))
+
+            else:
+
+                st.warning(
+                    "Pokémon not found. Check the spelling or number."
+                )
+
+    except requests.RequestException:
+
+        st.error(
+            "Unable to retrieve Pokémon information. "
+            "Check your internet connection."
+        )
+
+    except (KeyError, ValueError, IndexError):
+
+        st.error("Unable to display this Pokémon's information.")
+
+    st.divider()
+
+    st.caption(
+        "Pokémon data provided by PokéAPI. Pokémon and related "
+        "names are trademarks of their respective owners."
+    )
+    
 # ==========================================
 # MAIN APPLICATION
 # ==========================================
@@ -1258,6 +1890,12 @@ else:
 
     elif st.session_state.page == "BMI Calculator":
         bmi_page()
+        
+    elif current_page == "Chess Corner":
+        chess_corner_page()
+
+    elif current_page == "Pokémon Encyclopedia":
+        pokemon_encyclopedia_page()
         
     st.markdown("""
     <div class="footer">
