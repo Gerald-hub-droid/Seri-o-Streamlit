@@ -3,3 +3,4 @@ Pillow
 streamlit-lottie
 pandas
 numpy
+requests
