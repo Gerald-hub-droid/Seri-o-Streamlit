@@ -2338,11 +2338,11 @@ st.caption(
     "not an official FIDE ranking. Player positions are subjective."
 )
 
+    st.divider()
+
     # =========================================================
     # CHESS TERMINOLOGY GLOSSARY
     # =========================================================
-
-    st.divider()
 
     st.subheader("📚 Chess Terminologies")
 
