@@ -521,24 +521,40 @@ hr {
 
 .live-clock {
     position: fixed;
-    bottom: 20px;
-    right: 25px;
-    top: auto;
+    bottom: 15px;
+    right: 15px;
     z-index: 999999;
 
     background: rgba(20, 43, 74, 0.92);
     color: white;
 
-    padding: 8px 15px;
-    border-radius: 25px;
-
-    border: 1px solid rgba(56, 189, 248, 0.5);
+    padding: 5px 10px;
+    border-radius: 15px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
 
     text-align: center;
-
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
     font-family: 'Poppins', sans-serif;
+}
+
+.live-clock .time {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.live-clock .date {
+    font-size: 8px;
+    color: #d2e7fa;
+}
+
+.live-clock .timezone {
+    font-size: 7px;
+    color: #7dd3fc;
+}
+
+.live-clock {
+    width: fit-content;
+    max-width: 230px;
 }
 
 </style>
