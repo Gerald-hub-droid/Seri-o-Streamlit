@@ -1456,8 +1456,6 @@ def chess_corner_page():
                     st.markdown(f"**{piece[1]}**")
                     st.caption(piece[2])
 
-    chess_image("chess pieces king queen rook bishop knight pawn")
-
     st.divider()
 
     st.subheader("📖 Basic Chess Rules")
