@@ -2,6 +2,10 @@
 import streamlit as st
 from PIL import Image
 from pathlib import Path
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from urllib.request import Request, urlopen
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -513,6 +517,38 @@ hr {
     color: #cbd5e1 !important;
 }
 
+/* FIXED LIVE DATE AND TIME */
+
+.live-clock {
+    position: fixed;
+    top: 12px;
+    right: 20px;
+    z-index: 999999;
+    background: linear-gradient(135deg, #142b4a, #245b91);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 1px solid #38bdf8;
+    text-align: right;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    font-family: 'Poppins', sans-serif;
+}
+
+.live-clock .time {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.live-clock .date {
+    font-size: 11px;
+    color: #d2e7fa;
+}
+
+.live-clock .timezone {
+    font-size: 10px;
+    color: #7dd3fc;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -584,22 +620,46 @@ def navigation():
     st.sidebar.caption("PERSONAL APPLICATION")
     st.sidebar.divider()
 
-    pages = [
-        "Home",
-        "About Me",
-        "Educational Background",
-        "Developer Profile"
-    ]
+    # PERSONAL PROFILE
+    st.sidebar.markdown("### 👤 PERSONAL PROFILE")
 
-    for page in pages:
-        if st.sidebar.button(page, use_container_width=True):
+    profile_pages = {
+        "🏠 Home": "Home",
+        "👨‍💻 About Me": "About Me",
+        "🎓 Educational Background": "Educational Background",
+        "⚙️ Developer Profile": "Developer Profile"
+    }
+
+    for label, page in profile_pages.items():
+
+        if st.sidebar.button(label, use_container_width=True):
             st.session_state.page = page
             st.rerun()
 
     st.sidebar.divider()
 
-    if st.sidebar.button("Logout / Welcome Screen",
-                         use_container_width=True):
+    # ENGINEERING AND UTILITY TOOLS
+    st.sidebar.markdown("### 🛠️ ENGINEERING & UTILITY TOOLS")
+
+    tool_pages = {
+        "📏 Unit Converter": "All-in-One Unit Converter",
+        "💱 Currency Converter": "Currency Converter",
+        "🧮 BMI Calculator": "BMI Calculator"
+    }
+
+    for label, page in tool_pages.items():
+
+        if st.sidebar.button(label, use_container_width=True):
+            st.session_state.page = page
+            st.rerun()
+
+    st.sidebar.divider()
+
+    # LOGOUT
+    if st.sidebar.button(
+        "↩️ Logout / Welcome Screen",
+        use_container_width=True
+    ):
         st.session_state.started = False
         st.session_state.page = "Home"
         st.rerun()
@@ -861,10 +921,36 @@ def developer_page():
     with col2:
         st.markdown("**📧 Alternative Email**")
         st.write(ALT_EMAIL)
+        
+# ==========================================
+# GLOBAL LIVE DATE AND TIME
+# ==========================================
 
+@st.fragment(run_every="1s")
+def live_datetime_section():
+
+    now = datetime.now(ZoneInfo("Asia/Manila"))
+
+    st.markdown(f"""
+        <div class="live-clock">
+            <div class="time">
+                {now.strftime("%I:%M:%S %p")}
+            </div>
+            <div class="date">
+                {now.strftime("%A, %B %d, %Y")}
+            </div>
+            <div class="timezone">
+                🌐 Philippine Standard Time (PHT) | UTC+08:00
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+    
 # ==========================================
 # MAIN APPLICATION
 # ==========================================
+
+# ALWAYS VISIBLE LIVE DATE AND TIME
+live_datetime_section()
 
 if not st.session_state.started:
 
@@ -885,7 +971,16 @@ else:
 
     elif st.session_state.page == "Developer Profile":
         developer_page()
+        
+    elif st.session_state.page == "All-in-One Unit Converter":
+        unit_page()
 
+    elif st.session_state.page == "Currency Converter":
+        currency_page()
+
+    elif st.session_state.page == "BMI Calculator":
+        bmi_page()
+        
     st.markdown("""
     <div class="footer">
         Developed by Gerald Brandon Angus Seriño<br>
