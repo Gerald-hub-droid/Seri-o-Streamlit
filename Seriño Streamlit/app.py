@@ -2351,325 +2351,325 @@ st.write(
     "strategic, positional, analytical, and competitive terms."
 )
 
-    chess_terms = {
+chess_terms = {
 
-        "🧠 Strategic Concepts": [
+    "🧠 Strategic Concepts": [
 
-            ("Initiative", "The ability to make threats and force the opponent to respond."),
+        ("Initiative", "The ability to make threats and force the opponent to respond."),
 
-            ("Tempo", "A unit of time measured in moves. Gaining a tempo means making useful progress without losing a move."),
+        ("Tempo", "A unit of time measured in moves. Gaining a tempo means making useful progress without losing a move."),
 
-            ("Prophylaxis", "Preventing an opponent's plans before they become dangerous."),
+        ("Prophylaxis", "Preventing an opponent's plans before they become dangerous."),
 
-            ("Compensation", "Positional or tactical benefits received in exchange for sacrificed material."),
+        ("Compensation", "Positional or tactical benefits received in exchange for sacrificed material."),
 
-            ("Positional Play", "Improving piece placement and coordination to gain long-term advantages."),
+        ("Positional Play", "Improving piece placement and coordination to gain long-term advantages."),
 
-            ("Space Advantage", "Having more room to maneuver pieces and control important squares."),
+        ("Space Advantage", "Having more room to maneuver pieces and control important squares."),
 
-            ("Coordination", "How effectively a player's pieces work together."),
+        ("Coordination", "How effectively a player's pieces work together."),
 
-            ("King Safety", "The degree to which a king is protected from potential attacks."),
+        ("King Safety", "The degree to which a king is protected from potential attacks."),
 
-            ("Simplification", "Exchanging pieces to make a position easier to handle or convert."),
+        ("Simplification", "Exchanging pieces to make a position easier to handle or convert."),
 
-            ("Imbalance", "A difference between the two positions, such as different pawn structures, material, or piece activity."),
+        ("Imbalance", "A difference between the two positions, such as different pawn structures, material, or piece activity."),
 
-            ("Dynamic Play", "Play based on activity, initiative, and changing tactical possibilities."),
+        ("Dynamic Play", "Play based on activity, initiative, and changing tactical possibilities."),
 
-            ("Static Advantage", "A lasting positional benefit that does not depend on immediate tactical activity."),
+        ("Static Advantage", "A lasting positional benefit that does not depend on immediate tactical activity."),
 
-            ("Counterplay", "Creating active threats or opportunities while defending against an opponent's plans."),
+        ("Counterplay", "Creating active threats or opportunities while defending against an opponent's plans."),
 
-            ("Conversion", "Turning an advantage into a winning position or victory."),
+        ("Conversion", "Turning an advantage into a winning position or victory."),
 
-            ("Restriction", "Limiting the movement and activity of an opponent's pieces.")
-        ],
+        ("Restriction", "Limiting the movement and activity of an opponent's pieces.")
+    ],
 
-        "♟️ Pawn Structure and Positional Terms": [
+    "♟️ Pawn Structure and Positional Terms": [
 
-            ("Pawn Structure", "The arrangement of pawns on the chessboard."),
+        ("Pawn Structure", "The arrangement of pawns on the chessboard."),
 
-            ("Pawn Chain", "A connected line of pawns that protect one another."),
+        ("Pawn Chain", "A connected line of pawns that protect one another."),
 
-            ("Pawn Island", "A group of connected pawns separated from other pawn groups."),
+        ("Pawn Island", "A group of connected pawns separated from other pawn groups."),
 
-            ("Isolated Pawn", "A pawn without friendly pawns on neighboring files."),
+        ("Isolated Pawn", "A pawn without friendly pawns on neighboring files."),
 
-            ("Doubled Pawns", "Two friendly pawns occupying the same file."),
+        ("Doubled Pawns", "Two friendly pawns occupying the same file."),
 
-            ("Backward Pawn", "A pawn that cannot safely advance and is difficult to protect with neighboring pawns."),
+        ("Backward Pawn", "A pawn that cannot safely advance and is difficult to protect with neighboring pawns."),
 
-            ("Passed Pawn", "A pawn with no opposing pawn able to stop it from promoting."),
+        ("Passed Pawn", "A pawn with no opposing pawn able to stop it from promoting."),
 
-            ("Connected Passed Pawns", "Two or more passed pawns that support one another."),
+        ("Connected Passed Pawns", "Two or more passed pawns that support one another."),
 
-            ("Pawn Majority", "Having more pawns than the opponent on one side of the board."),
+        ("Pawn Majority", "Having more pawns than the opponent on one side of the board."),
 
-            ("Pawn Minority", "Having fewer pawns than the opponent on one side of the board."),
+        ("Pawn Minority", "Having fewer pawns than the opponent on one side of the board."),
 
-            ("Weak Square", "A square that is difficult to defend, often because friendly pawns cannot control it."),
+        ("Weak Square", "A square that is difficult to defend, often because friendly pawns cannot control it."),
 
-            ("Outpost", "A strong square, often in enemy territory, where a piece can establish itself."),
+        ("Outpost", "A strong square, often in enemy territory, where a piece can establish itself."),
 
-            ("Blockade", "Preventing an opposing passed pawn from advancing."),
+        ("Blockade", "Preventing an opposing passed pawn from advancing."),
 
-            ("Pawn Break", "A pawn advance or exchange intended to change the pawn structure and open lines."),
+        ("Pawn Break", "A pawn advance or exchange intended to change the pawn structure and open lines."),
 
-            ("Pawn Storm", "Advancing several pawns toward the opponent's king or position."),
+        ("Pawn Storm", "Advancing several pawns toward the opponent's king or position."),
 
-            ("Pawn Lever", "A pawn move that challenges or attacks an opposing pawn structure."),
+        ("Pawn Lever", "A pawn move that challenges or attacks an opposing pawn structure."),
 
-            ("Pawn Breakthrough", "A sequence of pawn advances that creates a passed pawn or opens a path to promotion."),
+        ("Pawn Breakthrough", "A sequence of pawn advances that creates a passed pawn or opens a path to promotion."),
 
-            ("Open File", "A file containing no pawns."),
+        ("Open File", "A file containing no pawns."),
 
-            ("Semi-Open File", "A file containing pawns belonging to only one player."),
+        ("Semi-Open File", "A file containing pawns belonging to only one player."),
 
-            ("Weak Pawn", "A pawn that is difficult to defend or vulnerable to attack."),
+        ("Weak Pawn", "A pawn that is difficult to defend or vulnerable to attack."),
 
-            ("Pawn Island", "A separate group of pawns with no connection to other friendly pawn groups.")
-        ],
+        ("Pawn Island", "A separate group of pawns with no connection to other friendly pawn groups.")
+    ],
 
-        "♜ Piece Activity and Coordination": [
+    "♜ Piece Activity and Coordination": [
 
-            ("Piece Activity", "How effectively a piece influences squares and participates in the game."),
+        ("Piece Activity", "How effectively a piece influences squares and participates in the game."),
 
-            ("Piece Mobility", "The number and quality of squares available to a piece."),
+        ("Piece Mobility", "The number and quality of squares available to a piece."),
 
-            ("Active Piece", "A piece occupying a useful square and creating threats or controlling important areas."),
+        ("Active Piece", "A piece occupying a useful square and creating threats or controlling important areas."),
 
-            ("Passive Piece", "A piece with limited activity or influence."),
+        ("Passive Piece", "A piece with limited activity or influence."),
 
-            ("Good Bishop", "A bishop whose movement is relatively unrestricted by its own pawns."),
+        ("Good Bishop", "A bishop whose movement is relatively unrestricted by its own pawns."),
 
-            ("Bad Bishop", "A bishop whose movement is restricted by its own pawns."),
+        ("Bad Bishop", "A bishop whose movement is restricted by its own pawns."),
 
-            ("Bishop Pair", "Having both bishops while the opponent has lost at least one bishop."),
+        ("Bishop Pair", "Having both bishops while the opponent has lost at least one bishop."),
 
-            ("Knight Outpost", "A strong square where a knight can establish itself, often protected by a pawn."),
+        ("Knight Outpost", "A strong square where a knight can establish itself, often protected by a pawn."),
 
-            ("Rook Lift", "Moving a rook vertically and then horizontally to an attacking position."),
+        ("Rook Lift", "Moving a rook vertically and then horizontally to an attacking position."),
 
-            ("Rook Activity", "The effectiveness of a rook in controlling files, ranks, and important squares."),
+        ("Rook Activity", "The effectiveness of a rook in controlling files, ranks, and important squares."),
 
-            ("Connected Rooks", "Two friendly rooks that protect one another along the same rank or file."),
+        ("Connected Rooks", "Two friendly rooks that protect one another along the same rank or file."),
 
-            ("Battery", "Two or more pieces lined up to attack along the same file, rank, or diagonal."),
+        ("Battery", "Two or more pieces lined up to attack along the same file, rank, or diagonal."),
 
-            ("Coordination Failure", "A situation where friendly pieces do not support one another effectively."),
+        ("Coordination Failure", "A situation where friendly pieces do not support one another effectively."),
 
-            ("Exchange Advantage", "Having a rook for a minor piece, usually giving a material advantage."),
+        ("Exchange Advantage", "Having a rook for a minor piece, usually giving a material advantage."),
 
-            ("Minor Pieces", "Bishops and knights."),
+        ("Minor Pieces", "Bishops and knights."),
 
-            ("Major Pieces", "Queens and rooks."),
+        ("Major Pieces", "Queens and rooks."),
 
-            ("Heavy Pieces", "Queens and rooks."),
+        ("Heavy Pieces", "Queens and rooks."),
 
-            ("Piece Harmony", "A position where pieces cooperate efficiently and support a common plan.")
-        ],
+        ("Piece Harmony", "A position where pieces cooperate efficiently and support a common plan.")
+    ],
 
-        "🏰 Advanced Endgame Concepts": [
+    "🏰 Advanced Endgame Concepts": [
 
-            ("King Activity", "Using the king actively to support pawns and attack weaknesses."),
+        ("King Activity", "Using the king actively to support pawns and attack weaknesses."),
 
-            ("Triangulation", "A king maneuver that loses a tempo to reach a desired position."),
+        ("Triangulation", "A king maneuver that loses a tempo to reach a desired position."),
 
-            ("Shouldering", "Using the king to prevent the opposing king from reaching important squares."),
+        ("Shouldering", "Using the king to prevent the opposing king from reaching important squares."),
 
-            ("Lucena Position", "A famous rook endgame position demonstrating how to win with a rook and a passed pawn."),
+        ("Lucena Position", "A famous rook endgame position demonstrating how to win with a rook and a passed pawn."),
 
-            ("Philidor Position", "A defensive rook endgame position that can secure a draw."),
+        ("Philidor Position", "A defensive rook endgame position that can secure a draw."),
 
-            ("Fortress", "A defensive setup that prevents the opponent from making progress."),
+        ("Fortress", "A defensive setup that prevents the opponent from making progress."),
 
-            ("Outside Passed Pawn", "A passed pawn located far away from the remaining pawns."),
+        ("Outside Passed Pawn", "A passed pawn located far away from the remaining pawns."),
 
-            ("Opposite-Colored Bishops", "An endgame in which each player has a bishop operating on different square colors."),
+        ("Opposite-Colored Bishops", "An endgame in which each player has a bishop operating on different square colors."),
 
-            ("Rook Endgame", "An endgame involving rooks, kings, and sometimes pawns."),
+        ("Rook Endgame", "An endgame involving rooks, kings, and sometimes pawns."),
 
-            ("Minor Piece Endgame", "An endgame involving bishops and/or knights."),
+        ("Minor Piece Endgame", "An endgame involving bishops and/or knights."),
 
-            ("Pawn Race", "A situation where both players attempt to promote their passed pawns first."),
+        ("Pawn Race", "A situation where both players attempt to promote their passed pawns first."),
 
-            ("Corresponding Squares", "Pairs of squares where a king must occupy one square to prevent the opposing king from reaching another."),
+        ("Corresponding Squares", "Pairs of squares where a king must occupy one square to prevent the opposing king from reaching another."),
 
-            ("Vancura Position", "A defensive rook endgame technique used against a rook pawn supported by its king."),
+        ("Vancura Position", "A defensive rook endgame technique used against a rook pawn supported by its king."),
 
-            ("Rule of the Square", "A method of determining whether a king can catch a passed pawn without assistance."),
+        ("Rule of the Square", "A method of determining whether a king can catch a passed pawn without assistance."),
 
-            ("Opposition", "A king positioning concept used to restrict the opposing king."),
+        ("Opposition", "A king positioning concept used to restrict the opposing king."),
 
-            ("Tablebase", "A computer database containing theoretically perfect evaluations of endgame positions with a limited number of pieces."),
+        ("Tablebase", "A computer database containing theoretically perfect evaluations of endgame positions with a limited number of pieces."),
 
-            ("Dead Draw", "A position that cannot be won by either player with correct play."),
+        ("Dead Draw", "A position that cannot be won by either player with correct play."),
 
-            ("Fortress Draw", "A draw achieved by maintaining an unbreakable defensive position.")
-        ],
+        ("Fortress Draw", "A draw achieved by maintaining an unbreakable defensive position.")
+    ],
 
-        "📝 Chess Analysis and Notation": [
+    "📝 Chess Analysis and Notation": [
 
-            ("Algebraic Notation", "The standard system for recording chess moves using letters and numbers."),
+        ("Algebraic Notation", "The standard system for recording chess moves using letters and numbers."),
 
-            ("SAN", "Standard Algebraic Notation, such as Nf3 or Bxe5."),
+        ("SAN", "Standard Algebraic Notation, such as Nf3 or Bxe5."),
 
-            ("UCI", "Universal Chess Interface move notation, such as e2e4."),
+        ("UCI", "Universal Chess Interface move notation, such as e2e4."),
 
-            ("PGN", "Portable Game Notation, a text format used to record chess games."),
+        ("PGN", "Portable Game Notation, a text format used to record chess games."),
 
-            ("FEN", "Forsyth–Edwards Notation, a format used to describe a chess position."),
+        ("FEN", "Forsyth–Edwards Notation, a format used to describe a chess position."),
 
-            ("Evaluation", "An assessment of which side has the better position."),
+        ("Evaluation", "An assessment of which side has the better position."),
 
-            ("Engine", "A computer program that analyzes chess positions and suggests moves."),
+        ("Engine", "A computer program that analyzes chess positions and suggests moves."),
 
-            ("Candidate Move", "A move considered during the process of choosing a move."),
+        ("Candidate Move", "A move considered during the process of choosing a move."),
 
-            ("Variation Tree", "A collection of possible move sequences analyzed from a position."),
+        ("Variation Tree", "A collection of possible move sequences analyzed from a position."),
 
-            ("Analysis", "Examining possible moves and positions to understand their consequences."),
+        ("Analysis", "Examining possible moves and positions to understand their consequences."),
 
-            ("Opening Repertoire", "The collection of openings and variations a player regularly uses."),
+        ("Opening Repertoire", "The collection of openings and variations a player regularly uses."),
 
-            ("Novelty", "A new move or idea introduced in a previously analyzed position."),
+        ("Novelty", "A new move or idea introduced in a previously analyzed position."),
 
-            ("Move Order", "The sequence in which moves are played."),
+        ("Move Order", "The sequence in which moves are played."),
 
-            ("Transposition", "Reaching the same or a similar position through a different sequence of moves."),
+        ("Transposition", "Reaching the same or a similar position through a different sequence of moves."),
 
-            ("Deep Calculation", "Analyzing several possible moves and responses ahead."),
+        ("Deep Calculation", "Analyzing several possible moves and responses ahead."),
 
-            ("Horizon Effect", "A limitation in computer analysis where an important consequence falls beyond the engine's search depth."),
+        ("Horizon Effect", "A limitation in computer analysis where an important consequence falls beyond the engine's search depth."),
 
-            ("Evaluation Bar", "A visual indicator showing a chess engine's assessment of a position."),
+        ("Evaluation Bar", "A visual indicator showing a chess engine's assessment of a position."),
 
-            ("Search Depth", "How many half-moves a chess engine examines during its analysis."),
+        ("Search Depth", "How many half-moves a chess engine examines during its analysis."),
 
-            ("Best Move", "The move considered strongest according to the position and analysis."),
+        ("Best Move", "The move considered strongest according to the position and analysis."),
 
-            ("Critical Position", "A position where an important decision can significantly affect the game's outcome.")
-        ],
+        ("Critical Position", "A position where an important decision can significantly affect the game's outcome.")
+    ],
 
-        "🏅 Tournament and Competitive Terms": [
+    "🏅 Tournament and Competitive Terms": [
 
-            ("Elo Rating", "A numerical rating used to estimate a player's playing strength."),
+        ("Elo Rating", "A numerical rating used to estimate a player's playing strength."),
 
-            ("FIDE", "The International Chess Federation, the global governing body of chess."),
+        ("FIDE", "The International Chess Federation, the global governing body of chess."),
 
-            ("Arbiter", "An official responsible for enforcing tournament rules."),
+        ("Arbiter", "An official responsible for enforcing tournament rules."),
 
-            ("Pairing", "The process of assigning opponents in a tournament round."),
+        ("Pairing", "The process of assigning opponents in a tournament round."),
 
-            ("Swiss System", "A tournament format in which players are paired with others on similar scores."),
+        ("Swiss System", "A tournament format in which players are paired with others on similar scores."),
 
-            ("Round Robin", "A tournament format in which every participant plays every other participant."),
+        ("Round Robin", "A tournament format in which every participant plays every other participant."),
 
-            ("Tiebreak", "A method used to determine final standings when players have equal scores."),
+        ("Tiebreak", "A method used to determine final standings when players have equal scores."),
 
-            ("Time Control", "The amount of time allocated to each player."),
+        ("Time Control", "The amount of time allocated to each player."),
 
-            ("Increment", "Additional time added to a player's clock after each move."),
+        ("Increment", "Additional time added to a player's clock after each move."),
 
-            ("Flagging", "Losing on time when a player's clock runs out."),
+        ("Flagging", "Losing on time when a player's clock runs out."),
 
-            ("Sudden Death", "A time control in which players must finish before their remaining time expires."),
+        ("Sudden Death", "A time control in which players must finish before their remaining time expires."),
 
-            ("Classical Chess", "A chess format with longer time controls."),
+        ("Classical Chess", "A chess format with longer time controls."),
 
-            ("Rapid Chess", "A format with more than 10 minutes but less than 60 minutes per player under standard FIDE definitions."),
+        ("Rapid Chess", "A format with more than 10 minutes but less than 60 minutes per player under standard FIDE definitions."),
 
-            ("Blitz Chess", "A format with more than 3 minutes but no more than 10 minutes per player under standard FIDE definitions."),
+        ("Blitz Chess", "A format with more than 3 minutes but no more than 10 minutes per player under standard FIDE definitions."),
 
-            ("Bullet Chess", "A very fast chess format, commonly played with one or two minutes per player."),
+        ("Bullet Chess", "A very fast chess format, commonly played with one or two minutes per player."),
 
-            ("Over-the-Board Chess", "Chess played physically using a chessboard and pieces."),
+        ("Over-the-Board Chess", "Chess played physically using a chessboard and pieces."),
 
-            ("Simultaneous Exhibition", "An event where one player plays multiple opponents at the same time."),
+        ("Simultaneous Exhibition", "An event where one player plays multiple opponents at the same time."),
 
-            ("Blindfold Chess", "Chess played without visually seeing the board."),
+        ("Blindfold Chess", "Chess played without visually seeing the board."),
 
-            ("Performance Rating", "An estimate of a player's playing strength based on results in a particular event."),
+        ("Performance Rating", "An estimate of a player's playing strength based on results in a particular event."),
 
-            ("Norm", "A performance requirement that contributes toward earning certain FIDE titles.")
-        ]
-    }
+        ("Norm", "A performance requirement that contributes toward earning certain FIDE titles.")
+    ]
+}
 
-    # SEARCH TERMINOLOGIES
+# SEARCH TERMINOLOGIES
 
-    search_term = st.text_input(
-        "🔍 Search Chess Terminologies",
-        placeholder="Search a term or definition..."
-    )
+search_term = st.text_input(
+    "🔍 Search Chess Terminologies",
+    placeholder="Search a term or definition..."
+)
 
-    # COUNT ALL TERMS
+# COUNT ALL TERMS
 
-    total_terms = sum(
-        len(terms) for terms in chess_terms.values()
-    )
+total_terms = sum(
+    len(terms) for terms in chess_terms.values()
+)
 
-    st.caption(
-        f"{total_terms} glossary entries across "
-        f"{len(chess_terms)} categories."
-    )
+st.caption(
+    f"{total_terms} glossary entries across "
+    f"{len(chess_terms)} categories."
+)
 
-    # DISPLAY GLOSSARY
+# DISPLAY GLOSSARY
 
-    for category, terms in chess_terms.items():
+for category, terms in chess_terms.items():
 
-        filtered_terms = [
-            (term, meaning)
-            for term, meaning in terms
-            if search_term.lower() in term.lower()
-            or search_term.lower() in meaning.lower()
-        ]
-
-        if filtered_terms:
-
-            with st.expander(
-                f"{category} ({len(filtered_terms)} terms)",
-                expanded=bool(search_term)
-            ):
-
-                for term, meaning in filtered_terms:
-
-                    st.markdown(f"**{term}**")
-
-                    st.write(meaning)
-
-                    st.divider()
-
-    # NO RESULTS MESSAGE
-
-    if search_term and not any(
-        search_term.lower() in term.lower()
-        or search_term.lower() in meaning.lower()
-        for terms in chess_terms.values()
+    filtered_terms = [
+        (term, meaning)
         for term, meaning in terms
-    ):
+        if search_term.lower() in term.lower()
+        or search_term.lower() in meaning.lower()
+    ]
 
-        st.warning(
-            "No matching terminology found. "
-            "Try another keyword."
+    if filtered_terms:
+
+        with st.expander(
+            f"{category} ({len(filtered_terms)} terms)",
+            expanded=bool(search_term)
+        ):
+
+            for term, meaning in filtered_terms:
+
+                st.markdown(f"**{term}**")
+
+                st.write(meaning)
+
+                st.divider()
+
+# NO RESULTS MESSAGE
+
+if search_term and not any(
+    search_term.lower() in term.lower()
+    or search_term.lower() in meaning.lower()
+    for terms in chess_terms.values()
+    for term, meaning in terms
+):
+
+    st.warning(
+        "No matching terminology found. "
+        "Try another keyword."
         )
 
-    st.caption(
-        "This glossary focuses on additional chess vocabulary "
-        "and avoids repeating the separate rules, openings, "
-        "tactics, and player sections."
-    )
+st.caption(
+    "This glossary focuses on additional chess vocabulary "
+    "and avoids repeating the separate rules, openings, "
+    "tactics, and player sections."
+)
 
-    st.divider()
+st.divider()
 
-    st.subheader("🔗 Further Reading")
+st.subheader("🔗 Further Reading")
 
-    st.markdown("""
-    - [FIDE – International Chess Federation](https://www.fide.com/)
-    - [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)
-    - [Chess](https://en.wikipedia.org/wiki/Chess)
-    - [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)
-    """)
+st.markdown("""
+- [FIDE – International Chess Federation](https://www.fide.com/)
+- [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)
+- [Chess](https://en.wikipedia.org/wiki/Chess)
+- [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)
+""")
     
 # =========================================================
 # POKEMON ENCYCLOPEDIA
