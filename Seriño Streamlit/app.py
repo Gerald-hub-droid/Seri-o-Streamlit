@@ -520,40 +520,37 @@ hr {
 /* FIXED LIVE DATE AND TIME */
 
 .live-clock {
-    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px 10px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
 
-    width: 100%;
-    box-sizing: border-box;
-    margin: 5px 0 15px;
-    padding: 7px 12px;
+    width: fit-content;
+    margin: 12px 0 20px auto;
+    padding: 10px 16px;
 
-    background: rgba(20, 43, 74, 0.92);
-    color: white;
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    border-radius: 10px;
+    background: linear-gradient(135deg, #142b4a, #1e4975);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
     font-family: 'Poppins', sans-serif;
 }
 
 .live-clock .time {
-    font-size: 13px;
+    font-size: 20px;
     font-weight: 700;
-    color: white;
+    color: #38bdf8;
 }
 
 .live-clock .date {
     font-size: 10px;
-    color: #d2e7fa;
+    color: #ffffff;
 }
 
 .live-clock .timezone {
     font-size: 9px;
-    color: #7dd3fc;
+    color: #bae6fd;
 }
 
 .live-clock {
