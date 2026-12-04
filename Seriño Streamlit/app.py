@@ -2174,231 +2174,169 @@ def chess_corner_page():
 
     st.divider()
 
-    # =========================================================
-    # TOP 15 GREATEST CHESS PLAYERS
-    # =========================================================
+  # =========================================================
+# TOP 15 GREATEST CHESS PLAYERS
+# =========================================================
 
-    st.subheader("🏆 Top 15 Greatest Chess Players")
+st.divider()
+
+st.subheader("🏆 Top 15 Greatest Chess Players")
+
+st.write(
+    "Explore 15 of the most influential and accomplished "
+    "chess players in history. This editorial ranking considers "
+    "world championship achievements, playing strength, "
+    "longevity, and historical influence."
+)
+
+players = [
+    ("1. Magnus Carlsen", "Norway", "World Champion: 2013–2023",
+     "Record 2882 peak classical rating. Dominated classical, rapid, and blitz chess through exceptional consistency.",
+     "magnus_carlsen.jpg"),
+
+    ("2. Garry Kasparov", "Russia", "World Champion: 1985–2000",
+     "One of the most dominant champions in chess history. Known for aggressive play, preparation, and calculation.",
+     "garry_kasparov.jpg"),
+
+    ("3. Bobby Fischer", "United States", "World Champion: 1972–1975",
+     "Known for extraordinary competitive dominance, deep calculation, and precise positional understanding.",
+     "bobby_fischer.jpg"),
+
+    ("4. José Raúl Capablanca", "Cuba", "World Champion: 1921–1927",
+     "Famous for natural talent, simplicity, and outstanding endgame technique.",
+     "jose_raul_capablanca.jpg"),
+
+    ("5. Emanuel Lasker", "Germany", "World Champion: 1894–1921",
+     "Held the world championship for 27 years. Known for practical play and psychological resilience.",
+     "emanuel_lasker.jpg"),
+
+    ("6. Anatoly Karpov", "Soviet Union / Russia", "World Champion: 1975–1985",
+     "Master of positional chess, strategic pressure, and restricting an opponent's options.",
+     "anatoly_karpov.jpg"),
+
+    ("7. Mikhail Botvinnik", "Soviet Union",
+     "World Champion: 1948–1957, 1958–1960, 1961–1963",
+     "Three-time world champion and influential chess educator. Helped shape the Soviet chess school.",
+     "mikhail_botvinnik.jpg"),
+
+    ("8. Alexander Alekhine", "Russia / France",
+     "World Champion: 1927–1935, 1937–1946",
+     "Known for complex combinations, attacking creativity, and ambitious opening preparation.",
+     "alexander_alekhine.jpg"),
+
+    ("9. Mikhail Tal", "Latvia / Soviet Union",
+     "World Champion: 1960–1961",
+     "Nicknamed the Magician from Riga. Famous for imaginative sacrifices and attacking combinations.",
+     "mikhail_tal.jpg"),
+
+    ("10. Viswanathan Anand", "India",
+     "World Champion: 2000–2002 (FIDE), 2007–2013",
+     "A versatile champion recognized for fast calculation, adaptability, and longevity.",
+     "viswanathan_anand.jpg"),
+
+    ("11. Vladimir Kramnik", "Russia",
+     "World Champion: 2000–2007",
+     "Defeated Garry Kasparov in 2000 and became known for his deep positional understanding and opening theory.",
+     "vladimir_kramnik.jpg"),
+
+    ("12. Vasily Smyslov", "Soviet Union",
+     "World Champion: 1957–1958",
+     "Known for harmonious piece coordination, excellent endgame technique, and positional understanding.",
+     "vasily_smyslov.jpg"),
+
+    ("13. Boris Spassky", "Soviet Union / France",
+     "World Champion: 1969–1972",
+     "A versatile player capable of both strategic and aggressive chess. Faced Bobby Fischer in 1972.",
+     "boris_spassky.jpg"),
+
+    ("14. Tigran Petrosian", "Soviet Union",
+     "World Champion: 1963–1969",
+     "Famous for defensive mastery, prophylactic thinking, and preventing opponents' plans.",
+     "tigran_petrosian.jpg"),
+
+    ("15. Paul Morphy", "United States",
+     "19th-century chess legend",
+     "One of the strongest players of his era. Helped establish the importance of rapid development and open-piece play.",
+     "paul_morphy.jpg")
+]
+
+
+# DISPLAY PLAYERS
+
+for i in range(0, len(players), 2):
+
+    col1, col2 = st.columns(2)
+
+    for col, player in zip([col1, col2], players[i:i + 2]):
+
+        with col:
+
+            with st.container(border=True):
+
+                st.markdown(f"### {player[0]}")
+
+                image_path = Path("images") / player[4]
+
+                if image_path.exists():
+                    st.image(
+                        str(image_path),
+                        use_container_width=True
+                    )
+                else:
+                    st.warning(
+                        f"Image missing: {player[4]}"
+                    )
+
+                st.markdown(f"**Country:** {player[1]}")
+                st.markdown(f"**Achievement:** {player[2]}")
+
+                st.write(player[3])
+
+
+# =========================================================
+# HONORABLE MENTION
+# =========================================================
+
+st.divider()
+
+st.subheader("⭐ Honorable Mention")
+
+st.markdown("### Hikaru Nakamura")
+
+col1, col2 = st.columns([1, 2])
+
+with col1:
+
+    hikaru_image = Path("images") / "hikaru_nakamura.jpg"
+
+    if hikaru_image.exists():
+        st.image(
+            str(hikaru_image),
+            use_container_width=True
+        )
+    else:
+        st.warning("Image missing: hikaru_nakamura.jpg")
+
+with col2:
+
+    st.markdown("**Country:** United States")
+
+    st.markdown(
+        "**Known for:** Elite blitz and bullet chess, "
+        "online chess influence, and strong classical performances."
+    )
 
     st.write(
-        "Explore 15 of the most influential and accomplished "
-        "chess players in history. This editorial ranking considers "
-        "world championship achievements, playing strength, "
-        "longevity, and historical influence."
+        "Hikaru Nakamura is one of the strongest modern chess "
+        "grandmasters. His achievements in speed chess and his "
+        "influence on online chess make him an important figure "
+        "in contemporary chess history."
     )
 
-    players = [
-
-        (
-            "1. Magnus Carlsen",
-            "Norway",
-            "World Champion: 2013–2023",
-            "Record 2882 peak classical rating. Dominated classical, "
-            "rapid, and blitz chess through exceptional consistency.",
-            "Magnus Carlsen chess portrait"
-        ),
-
-        (
-            "2. Garry Kasparov",
-            "Russia",
-            "World Champion: 1985–2000",
-            "One of the most dominant champions in chess history. "
-            "Known for aggressive play, preparation, and calculation.",
-            "Garry Kasparov chess portrait"
-        ),
-
-        (
-            "3. Bobby Fischer",
-            "United States",
-            "World Champion: 1972–1975",
-            "Known for extraordinary competitive dominance, "
-            "deep calculation, and precise positional understanding.",
-            "Bobby Fischer chess portrait"
-        ),
-
-        (
-            "4. José Raúl Capablanca",
-            "Cuba",
-            "World Champion: 1921–1927",
-            "Famous for natural talent, simplicity, and outstanding "
-            "endgame technique.",
-            "Jose Raul Capablanca chess portrait"
-        ),
-
-        (
-            "5. Emanuel Lasker",
-            "Germany",
-            "World Champion: 1894–1921",
-            "Held the world championship for 27 years. "
-            "Known for practical play and psychological resilience.",
-            "Emanuel Lasker chess portrait"
-        ),
-
-        (
-            "6. Anatoly Karpov",
-            "Soviet Union / Russia",
-            "World Champion: 1975–1985",
-            "Master of positional chess, strategic pressure, "
-            "and restricting an opponent's options.",
-            "Anatoly Karpov chess portrait"
-        ),
-
-        (
-            "7. Mikhail Botvinnik",
-            "Soviet Union",
-            "World Champion: 1948–1957, 1958–1960, 1961–1963",
-            "Three-time world champion and influential chess educator. "
-            "Helped shape the Soviet chess school.",
-            "Mikhail Botvinnik chess portrait"
-        ),
-
-        (
-            "8. Alexander Alekhine",
-            "Russia / France",
-            "World Champion: 1927–1935, 1937–1946",
-            "Known for complex combinations, attacking creativity, "
-            "and ambitious opening preparation.",
-            "Alexander Alekhine chess portrait"
-        ),
-
-        (
-            "9. Mikhail Tal",
-            "Latvia / Soviet Union",
-            "World Champion: 1960–1961",
-            "Nicknamed the Magician from Riga. Famous for imaginative "
-            "sacrifices and attacking combinations.",
-            "Mikhail Tal chess portrait"
-        ),
-
-        (
-            "10. Viswanathan Anand",
-            "India",
-            "World Champion: 2000–2002 (FIDE), 2007–2013",
-            "A versatile champion recognized for fast calculation, "
-            "adaptability, and longevity.",
-            "Viswanathan Anand chess portrait"
-        ),
-
-        (
-            "11. Vladimir Kramnik",
-            "Russia",
-            "World Champion: 2000–2007",
-            "Defeated Garry Kasparov in 2000 and became known "
-            "for his deep positional understanding and opening theory.",
-            "Vladimir Kramnik chess portrait"
-        ),
-
-        (
-            "12. Vasily Smyslov",
-            "Soviet Union",
-            "World Champion: 1957–1958",
-            "Known for harmonious piece coordination, "
-            "excellent endgame technique, and positional understanding.",
-            "Vasily Smyslov chess portrait"
-        ),
-
-        (
-            "13. Boris Spassky",
-            "Soviet Union / France",
-            "World Champion: 1969–1972",
-            "A versatile player capable of both strategic and "
-            "aggressive chess. Faced Bobby Fischer in 1972.",
-            "Boris Spassky chess portrait"
-        ),
-
-        (
-            "14. Tigran Petrosian",
-            "Soviet Union",
-            "World Champion: 1963–1969",
-            "Famous for defensive mastery, prophylactic thinking, "
-            "and preventing opponents' plans.",
-            "Tigran Petrosian chess portrait"
-        ),
-
-        (
-            "15. Paul Morphy",
-            "United States",
-            "19th-century chess legend",
-            "One of the strongest players of his era. Helped establish "
-            "the importance of rapid development and open-piece play.",
-            "Paul Morphy chess portrait"
-        )
-
-    ]
-
-    # DISPLAY PLAYERS IN TWO-COLUMN CARDS
-
-    for i in range(0, len(players), 2):
-
-        col1, col2 = st.columns(2)
-
-        for col, player in zip(
-            [col1, col2],
-            players[i:i + 2]
-        ):
-
-            with col:
-
-                with st.container(border=True):
-
-                    st.markdown(f"### {player[0]}")
-
-                    chess_image(
-                        player[4],
-                        caption=player[0]
-                    )
-
-                    st.markdown(
-                        f"**Country:** {player[1]}"
-                    )
-
-                    st.markdown(
-                        f"**Achievement:** {player[2]}"
-                    )
-
-                    st.write(player[3])
-
-    # =========================================================
-    # HONORABLE MENTION
-    # =========================================================
-
-    st.divider()
-
-    st.subheader("⭐ Honorable Mention")
-
-    st.markdown("### Hikaru Nakamura")
-
-    col1, col2 = st.columns([1, 2])
-
-    with col1:
-
-        chess_image(
-            "Hikaru Nakamura professional chess portrait",
-            caption="Hikaru Nakamura"
-        )
-
-    with col2:
-
-        st.markdown("**Country:** United States")
-
-        st.markdown(
-            "**Known for:** Elite blitz and bullet chess, "
-            "online chess influence, and strong classical performances."
-        )
-
-        st.write(
-            "Hikaru Nakamura is one of the strongest modern chess "
-            "grandmasters. His achievements in speed chess and his "
-            "influence on online chess make him an important figure "
-            "in contemporary chess history."
-        )
-
-    st.caption(
-        "Note: This is an editorial historical ranking, "
-        "not an official FIDE ranking. Player positions are subjective."
-    )
-
-    st.divider()
+st.caption(
+    "Note: This is an editorial historical ranking, "
+    "not an official FIDE ranking. Player positions are subjective."
+)
 
     # =========================================================
     # CHESS TERMINOLOGY GLOSSARY
