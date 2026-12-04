@@ -620,7 +620,9 @@ def navigation():
     st.sidebar.caption("PERSONAL APPLICATION")
     st.sidebar.divider()
 
+    # ==============================
     # PERSONAL PROFILE
+    # ==============================
     st.sidebar.markdown("### 👤 PERSONAL PROFILE")
 
     profile_pages = {
@@ -631,14 +633,15 @@ def navigation():
     }
 
     for label, page in profile_pages.items():
-
         if st.sidebar.button(label, use_container_width=True):
             st.session_state.page = page
             st.rerun()
 
     st.sidebar.divider()
 
-    # ENGINEERING AND UTILITY TOOLS
+    # ==============================
+    # ENGINEERING & UTILITY TOOLS
+    # ==============================
     st.sidebar.markdown("### 🛠️ ENGINEERING & UTILITY TOOLS")
 
     tool_pages = {
@@ -648,14 +651,15 @@ def navigation():
     }
 
     for label, page in tool_pages.items():
-
         if st.sidebar.button(label, use_container_width=True):
             st.session_state.page = page
             st.rerun()
 
     st.sidebar.divider()
 
+    # ==============================
     # LOGOUT
+    # ==============================
     if st.sidebar.button(
         "↩️ Logout / Welcome Screen",
         use_container_width=True
