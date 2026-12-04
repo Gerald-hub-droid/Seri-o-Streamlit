@@ -949,6 +949,270 @@ def live_datetime_section():
         </div>
     """, unsafe_allow_html=True)
     
+# ==========================================================
+# ENGINEERING & UTILITY TOOLS
+# ==========================================================
+
+# 1. ALL-IN-ONE UNIT CONVERTER
+
+def unit_page():
+
+    st.title("📏 All-in-One Unit Converter")
+    st.write("Convert engineering and measurement units.")
+
+    units = {
+        "Length": {
+            "Meter (m)": 1,
+            "Kilometer (km)": 1000,
+            "Centimeter (cm)": 0.01,
+            "Millimeter (mm)": 0.001,
+            "Mile (mi)": 1609.344,
+            "Foot (ft)": 0.3048,
+            "Inch (in)": 0.0254
+        },
+        "Mass": {
+            "Kilogram (kg)": 1,
+            "Gram (g)": 0.001,
+            "Milligram (mg)": 0.000001,
+            "Pound (lb)": 0.45359237,
+            "Ounce (oz)": 0.0283495
+        },
+        "Area": {
+            "Square Meter (m²)": 1,
+            "Square Kilometer (km²)": 1000000,
+            "Square Centimeter (cm²)": 0.0001,
+            "Square Foot (ft²)": 0.092903,
+            "Hectare (ha)": 10000,
+            "Acre": 4046.856
+        },
+        "Volume": {
+            "Liter (L)": 1,
+            "Milliliter (mL)": 0.001,
+            "Cubic Meter (m³)": 1000,
+            "Cubic Centimeter (cm³)": 0.001,
+            "Gallon (US)": 3.78541
+        },
+        "Speed": {
+            "Meter per Second (m/s)": 1,
+            "Kilometer per Hour (km/h)": 0.277778,
+            "Mile per Hour (mph)": 0.44704,
+            "Foot per Second (ft/s)": 0.3048
+        },
+        "Time": {
+            "Second (s)": 1,
+            "Minute (min)": 60,
+            "Hour (hr)": 3600,
+            "Day": 86400
+        },
+        "Pressure": {
+            "Pascal (Pa)": 1,
+            "Kilopascal (kPa)": 1000,
+            "Megapascal (MPa)": 1000000,
+            "Bar": 100000,
+            "Atmosphere (atm)": 101325,
+            "PSI": 6894.76
+        },
+        "Energy": {
+            "Joule (J)": 1,
+            "Kilojoule (kJ)": 1000,
+            "Calorie (cal)": 4.184,
+            "Kilowatt-hour (kWh)": 3600000
+        },
+        "Power": {
+            "Watt (W)": 1,
+            "Kilowatt (kW)": 1000,
+            "Horsepower (hp)": 745.7
+        }
+    }
+
+    category = st.selectbox("Measurement Category", list(units.keys()) + ["Temperature"])
+
+    value = st.number_input("Enter Value", value=1.0)
+
+    if category == "Temperature":
+        temp_units = ["Celsius (°C)", "Fahrenheit (°F)", "Kelvin (K)"]
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            source = st.selectbox("From", temp_units, key="temp_from")
+
+        with col2:
+            target = st.selectbox("To", temp_units, key="temp_to")
+
+        if st.button("🔄 Convert Units", use_container_width=True):
+
+            if source == "Celsius (°C)":
+                celsius = value
+            elif source == "Fahrenheit (°F)":
+                celsius = (value - 32) * 5 / 9
+            else:
+                celsius = value - 273.15
+
+            if target == "Celsius (°C)":
+                result = celsius
+            elif target == "Fahrenheit (°F)":
+                result = (celsius * 9 / 5) + 32
+            else:
+                result = celsius + 273.15
+
+            st.success("Conversion Successful!")
+            st.metric("Converted Result", f"{result:,.4f}")
+
+    else:
+        col1, col2 = st.columns(2)
+
+        with col1:
+            source = st.selectbox("From", list(units[category].keys()), key="unit_from")
+
+        with col2:
+            target = st.selectbox("To", list(units[category].keys()), index=1, key="unit_to")
+
+        if st.button("🔄 Convert Units", use_container_width=True):
+
+            result = value * units[category][source] / units[category][target]
+
+            st.success("Conversion Successful!")
+            st.metric("Converted Result", f"{result:,.6f}")
+
+            st.caption(f"{value} {source} = {result:,.6f} {target}")
+
+# ==========================================================
+# 2. CURRENCY CONVERTER
+# ==========================================================
+
+@st.cache_data(ttl=3600)
+def get_exchange_rate(base, target):
+
+    url = f"https://api.frankfurter.dev/v2/rate/{base}/{target}"
+
+    request = Request(
+        url,
+        headers={"User-Agent": "EngineersHub/1.0"}
+    )
+
+    with urlopen(request, timeout=10) as response:
+        data = json.loads(response.read().decode("utf-8"))
+
+    return data["rate"], data["date"]
+
+
+def currency_page():
+
+    st.title("💱 Currency Converter")
+    st.write("Convert currencies using published reference exchange rates.")
+
+    currencies = {
+        "Philippine Peso (PHP)": "PHP",
+        "US Dollar (USD)": "USD",
+        "Euro (EUR)": "EUR",
+        "Japanese Yen (JPY)": "JPY",
+        "British Pound (GBP)": "GBP",
+        "Australian Dollar (AUD)": "AUD",
+        "Canadian Dollar (CAD)": "CAD",
+        "Singapore Dollar (SGD)": "SGD",
+        "Chinese Yuan (CNY)": "CNY",
+        "South Korean Won (KRW)": "KRW",
+        "Indian Rupee (INR)": "INR",
+        "Swiss Franc (CHF)": "CHF",
+        "Hong Kong Dollar (HKD)": "HKD",
+        "Thai Baht (THB)": "THB",
+        "Indonesian Rupiah (IDR)": "IDR"
+    }
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        amount = st.number_input("Amount", min_value=0.01, value=100.0)
+        source = st.selectbox("From Currency", list(currencies.keys()))
+
+    with col2:
+        target = st.selectbox(
+            "To Currency",
+            list(currencies.keys()),
+            index=1
+        )
+
+    base = currencies[source]
+    destination = currencies[target]
+
+    if st.button("💱 Convert Currency", use_container_width=True):
+
+        if base == destination:
+            st.success(f"{amount:,.2f} {destination}")
+        else:
+            try:
+                with st.spinner("Getting exchange rate..."):
+                    rate, rate_date = get_exchange_rate(base, destination)
+
+                result = amount * rate
+
+                st.success("Conversion Successful!")
+                st.metric("Converted Amount", f"{result:,.2f} {destination}")
+
+                st.write(f"Exchange Rate: 1 {base} = {rate:.6f} {destination}")
+                st.caption(f"Reference rate date: {rate_date}")
+
+            except Exception:
+                st.error(
+                    "Unable to retrieve exchange rates. "
+                    "Check your internet connection and try again."
+                )
+
+# ==========================================================
+# 3. BMI CALCULATOR
+# ==========================================================
+
+def bmi_page():
+
+    st.title("🧮 BMI Calculator")
+    st.write("Calculate your Body Mass Index.")
+
+    measurement = st.radio(
+        "Measurement System",
+        ["Metric (kg and cm)", "Imperial (lb and inches)"],
+        horizontal=True
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if measurement == "Metric (kg and cm)":
+            weight = st.number_input("Weight (kg)", min_value=1.0, value=60.0)
+        else:
+            weight = st.number_input("Weight (lb)", min_value=1.0, value=132.0)
+
+    with col2:
+        if measurement == "Metric (kg and cm)":
+            height = st.number_input("Height (cm)", min_value=1.0, value=165.0)
+        else:
+            height = st.number_input("Height (inches)", min_value=1.0, value=65.0)
+
+    if st.button("Calculate BMI", use_container_width=True):
+
+        if measurement == "Metric (kg and cm)":
+            height_m = height / 100
+            bmi = weight / (height_m ** 2)
+        else:
+            bmi = (weight / (height ** 2)) * 703
+
+        st.subheader("Your BMI Result")
+        st.metric("Body Mass Index", f"{bmi:.2f}")
+
+        if bmi < 18.5:
+            st.info("Category: Underweight")
+        elif bmi < 25:
+            st.success("Category: Normal Weight")
+        elif bmi < 30:
+            st.warning("Category: Overweight")
+        else:
+            st.error("Category: Obesity")
+
+    st.caption(
+        "BMI is a screening measure, not a medical diagnosis. "
+        "Adult BMI categories are not intended for children or teenagers."
+    )
+
 # ==========================================
 # MAIN APPLICATION
 # ==========================================
