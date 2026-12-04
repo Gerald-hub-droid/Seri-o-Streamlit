@@ -520,35 +520,39 @@ hr {
 /* FIXED LIVE DATE AND TIME */
 
 .live-clock {
-    position: fixed;
-    bottom: 15px;
-    right: 15px;
-    z-index: 999999;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 10px;
+
+    width: 100%;
+    box-sizing: border-box;
+    margin: 5px 0 15px;
+    padding: 7px 12px;
 
     background: rgba(20, 43, 74, 0.92);
     color: white;
-
-    padding: 5px 10px;
-    border-radius: 15px;
     border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 10px;
 
-    text-align: center;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
     font-family: 'Poppins', sans-serif;
 }
 
 .live-clock .time {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
+    color: white;
 }
 
 .live-clock .date {
-    font-size: 8px;
+    font-size: 10px;
     color: #d2e7fa;
 }
 
 .live-clock .timezone {
-    font-size: 7px;
+    font-size: 9px;
     color: #7dd3fc;
 }
 
