@@ -2260,40 +2260,34 @@ def chess_corner_page():
          "paul_morphy.jpg")
     ]
     
-    
-    # DISPLAY PLAYERS
-    
-    for i in range(0, len(players), 2):
-    
-        col1, col2 = st.columns(2)
-    
-        for col, player in zip([col1, col2], players[i:i + 2]):
-    
-            with col:
-    
-                with st.container(border=True):
-    
-                    st.markdown(f"### {player[0]}")
-    
-                image_path = Path("images") / player[4]
+   # DISPLAY PLAYERS
 
-                if image_path.exists():
+for player in players:
 
-                    img = Image.open(image_path).convert("RGB")
-                    img.thumbnail((180, 180))
+    col1, col2 = st.columns([1, 3])
 
-                    st.image(
-                        img,
-                        width=150
-                    )
+    with col1:
 
-                else:
-                    st.warning(f"Image missing: {player[4]}")
-    
-                    st.markdown(f"**Country:** {player[1]}")
-                    st.markdown(f"**Achievement:** {player[2]}")
-    
-                    st.write(player[3])
+        image_path = Path("images") / player[4]
+
+        if image_path.exists():
+
+            img = Image.open(image_path).convert("RGB")
+            img.thumbnail((180, 180))
+
+            st.image(img, width=150)
+
+        else:
+            st.warning(f"Image missing: {player[4]}")
+
+    with col2:
+
+        st.markdown(f"### {player[0]}")
+        st.write(f"**Country:** {player[1]}")
+        st.write(f"**Achievement:** {player[2]}")
+        st.write(player[3])
+
+    st.divider()
     
     
     # =========================================================
