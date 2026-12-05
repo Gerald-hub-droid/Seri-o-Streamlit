@@ -2275,17 +2275,17 @@ def chess_corner_page():
     
                     st.markdown(f"### {player[0]}")
     
-                    image_path = Path("images") / player[4]
-    
-                    if image_path.exists():
-                        st.image(
-                            str(image_path),
-                            use_container_width=True
-                        )
-                    else:
-                        st.warning(
-                            f"Image missing: {player[4]}"
-                        )
+                image_path = Path("images") / player[4]
+
+                if image_path.exists():
+
+                    st.image(
+                        str(image_path),
+                        width=180
+                    )
+
+                else:
+                    st.warning(f"Image missing: {player[4]}")
     
                     st.markdown(f"**Country:** {player[1]}")
                     st.markdown(f"**Achievement:** {player[2]}")
