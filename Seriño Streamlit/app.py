@@ -2273,12 +2273,9 @@ def chess_corner_page():
 
             if image_path.exists():
 
-            img = Image.open(image_path).convert("RGB")
+                img = Image.open(image_path).convert("RGB")
 
-            st.image(
-                img,
-                width=200
-            )
+                st.image(img, width=200)
 
             else:
                 st.warning(f"Image missing: {player[4]}")
@@ -2291,8 +2288,6 @@ def chess_corner_page():
             st.write(player[3])
 
         st.divider()
-
-    
     
     # =========================================================
     # HONORABLE MENTION
