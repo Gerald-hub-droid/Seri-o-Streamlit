@@ -3949,50 +3949,46 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-    /* LCD DISPLAY */
+    # -----------------------------------------------------
+    # LCD SCREEN
+    # -----------------------------------------------------
 
-    .canon-screen {
-        width: 100%;
-        min-height: 150px;
-        margin: 15px auto;
-        padding: 16px 18px;
-        background: linear-gradient(145deg, #e4efd8, #cbdcbd);
-        border: 4px solid #778b6e;
-        border-radius: 10px;
-        box-shadow: inset 0 3px 8px rgba(0,0,0,0.16);
-        color: #1b2a1b;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
-        overflow-wrap: anywhere;
-    }
+    display_expression = (
+        st.session_state.canon_expression
+        or st.session_state.canon_display_expression
+        or "0"
+    )
 
-    .canon-screen-label {
-        color: #52634b;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 1.5px;
-    }
+    result_display = (
+        calculator_format_result(st.session_state.canon_answer)
+        if st.session_state.canon_has_answer
+        else "0"
+    )
 
-    .canon-expression {
-        color: #344b30;
-        font-size: 21px;
-        font-weight: 600;
-        text-align: right;
-        min-height: 28px;
-        overflow-wrap: anywhere;
-    }
+    st.markdown(
+        f"""
+        <div class="canon-screen">
 
-    .canon-result {
-        color: #172a19;
-        font-size: 25px;
-        font-weight: 900;
-        text-align: right;
-        min-height: 30px;
-        overflow-wrap: anywhere;
-    }
+            <div class="canon-screen-label">
+                {angle_mode} MODE · EXPRESSION
+            </div>
+
+            <div class="canon-expression">
+                {html.escape(display_expression)}
+            </div>
+
+            <div class="canon-screen-label">
+                RESULT
+            </div>
+
+            <div class="canon-result">
+                {html.escape(result_display)}
+            </div>
+
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     /* MODE INDICATOR */
 
