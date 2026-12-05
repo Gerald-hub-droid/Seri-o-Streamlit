@@ -782,11 +782,12 @@ def navigation():
     st.sidebar.markdown("### 🛠️ ENGINEERING & UTILITY TOOLS")
 
     tool_pages = {
-        "📏 Unit Converter": "All-in-One Unit Converter",
-        "💱 Currency Converter": "Currency Converter",
-        "🧮 BMI Calculator": "BMI Calculator"
-    }
-
+    "📏 Unit Converter": "All-in-One Unit Converter",
+    "💱 Currency Converter": "Currency Converter",
+    "🧮 BMI Calculator": "BMI Calculator",
+    "🤖 NEXUS AI": "NEXUS AI"
+}
+    
     for label, page in tool_pages.items():
         if st.sidebar.button(label, use_container_width=True):
             st.session_state.page = page
@@ -2942,6 +2943,721 @@ def pokemon_encyclopedia_page():
         "Pokémon data provided by PokéAPI. Pokémon and related "
         "names are trademarks of their respective owners."
     )
+
+import re
+from collections import Counter
+
+
+# =========================================================
+# NEXUS AI KNOWLEDGE DATABASE
+# =========================================================
+
+NEXUS_KNOWLEDGE = [
+
+    {
+        "title": "Mechanical Engineering",
+        "category": "Engineering",
+        "keywords": ["mechanical engineering", "mechanical engineer"],
+        "content": """
+Mechanical Engineering is a branch of engineering focused on
+designing, analyzing, manufacturing, and maintaining mechanical
+systems. It involves mechanics, thermodynamics, materials science,
+machine design, and energy systems.
+"""
+    },
+
+    {
+        "title": "Newton's First Law",
+        "category": "Physics",
+        "keywords": ["newton first law", "inertia"],
+        "content": """
+Newton's First Law states that an object remains at rest or
+continues moving at constant velocity unless acted upon by
+an external unbalanced force.
+
+This is also known as the Law of Inertia.
+"""
+    },
+
+    {
+        "title": "Newton's Second Law",
+        "category": "Physics",
+        "keywords": ["newton second law", "force", "mass acceleration"],
+        "content": """
+Newton's Second Law states that the net force acting on an
+object equals its mass multiplied by its acceleration.
+
+Formula: F = ma
+
+F = Force (N)
+m = Mass (kg)
+a = Acceleration (m/s²)
+"""
+    },
+
+    {
+        "title": "Newton's Third Law",
+        "category": "Physics",
+        "keywords": ["newton third law", "action reaction"],
+        "content": """
+For every action, there is an equal and opposite reaction.
+These forces act on different objects.
+"""
+    },
+
+    {
+        "title": "Work",
+        "category": "Physics",
+        "keywords": ["work", "work formula"],
+        "content": """
+Work is done when a force causes displacement.
+
+Formula: W = Fd cos(θ)
+
+W = Work (J)
+F = Force (N)
+d = Displacement (m)
+θ = Angle between force and displacement
+"""
+    },
+
+    {
+        "title": "Power",
+        "category": "Engineering",
+        "keywords": ["power", "mechanical power"],
+        "content": """
+Power is the rate at which work is performed.
+
+Formula: P = W/t
+
+P = Power (W)
+W = Work (J)
+t = Time (s)
+"""
+    },
+
+    {
+        "title": "Kinetic Energy",
+        "category": "Physics",
+        "keywords": ["kinetic energy", "energy of motion"],
+        "content": """
+Kinetic energy is the energy possessed by an object
+because of its motion.
+
+Formula: KE = ½mv²
+
+m = Mass (kg)
+v = Velocity (m/s)
+"""
+    },
+
+    {
+        "title": "Potential Energy",
+        "category": "Physics",
+        "keywords": ["potential energy", "gravitational energy"],
+        "content": """
+Gravitational potential energy is the energy stored
+in an object due to its position or height.
+
+Formula: PE = mgh
+
+m = Mass (kg)
+g = Gravitational acceleration (m/s²)
+h = Height (m)
+"""
+    },
+
+    {
+        "title": "Density",
+        "category": "Engineering",
+        "keywords": ["density", "mass volume"],
+        "content": """
+Density is the mass per unit volume of a substance.
+
+Formula: ρ = m/V
+
+ρ = Density (kg/m³)
+m = Mass (kg)
+V = Volume (m³)
+"""
+    },
+
+    {
+        "title": "Stress",
+        "category": "Engineering",
+        "keywords": ["stress", "normal stress"],
+        "content": """
+Stress is the internal resisting force per unit area
+within a material.
+
+Formula: σ = F/A
+
+σ = Stress (Pa)
+F = Force (N)
+A = Area (m²)
+"""
+    },
+
+    {
+        "title": "Strain",
+        "category": "Engineering",
+        "keywords": ["strain", "deformation"],
+        "content": """
+Strain measures the deformation of a material
+relative to its original dimension.
+
+Formula: ε = ΔL/L₀
+
+ΔL = Change in length
+L₀ = Original length
+"""
+    },
+
+    {
+        "title": "Thermodynamics",
+        "category": "Engineering",
+        "keywords": ["thermodynamics", "heat", "temperature"],
+        "content": """
+Thermodynamics is the study of heat, work, temperature,
+and energy transfer. It is important in engines,
+refrigerators, power plants, and thermal systems.
+"""
+    },
+
+    {
+        "title": "Differentiation",
+        "category": "Calculus",
+        "keywords": ["differentiation", "derivative", "differentiate"],
+        "content": """
+Differentiation determines the rate of change of a function.
+
+Power Rule:
+d/dx(xⁿ) = nxⁿ⁻¹
+
+Example:
+d/dx(x³) = 3x²
+"""
+    },
+
+    {
+        "title": "Integration",
+        "category": "Calculus",
+        "keywords": ["integration", "integral", "integrate"],
+        "content": """
+Integration is the reverse process of differentiation.
+
+Power Rule:
+∫xⁿ dx = xⁿ⁺¹/(n+1) + C
+
+where n ≠ -1.
+"""
+    },
+
+    {
+        "title": "Limits",
+        "category": "Calculus",
+        "keywords": ["limit", "limits in calculus"],
+        "content": """
+A limit describes the value a function approaches
+as its input approaches a particular number.
+Limits are fundamental to derivatives and continuity.
+"""
+    },
+
+    {
+        "title": "Differentiation Rules",
+        "category": "Calculus",
+        "keywords": [
+            "derivative rules",
+            "product rule",
+            "quotient rule",
+            "chain rule",
+            "sum rule"
+        ],
+        "content": """
+Common differentiation rules:
+
+Power Rule: d/dx(xⁿ) = nxⁿ⁻¹
+
+Sum Rule: (f + g)' = f' + g'
+
+Product Rule: (fg)' = f'g + fg'
+
+Quotient Rule: (f/g)' = (f'g - fg')/g²
+
+Chain Rule: d/dx[f(g(x))] = f'(g(x))g'(x)
+"""
+    },
+
+    {
+        "title": "Chess",
+        "category": "Personal Interests",
+        "keywords": ["chess", "chess game", "how to play chess"],
+        "content": """
+Chess is a two-player strategy board game played on
+an 8×8 board. Each player starts with 16 pieces.
+The objective is to checkmate the opponent's king.
+"""
+    },
+
+    {
+        "title": "Pokémon",
+        "category": "Personal Interests",
+        "keywords": ["pokemon", "pokémon", "pokemon game"],
+        "content": """
+Pokémon is a franchise featuring fictional creatures
+that can be collected, trained, and explored with.
+Pokémon have different types, abilities, and forms.
+"""
+    }
+
+]
+
+
+# =========================================================
+# SMART SEARCH ENGINE
+# =========================================================
+
+def nexus_search_database(query):
+
+    query = query.lower().strip()
+
+    ignored_words = {
+        "what", "is", "the", "a", "an", "of", "for",
+        "how", "does", "do", "can", "you", "me",
+        "explain", "tell", "about", "please", "give",
+        "formula", "define", "meaning"
+    }
+
+    query_words = {
+        word for word in re.findall(r"\w+", query)
+        if word not in ignored_words and len(word) > 1
+    }
+
+    results = []
+
+    for item in NEXUS_KNOWLEDGE:
+
+        searchable = (
+            item["title"] + " " +
+            item["category"] + " " +
+            " ".join(item["keywords"]) + " " +
+            item["content"]
+        ).lower()
+
+        searchable_words = set(re.findall(r"\w+", searchable))
+
+        score = len(query_words.intersection(searchable_words))
+
+        if query and query in searchable:
+            score += 3
+
+        if score > 0:
+            results.append((score, item))
+
+    results.sort(key=lambda result: result[0], reverse=True)
+
+    return [item for score, item in results]
+
+
+# =========================================================
+# NEXUS CHAT RESPONSE SYSTEM
+# =========================================================
+
+def nexus_get_response(prompt):
+
+    text = prompt.lower().strip()
+
+    if any(word in text for word in [
+        "hello", "hi", "hey",
+        "good morning", "good afternoon",
+        "good evening"
+    ]):
+
+        return (
+            "Hello! I'm **NEXUS AI**, your smart assistant "
+            "inside The Engineer's Hub. 👋\n\n"
+            "You can ask me about engineering, mathematics, "
+            "physics, calculus, chess, and Pokémon.\n\n"
+            "What would you like to learn today?"
+        )
+
+    if any(phrase in text for phrase in [
+        "who are you", "what are you",
+        "your name", "what is nexus"
+    ]):
+
+        return (
+            "I'm **NEXUS AI**, the built-in smart assistant "
+            "of The Engineer's Hub. 🤖\n\n"
+            "I use a programmed knowledge database to help "
+            "with engineering, mathematics, physics, "
+            "and other educational topics."
+        )
+
+    if any(phrase in text for phrase in [
+        "thank you", "thanks"
+    ]):
+
+        return "You're welcome! 😊 Feel free to ask another question."
+
+    if any(phrase in text for phrase in [
+        "goodbye", "bye", "see you"
+    ]):
+
+        return "Goodbye! Keep learning and exploring! 👋"
+
+    if any(phrase in text for phrase in [
+        "what can you do", "help me",
+        "your features", "capabilities"
+    ]):
+
+        return (
+            "Here are the topics I can help you explore:\n\n"
+            "- Engineering concepts and formulas\n"
+            "- Physics fundamentals\n"
+            "- Calculus rules and definitions\n"
+            "- Basic chess knowledge\n"
+            "- Pokémon information\n"
+            "- Searching my built-in knowledge database\n"
+            "- Basic text analysis\n\n"
+            "Try asking: **Explain Newton's Second Law.**"
+        )
+
+    results = nexus_search_database(text)
+
+    if results:
+
+        best_match = results[0]
+
+        return (
+            f"### {best_match['title']}\n"
+            f"**Category:** {best_match['category']}\n\n"
+            f"{best_match['content']}\n\n"
+            "---\n"
+            "*This response comes from NEXUS AI's "
+            "built-in knowledge database.*"
+        )
+
+    return (
+        "I couldn't find a reliable answer to that question "
+        "in my current knowledge database.\n\n"
+        "Try using different keywords or asking about "
+        "engineering, physics, calculus, chess, or Pokémon.\n\n"
+        "My knowledge database can be expanded with more topics."
+    )
+
+
+# =========================================================
+# NEXUS TEXT ANALYZER
+# =========================================================
+
+def nexus_text_analyzer(text):
+
+    words = re.findall(r"\b[\w'-]+\b", text.lower())
+
+    sentences = [
+        sentence for sentence in re.split(r"[.!?]+", text)
+        if sentence.strip()
+    ]
+
+    common_words = {
+        "the", "and", "for", "that", "this", "with",
+        "from", "are", "was", "were", "you", "your",
+        "have", "has", "had", "but", "not", "can",
+        "will", "into", "about", "its", "they", "their"
+    }
+
+    keywords = [
+        word for word in words
+        if word not in common_words and len(word) > 2
+    ]
+
+    frequent_words = Counter(keywords).most_common(5)
+
+    return {
+        "characters": len(text),
+        "words": len(words),
+        "sentences": len(sentences),
+        "paragraphs": len([
+            paragraph for paragraph in text.split("\n")
+            if paragraph.strip()
+        ]),
+        "keywords": frequent_words
+    }
+
+
+# =========================================================
+# NEXUS AI PAGE
+# =========================================================
+
+def nexus_ai_page():
+
+    st.markdown("""
+        <div style="
+            background: linear-gradient(120deg, #071B3A, #145DA0);
+            padding: 28px;
+            border-radius: 18px;
+            color: white;
+            margin-bottom: 20px;
+        ">
+            <h1 style="margin: 0;">🤖 NEXUS AI</h1>
+            <p style="margin-bottom: 0;">
+                Your Smart Learning and Engineering Assistant
+            </p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    st.caption(
+        "A free, knowledge-based assistant powered by Python and Streamlit."
+    )
+
+    chat_tab, search_tab, analyzer_tab, knowledge_tab = st.tabs([
+        "💬 Chat Assistant",
+        "🔎 Smart Search",
+        "📝 Text Analyzer",
+        "📚 Knowledge Base"
+    ])
+
+    # -----------------------------------------------------
+    # CHAT ASSISTANT
+    # -----------------------------------------------------
+
+    with chat_tab:
+
+        st.subheader("💬 Talk to NEXUS")
+
+        st.write(
+            "Ask questions about engineering, physics, "
+            "calculus, chess, and more."
+        )
+
+        if "nexus_messages" not in st.session_state:
+
+            st.session_state.nexus_messages = [
+                {
+                    "role": "assistant",
+                    "content": (
+                        "Hello! I'm NEXUS AI. 👋\n\n"
+                        "What would you like to learn today?"
+                    )
+                }
+            ]
+
+        col1, col2 = st.columns([3, 1])
+
+        with col2:
+
+            if st.button(
+                "🗑️ Clear Chat",
+                use_container_width=True,
+                key="nexus_clear_chat"
+            ):
+
+                st.session_state.nexus_messages = [
+                    {
+                        "role": "assistant",
+                        "content": (
+                            "Chat cleared! What would you "
+                            "like to ask me?"
+                        )
+                    }
+                ]
+
+                st.rerun()
+
+        for message in st.session_state.nexus_messages:
+
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+
+        prompt = st.chat_input(
+            "Ask NEXUS AI something...",
+            key="nexus_chat_input"
+        )
+
+        if prompt:
+
+            st.session_state.nexus_messages.append({
+                "role": "user",
+                "content": prompt
+            })
+
+            answer = nexus_get_response(prompt)
+
+            st.session_state.nexus_messages.append({
+                "role": "assistant",
+                "content": answer
+            })
+
+            st.rerun()
+
+    # -----------------------------------------------------
+    # SMART SEARCH
+    # -----------------------------------------------------
+
+    with search_tab:
+
+        st.subheader("🔎 Knowledge Search")
+
+        st.write(
+            "Search the built-in database for engineering "
+            "and educational information."
+        )
+
+        search_query = st.text_input(
+            "Enter a topic or keyword:",
+            placeholder="Example: Newton's Second Law",
+            key="nexus_search_query"
+        )
+
+        if search_query:
+
+            results = nexus_search_database(search_query)
+
+            if results:
+
+                st.success(
+                    f"Found {len(results)} matching topic(s)."
+                )
+
+                for item in results:
+
+                    with st.expander(
+                        f"📘 {item['title']} — {item['category']}"
+                    ):
+
+                        st.write(item["content"])
+
+            else:
+
+                st.warning(
+                    "No matching information found. "
+                    "Try another keyword."
+                )
+
+    # -----------------------------------------------------
+    # TEXT ANALYZER
+    # -----------------------------------------------------
+
+    with analyzer_tab:
+
+        st.subheader("📝 Text Analyzer")
+
+        st.write(
+            "Analyze the length and common keywords "
+            "of any text you enter."
+        )
+
+        user_text = st.text_area(
+            "Enter or paste your text:",
+            height=200,
+            placeholder="Paste your paragraph here...",
+            key="nexus_analyzer_text"
+        )
+
+        if st.button(
+            "🔍 Analyze Text",
+            key="nexus_analyze_button"
+        ):
+
+            if user_text.strip():
+
+                analysis = nexus_text_analyzer(user_text)
+
+                st.markdown("### Analysis Results")
+
+                col1, col2 = st.columns(2)
+                col3, col4 = st.columns(2)
+
+                col1.metric(
+                    "Characters",
+                    analysis["characters"]
+                )
+
+                col2.metric(
+                    "Words",
+                    analysis["words"]
+                )
+
+                col3.metric(
+                    "Sentences",
+                    analysis["sentences"]
+                )
+
+                col4.metric(
+                    "Paragraphs",
+                    analysis["paragraphs"]
+                )
+
+                st.markdown("### Most Frequent Keywords")
+
+                if analysis["keywords"]:
+
+                    for word, count in analysis["keywords"]:
+
+                        st.write(
+                            f"• **{word}** — {count} occurrence(s)"
+                        )
+
+                else:
+
+                    st.info("No significant keywords found.")
+
+            else:
+
+                st.warning("Please enter some text first.")
+
+    # -----------------------------------------------------
+    # KNOWLEDGE BASE
+    # -----------------------------------------------------
+
+    with knowledge_tab:
+
+        st.subheader("📚 NEXUS Knowledge Base")
+
+        st.write(
+            "Explore the topics currently available "
+            "in NEXUS AI."
+        )
+
+        categories = sorted(set(
+            item["category"] for item in NEXUS_KNOWLEDGE
+        ))
+
+        selected_category = st.selectbox(
+            "Choose a category:",
+            ["All Categories"] + categories,
+            key="nexus_category"
+        )
+
+        filtered_knowledge = [
+
+            item for item in NEXUS_KNOWLEDGE
+
+            if selected_category == "All Categories"
+            or item["category"] == selected_category
+
+        ]
+
+        st.caption(
+            f"{len(filtered_knowledge)} available topic(s)"
+        )
+
+        for item in filtered_knowledge:
+
+            with st.expander(item["title"]):
+
+                st.caption(item["category"])
+
+                st.write(item["content"])
+
+    st.divider()
+
+    st.caption(
+        "NEXUS AI | The Engineer's Hub | "
+        "Knowledge-Based Assistant"
+    )
     
 # ==========================================
 # MAIN APPLICATION
@@ -2984,6 +3700,9 @@ else:
 
     elif st.session_state.page == "Pokémon Encyclopedia":
         pokemon_encyclopedia_page()
+
+    elif st.session_state.page == "NEXUS AI":
+    nexus_ai_page()
         
     st.markdown("""
     <div class="footer">
