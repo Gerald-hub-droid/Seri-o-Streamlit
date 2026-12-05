@@ -4018,21 +4018,16 @@ def scientific_calculator_page():
         else " "
     )
 
-    st.markdown(f"""
-        <div class="canon-screen">
-            <div class="canon-screen-label">
-                {angle_mode} MODE
-            </div>
-            <div class="canon-expression">
-                {expression}
-            </div>
-            <div class="canon-result">
-                {result_display}
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-    st.write("")
+    st.markdown(
+    f"""
+    <div class="canon-screen">
+        <div class="canon-screen-label">{angle_mode} MODE</div>
+        <div class="canon-expression">{expression}</div>
+        <div class="canon-result">{result_display}</div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
     # BUTTON LAYOUT
 
