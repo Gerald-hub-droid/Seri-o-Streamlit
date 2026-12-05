@@ -4001,42 +4001,42 @@ st.markdown("""
 
     # ANGLE MODE
 
-    mode_col, shift_col, alpha_col = st.columns(3)
+mode_col, shift_col, alpha_col = st.columns(3)
 
-    with mode_col:
+with mode_col:
 
-        angle_mode = st.selectbox(
-            "Angle mode",
-            ["DEG", "RAD"],
-            index=0 if st.session_state.canon_angle == "DEG" else 1,
-            key="canon_angle_selector"
-        )
+    angle_mode = st.selectbox(
+        "Angle mode",
+        ["DEG", "RAD"],
+        index=0 if st.session_state.canon_angle == "DEG" else 1,
+        key="canon_angle_selector"
+     )
 
-        st.session_state.canon_angle = angle_mode
+     st.session_state.canon_angle = angle_mode
 
-    with shift_col:
+ with shift_col:
 
-        if st.button(
-            "SHIFT",
-            use_container_width=True,
-            key="canon_shift_button"
-        ):
+      if st.button(
+        "SHIFT",
+           use_container_width=True,
+           key="canon_shift_button"
+    ):
 
-            st.session_state.canon_shift = not st.session_state.canon_shift
+         st.session_state.canon_shift = not st.session_state.canon_shift
 
-    with alpha_col:
+ with alpha_col:
 
-        if st.button(
-            "ALPHA",
-            use_container_width=True,
-            key="canon_alpha_button"
-        ):
+     if st.button(
+          "ALPHA",
+           use_container_width=True,
+           key="canon_alpha_button"
+      ):
 
-            st.session_state.canon_alpha = not st.session_state.canon_alpha
+          st.session_state.canon_alpha = not st.session_state.canon_alpha
 
-    # MODE INDICATORS
+ # MODE INDICATORS
 
-    status = []
+ status = []
 
     if st.session_state.canon_shift:
         status.append("SHIFT")
