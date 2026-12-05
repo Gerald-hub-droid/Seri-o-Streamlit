@@ -3988,16 +3988,16 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-    # CALCULATOR BODY
+# CALCULATOR BODY
 
-    st.markdown("""
-        <div class="canon-body">
-            <div class="canon-brand">CANON</div>
-            <div class="canon-model">
-                SCIENTIFIC CALCULATOR · F-789SGA STYLE
-            </div>
+st.markdown("""
+    <div class="canon-body">
+        <div class="canon-brand">CANON</div>
+        <div class="canon-model">
+            SCIENTIFIC CALCULATOR · F-789SGA STYLE
         </div>
-    """, unsafe_allow_html=True)
+    </div>
+""", unsafe_allow_html=True)
 
     # ANGLE MODE
 
