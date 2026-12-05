@@ -3670,7 +3670,6 @@ import ast
 import operator
 import html
 
-
 # =========================================================
 # SAFE MATHEMATICAL EVALUATOR
 # =========================================================
@@ -3809,7 +3808,9 @@ def calculator_evaluate(expression, angle_mode="DEG"):
             if function_name == "factorial":
 
                 if argument < 0 or not float(argument).is_integer():
-                    raise ValueError("Factorial requires a non-negative integer.")
+                    raise ValueError(
+                        "Factorial requires a non-negative integer."
+                    )
 
                 if argument > 170:
                     raise ValueError("Factorial input is too large.")
@@ -3826,6 +3827,9 @@ def calculator_evaluate(expression, angle_mode="DEG"):
         if isinstance(result, complex):
             raise ValueError("Complex results are not supported.")
 
+        if not isinstance(result, (int, float)):
+            raise ValueError("Invalid result.")
+
         if not math.isfinite(result):
             raise ValueError("Result is outside the supported range.")
 
@@ -3840,6 +3844,28 @@ def calculator_evaluate(expression, angle_mode="DEG"):
     except SyntaxError:
         raise ValueError("Check your mathematical expression.")
 
+    except (ValueError, TypeError):
+        raise
+
+    except Exception:
+        raise ValueError("Unable to calculate this expression.")
+
+
+# =========================================================
+# RESULT FORMATTER
+# =========================================================
+
+def calculator_format_result(value):
+
+    if isinstance(value, float):
+
+        if value.is_integer():
+            return str(int(value))
+
+        return f"{value:.12g}"
+
+    return str(value)
+
 
 # =========================================================
 # SCIENTIFIC CALCULATOR PAGE
@@ -3848,13 +3874,15 @@ def calculator_evaluate(expression, angle_mode="DEG"):
 def scientific_calculator_page():
 
     # -----------------------------------------------------
-    # INITIALIZE SESSION STATE
+    # SESSION STATE
     # -----------------------------------------------------
 
     defaults = {
         "canon_expression": "",
+        "canon_display_expression": "",
         "canon_history": [],
         "canon_answer": 0,
+        "canon_has_answer": False,
         "canon_shift": False,
         "canon_alpha": False,
         "canon_angle": "DEG",
@@ -3877,183 +3905,6 @@ def scientific_calculator_page():
             st.session_state[key] = value
 
     # -----------------------------------------------------
-    # CALCULATOR DESIGN
-    # -----------------------------------------------------
-
-    
-    st.markdown("""
-    <style>
-    
-    /* =========================================
-       CANON CALCULATOR HEADER
-    ========================================= */
-    
-    .canon-body {
-        width: 100%;
-        max-width: 560px;
-        margin: 15px auto 12px auto;
-        padding: 24px 25px 20px 25px;
-        background: linear-gradient(145deg, #263b52, #101b2b);
-        border-radius: 18px 18px 7px 7px;
-        border: 1px solid #60758c;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.20);
-        box-sizing: border-box;
-    }
-    
-    .canon-brand {
-        color: #ffffff;
-        font-size: 28px;
-        font-weight: 900;
-        letter-spacing: 4px;
-        margin-bottom: 5px;
-    }
-    
-    .canon-model {
-        color: #bdcbd9;
-        font-size: 10px;
-        letter-spacing: 2px;
-        font-weight: 600;
-    }
-    
-    /* =========================================
-       LCD DISPLAY
-    ========================================= */
-    
-    .canon-screen {
-        width: 100%;
-        max-width: 560px;
-        min-height: 145px;
-        margin: 0 auto 18px auto;
-        padding: 17px 20px;
-        background: linear-gradient(145deg, #e6efd9, #cfdfc3);
-        border: 4px solid #7c9073;
-        border-radius: 10px;
-        color: #1b2a1b;
-        box-shadow: inset 0 2px 7px rgba(0,0,0,0.12);
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 9px;
-        overflow-wrap: anywhere;
-    }
-    
-    .canon-screen-label {
-        font-size: 10px;
-        color: #53664d;
-        letter-spacing: 1.5px;
-        font-weight: 800;
-    }
-    
-    .canon-expression {
-        font-size: 22px;
-        font-weight: 600;
-        text-align: right;
-        min-height: 30px;
-        color: #344b30;
-        overflow-wrap: anywhere;
-    }
-    
-    .canon-result {
-        font-size: 25px;
-        text-align: right;
-        color: #172a19;
-        font-weight: 800;
-        min-height: 30px;
-        overflow-wrap: anywhere;
-    }
-    
-    /* =========================================
-       KEYPAD BUTTONS
-    ========================================= */
-    
-    [class*="st-key-canon_key_"] button {
-        min-height: 53px;
-        height: 53px;
-        width: 100%;
-        border-radius: 10px;
-        border: 1px solid #a3b2c4;
-        background: linear-gradient(145deg, #f1f5f9, #dbe4ef);
-        color: #172033;
-        font-size: 15px;
-        font-weight: 800;
-        padding: 5px;
-        box-shadow: 0 3px 0 #718096;
-        transition: all 0.15s ease;
-    }
-    
-    [class*="st-key-canon_key_"] button:hover {
-        border-color: #38bdf8;
-        color: #0f172a;
-        background: #bfdbfe;
-        transform: translateY(-1px);
-    }
-    
-    /* SHIFT */
-    
-    [class*="st-key-canon_key_0_0"] button {
-        background: #facc15;
-        color: #422006;
-        border-color: #eab308;
-    }
-    
-    /* ALPHA */
-    
-    [class*="st-key-canon_key_0_1"] button {
-        background: #f472b6;
-        color: #500724;
-        border-color: #ec4899;
-    }
-    
-    /* AC */
-    
-    [class*="st-key-canon_key_0_4"] button {
-        background: #ef4444;
-        color: #ffffff;
-        border-color: #dc2626;
-    }
-    
-    /* EQUALS */
-    
-    [class*="st-key-canon_key_6_4"] button {
-        background: #16a34a;
-        color: #ffffff;
-        border-color: #15803d;
-    }
-    
-    /* =========================================
-       RESPONSIVE DESIGN
-    ========================================= */
-    
-    @media (max-width: 600px) {
-    
-        .canon-body {
-            padding: 17px;
-        }
-    
-        .canon-brand {
-            font-size: 23px;
-        }
-    
-        .canon-expression {
-            font-size: 18px;
-        }
-    
-        .canon-result {
-            font-size: 21px;
-        }
-    
-        [class*="st-key-canon_key_"] button {
-            min-height: 44px;
-            height: 44px;
-            font-size: 12px;
-        }
-    }
-    
-    </style>
-    """, unsafe_allow_html=True)
-
-    # -----------------------------------------------------
     # PAGE HEADING
     # -----------------------------------------------------
 
@@ -4063,79 +3914,189 @@ def scientific_calculator_page():
     )
 
     # -----------------------------------------------------
-    # CALCULATOR BRAND
+    # CALCULATOR CSS
     # -----------------------------------------------------
 
     st.markdown("""
-    <div class="canon-body">
-        <div class="canon-brand">CANON</div>
-        <div class="canon-model">
-            SCIENTIFIC CALCULATOR · F-789SGA STYLE
-        </div>
-    </div>
+    <style>
+
+    /* OUTER CALCULATOR BODY */
+
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.canon-brand) {
+        max-width: 590px;
+        margin: 15px auto;
+        padding: 12px;
+        background: linear-gradient(145deg, #17283d, #0b1422);
+        border: 2px solid #52657a;
+        border-radius: 22px;
+        box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+
+    /* CANON BRAND */
+
+    .canon-brand {
+        color: #ffffff;
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        margin-bottom: 4px;
+    }
+
+    .canon-model {
+        color: #aebed0;
+        font-size: 10px;
+        letter-spacing: 2px;
+        font-weight: 600;
+    }
+
+    /* LCD DISPLAY */
+
+    .canon-screen {
+        width: 100%;
+        min-height: 150px;
+        margin: 15px auto;
+        padding: 16px 18px;
+        background: linear-gradient(145deg, #e4efd8, #cbdcbd);
+        border: 4px solid #778b6e;
+        border-radius: 10px;
+        box-shadow: inset 0 3px 8px rgba(0,0,0,0.16);
+        color: #1b2a1b;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .canon-screen-label {
+        color: #52634b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .canon-expression {
+        color: #344b30;
+        font-size: 21px;
+        font-weight: 600;
+        text-align: right;
+        min-height: 28px;
+        overflow-wrap: anywhere;
+    }
+
+    .canon-result {
+        color: #172a19;
+        font-size: 25px;
+        font-weight: 900;
+        text-align: right;
+        min-height: 30px;
+        overflow-wrap: anywhere;
+    }
+
+    /* MODE INDICATOR */
+
+    .canon-status {
+        padding: 11px;
+        background: #253950;
+        border: 1px solid #536b85;
+        border-radius: 8px;
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-align: center;
+        margin-top: 27px;
+    }
+
+    /* KEYPAD */
+
+    [class*="st-key-canon_key_"] button {
+        min-height: 52px;
+        height: 52px;
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid #64758a;
+        background: linear-gradient(145deg, #354a63, #25374d);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 4px;
+        box-shadow: 0 3px 0 #111e2d;
+        transition: all 0.15s ease;
+    }
+
+    [class*="st-key-canon_key_"] button:hover {
+        background: #49627f;
+        border-color: #7dd3fc;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+
+    /* SHIFT */
+
+    [class*="st-key-canon_key_0_0"] button {
+        background: #facc15;
+        color: #422006;
+        border-color: #eab308;
+        box-shadow: 0 3px 0 #a16207;
+    }
+
+    /* ALPHA */
+
+    [class*="st-key-canon_key_0_1"] button {
+        background: #f472b6;
+        color: #500724;
+        border-color: #ec4899;
+        box-shadow: 0 3px 0 #9d174d;
+    }
+
+    /* AC */
+
+    [class*="st-key-canon_key_0_4"] button {
+        background: #dc4545;
+        color: #ffffff;
+        border-color: #b91c1c;
+        box-shadow: 0 3px 0 #7f1d1d;
+    }
+
+    /* EQUALS */
+
+    [class*="st-key-canon_key_6_4"] button {
+        background: #16a34a;
+        color: #ffffff;
+        border-color: #15803d;
+        box-shadow: 0 3px 0 #14532d;
+    }
+
+    /* MOBILE */
+
+    @media (max-width: 600px) {
+
+        .canon-brand {
+            font-size: 23px;
+        }
+
+        .canon-expression {
+            font-size: 17px;
+        }
+
+        .canon-result {
+            font-size: 21px;
+        }
+
+        [class*="st-key-canon_key_"] button {
+            min-height: 43px;
+            height: 43px;
+            font-size: 11px;
+        }
+    }
+
+    </style>
     """, unsafe_allow_html=True)
 
     # -----------------------------------------------------
-    # ANGLE MODE
-    # -----------------------------------------------------
-
-    angle_mode = st.selectbox(
-        "Angle Mode",
-        ["DEG", "RAD"],
-        index=0 if st.session_state.canon_angle == "DEG" else 1,
-        key="canon_angle_selector"
-    )
-
-    st.session_state.canon_angle = angle_mode
-
-    # -----------------------------------------------------
-    # MODE INDICATORS
-    # -----------------------------------------------------
-
-    status = []
-
-    if st.session_state.canon_shift:
-        status.append("SHIFT")
-
-    if st.session_state.canon_alpha:
-        status.append("ALPHA")
-
-    status_text = " | ".join(status) if status else "NORMAL"
-
-    st.caption(
-        f"MODE: {status_text}     |     ANGLE: {angle_mode}"
-    )
-
-    # -----------------------------------------------------
-    # LCD DISPLAY
-    # -----------------------------------------------------
-
-    expression = st.session_state.canon_expression or "0"
-
-    result_display = (
-        str(st.session_state.canon_answer)
-        if st.session_state.canon_expression == ""
-        else ""
-    )
-
-    st.markdown(
-        f"""
-        <div class="canon-screen">
-            <div class="canon-screen-label">{angle_mode} MODE</div>
-            <div class="canon-expression">
-                {html.escape(expression)}
-            </div>
-            <div class="canon-result">
-                {html.escape(result_display)}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    # -----------------------------------------------------
-    # KEYPAD LAYOUT
-    # Each key has: (main function, SHIFT function, ALPHA)
+    # BUTTON DEFINITIONS
     # -----------------------------------------------------
 
     buttons = [
@@ -4199,196 +4160,332 @@ def scientific_calculator_page():
         [
             ("0", "0", "0"),
             (".", ".", "."),
-            ("EXP", "e", "EXP"),
-            ("(-)", "-", "(-)"),
+            ("EXP", "EXP", "EXP"),
+            ("(-)", "(-)", "(-)"),
             ("M+", "M+", "M+")
         ]
 
     ]
 
     # -----------------------------------------------------
-    # DISPLAY KEYPAD
+    # COMPLETE CALCULATOR BODY
     # -----------------------------------------------------
 
-    for row_index, row in enumerate(buttons):
+    with st.container(border=True):
 
-        cols = st.columns(
-            5,
-            gap="small"
+        # BRAND
+
+        st.markdown("""
+        <div class="canon-brand">CANON</div>
+        <div class="canon-model">
+            SCIENTIFIC CALCULATOR · F-789SGA STYLE
+        </div>
+        """, unsafe_allow_html=True)
+
+        # ANGLE AND MODE
+
+        angle_col, mode_col = st.columns([1, 2])
+
+        with angle_col:
+
+            angle_mode = st.selectbox(
+                "ANGLE",
+                ["DEG", "RAD"],
+                index=0 if st.session_state.canon_angle == "DEG" else 1,
+                key="canon_angle_selector"
+            )
+
+        st.session_state.canon_angle = angle_mode
+
+        with mode_col:
+
+            status = []
+
+            if st.session_state.canon_shift:
+                status.append("SHIFT")
+
+            if st.session_state.canon_alpha:
+                status.append("ALPHA")
+
+            status_text = " + ".join(status) if status else "NORMAL"
+
+            st.markdown(
+                f"""
+                <div class="canon-status">
+                    MODE: {status_text} &nbsp; | &nbsp;
+                    {angle_mode}
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        # LCD SCREEN
+
+        display_expression = (
+            st.session_state.canon_expression
+            or st.session_state.canon_display_expression
+            or "0"
         )
 
-        for col_index, button_data in enumerate(row):
+        if st.session_state.canon_has_answer:
+            result_display = calculator_format_result(
+                st.session_state.canon_answer
+            )
+        else:
+            result_display = ""
 
-            main_label, shift_label, alpha_label = button_data
+        st.markdown(
+            f"""
+            <div class="canon-screen">
 
-            if main_label in ["SHIFT", "ALPHA"]:
-                label = main_label
+                <div class="canon-screen-label">
+                    {angle_mode} MODE · EXPRESSION
+                </div>
 
-            elif st.session_state.canon_alpha:
-                label = alpha_label
+                <div class="canon-expression">
+                    {html.escape(display_expression)}
+                </div>
 
-            elif st.session_state.canon_shift:
-                label = shift_label
+                <div class="canon-screen-label">
+                    RESULT
+                </div>
 
-            else:
-                label = main_label
+                <div class="canon-result">
+                    {html.escape(result_display)}
+                </div>
 
-            with cols[col_index]:
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                if st.button(
-                    label,
-                    key=f"canon_key_{row_index}_{col_index}",
-                    use_container_width=True
-                ):
+        # KEYPAD
 
-                    # SHIFT
+        for row_index, row in enumerate(buttons):
 
-                    if main_label == "SHIFT":
+            cols = st.columns(5, gap="small")
 
-                        st.session_state.canon_shift = (
-                            not st.session_state.canon_shift
-                        )
+            for col_index, button_data in enumerate(row):
 
-                    # ALPHA
+                main_label, shift_label, alpha_label = button_data
 
-                    elif main_label == "ALPHA":
+                if main_label in ["SHIFT", "ALPHA"]:
+                    label = main_label
 
-                        st.session_state.canon_alpha = (
-                            not st.session_state.canon_alpha
-                        )
+                elif st.session_state.canon_alpha:
+                    label = alpha_label
 
-                    # CLEAR ALL
+                elif st.session_state.canon_shift:
+                    label = shift_label
 
-                    elif main_label == "AC":
+                else:
+                    label = main_label
 
-                        st.session_state.canon_expression = ""
-                        st.session_state.canon_shift = False
-                        st.session_state.canon_alpha = False
+                with cols[col_index]:
 
-                        st.session_state.pop("canon_error", None)
+                    if st.button(
+                        label,
+                        key=f"canon_key_{row_index}_{col_index}",
+                        use_container_width=True
+                    ):
 
-                    # DELETE
+                        # SHIFT
 
-                    elif main_label == "DEL":
+                        if main_label == "SHIFT":
 
-                        st.session_state.canon_expression = (
-                            st.session_state.canon_expression[:-1]
-                        )
-
-                    # EQUALS
-
-                    elif main_label == "=":
-
-                        try:
-
-                            answer = calculator_evaluate(
-                                st.session_state.canon_expression,
-                                st.session_state.canon_angle
+                            st.session_state.canon_shift = (
+                                not st.session_state.canon_shift
                             )
 
-                            expression_before = (
-                                st.session_state.canon_expression
+                            st.session_state.canon_alpha = False
+
+                        # ALPHA
+
+                        elif main_label == "ALPHA":
+
+                            st.session_state.canon_alpha = (
+                                not st.session_state.canon_alpha
                             )
 
-                            st.session_state.canon_answer = answer
+                            st.session_state.canon_shift = False
 
-                            st.session_state.canon_history.insert(
-                                0,
-                                {
-                                    "expression": expression_before,
-                                    "answer": answer
-                                }
-                            )
+                        # AC
 
-                            st.session_state.canon_expression = str(answer)
+                        elif main_label == "AC":
 
-                            st.session_state.pop("canon_error", None)
-
-                        except Exception as error:
-
-                            st.session_state.canon_error = str(error)
-
-                    # MEMORY ADD
-
-                    elif main_label == "M+":
-
-                        try:
-
-                            current = calculator_evaluate(
-                                st.session_state.canon_expression,
-                                st.session_state.canon_angle
-                            )
-
-                            st.session_state.canon_variables["M"] += current
                             st.session_state.canon_expression = ""
+                            st.session_state.canon_display_expression = ""
+                            st.session_state.canon_has_answer = False
+                            st.session_state.canon_shift = False
+                            st.session_state.canon_alpha = False
 
                             st.session_state.pop("canon_error", None)
 
-                        except Exception:
+                        # DELETE
 
-                            st.session_state.canon_error = (
-                                "Enter a valid expression before using M+."
+                        elif main_label == "DEL":
+
+                            st.session_state.canon_expression = (
+                                st.session_state.canon_expression[:-1]
                             )
 
-                    # MODE
+                            st.session_state.canon_display_expression = ""
+                            st.session_state.canon_has_answer = False
 
-                    elif main_label == "MODE":
+                        # EQUALS
 
-                        st.session_state.canon_show_modes = (
-                            not st.session_state.canon_show_modes
-                        )
+                        elif main_label == "=":
 
-                    # OTHER KEYS
+                            try:
 
-                    else:
+                                expression_before = (
+                                    st.session_state.canon_expression
+                                )
 
-                        if st.session_state.canon_alpha:
-                            selected = alpha_label
+                                answer = calculator_evaluate(
+                                    expression_before,
+                                    st.session_state.canon_angle
+                                )
 
-                        elif st.session_state.canon_shift:
-                            selected = shift_label
+                                st.session_state.canon_answer = answer
+                                st.session_state.canon_has_answer = True
+                                st.session_state.canon_display_expression = expression_before
+                                st.session_state.canon_expression = ""
+
+                                st.session_state.canon_history.insert(
+                                    0,
+                                    {
+                                        "expression": expression_before,
+                                        "answer": calculator_format_result(answer)
+                                    }
+                                )
+
+                                st.session_state.pop("canon_error", None)
+
+                            except Exception as error:
+
+                                st.session_state.canon_error = str(error)
+
+                        # MEMORY ADD
+
+                        elif main_label == "M+":
+
+                            try:
+
+                                if st.session_state.canon_expression.strip():
+
+                                    current = calculator_evaluate(
+                                        st.session_state.canon_expression,
+                                        st.session_state.canon_angle
+                                    )
+
+                                elif st.session_state.canon_has_answer:
+
+                                    current = st.session_state.canon_answer
+
+                                else:
+
+                                    raise ValueError(
+                                        "Enter a value before using M+."
+                                    )
+
+                                st.session_state.canon_variables["M"] += current
+
+                                st.session_state.canon_expression = ""
+                                st.session_state.canon_display_expression = ""
+                                st.session_state.canon_has_answer = False
+
+                                st.session_state.pop("canon_error", None)
+
+                            except Exception as error:
+
+                                st.session_state.canon_error = str(error)
+
+                        # MODE
+
+                        elif main_label == "MODE":
+
+                            st.session_state.canon_show_modes = (
+                                not st.session_state.canon_show_modes
+                            )
+
+                        # OTHER KEYS
 
                         else:
-                            selected = main_label
 
-                        # SPECIAL KEY CONVERSIONS
+                            if st.session_state.canon_alpha:
+                                selected = alpha_label
 
-                        if selected == "x⁻¹":
-                            selected = "^(-1)"
+                            elif st.session_state.canon_shift:
+                                selected = shift_label
 
-                        elif selected == "x²":
-                            selected = "^2"
+                            else:
+                                selected = main_label
 
-                        elif selected == "x³":
-                            selected = "^3"
+                            # SPECIAL CONVERSIONS
 
-                        elif selected == "xʸ":
-                            selected = "^("
+                            conversions = {
+                                "x⁻¹": "**(-1)",
+                                "x²": "**2",
+                                "x³": "**3",
+                                "xʸ": "**(",
+                                "√": "sqrt(",
+                                "sin": "sin(",
+                                "cos": "cos(",
+                                "tan": "tan(",
+                                "asin": "asin(",
+                                "acos": "acos(",
+                                "atan": "atan(",
+                                "sqrt(": "sqrt(",
+                                "log": "log(",
+                                "ln": "ln(",
+                                "10^(": "10**(",
+                                "exp(": "exp(",
+                                "n!": "factorial(",
+                                "factorial(": "factorial(",
+                                "%": "/100",
+                                "(-)": "-",
+                                "EXP": "*10**("
+                            }
 
-                        elif selected == "10^(":
-                            selected = "10^("
+                            selected = conversions.get(selected, selected)
 
-                        elif selected == "√":
-                            selected = "sqrt("
+                            # START A NEW EXPRESSION AFTER A RESULT
 
-                        elif selected == "n!":
-                            selected = "factorial("
+                            starts_new_expression = (
+                                selected[0:1].isdigit()
+                                or selected in [
+                                    ".", "(", "pi", "e", "Ans",
+                                    "sin(", "cos(", "tan(",
+                                    "asin(", "acos(", "atan(",
+                                    "sqrt(", "log(", "ln(",
+                                    "factorial("
+                                ]
+                            )
 
-                        elif selected == "%":
-                            selected = "/100"
+                            if st.session_state.canon_has_answer:
 
-                        elif selected == "(-)":
-                            selected = "-"
+                                if starts_new_expression:
+                                    st.session_state.canon_expression = ""
 
-                        elif selected == "EXP":
-                            selected = "e"
+                                else:
+                                    st.session_state.canon_expression = (
+                                        calculator_format_result(
+                                            st.session_state.canon_answer
+                                        )
+                                    )
 
-                        st.session_state.canon_expression += selected
+                                st.session_state.canon_display_expression = ""
+                                st.session_state.canon_has_answer = False
 
-                        st.session_state.canon_shift = False
-                        st.session_state.canon_alpha = False
+                            st.session_state.canon_expression += selected
 
-                    st.rerun()
+                            st.session_state.canon_shift = False
+                            st.session_state.canon_alpha = False
+
+                            st.session_state.pop("canon_error", None)
+
+                        st.rerun()
 
     # -----------------------------------------------------
     # ERROR DISPLAY
@@ -4418,15 +4515,11 @@ def scientific_calculator_page():
 
         st.info(
             "This calculator currently supports standard scientific "
-            "calculations. Advanced physical calculator modes such as "
-            "matrices, vectors, statistics, and equation solving "
-            "are not yet implemented."
+            "calculations. Matrix, vector, statistics, and equation "
+            "solver modes are not yet implemented."
         )
 
-        if st.button(
-            "Close Modes",
-            key="canon_close_modes"
-        ):
+        if st.button("Close Modes", key="canon_close_modes"):
 
             st.session_state.canon_show_modes = False
             st.rerun()
@@ -4447,10 +4540,7 @@ def scientific_calculator_page():
                 f"**{item['expression']}** = `{item['answer']}`"
             )
 
-        if st.button(
-            "🗑️ Clear History",
-            key="canon_clear_history"
-        ):
+        if st.button("🗑️ Clear History", key="canon_clear_history"):
 
             st.session_state.canon_history = []
             st.rerun()
@@ -4469,11 +4559,14 @@ def scientific_calculator_page():
 
         for variable, value in st.session_state.canon_variables.items():
 
-            st.write(f"**{variable}:** {value}")
+            st.write(
+                f"**{variable}:** {calculator_format_result(value)}"
+            )
 
         st.caption(
             "Variables can be used in expressions. "
-            "They initially contain zero."
+            "They initially contain zero. M+ adds the current "
+            "expression or answer to memory M."
         )
 
     # -----------------------------------------------------
