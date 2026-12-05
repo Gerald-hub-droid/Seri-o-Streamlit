@@ -2262,7 +2262,7 @@ def chess_corner_page():
     
    # DISPLAY PLAYERS
 
-for player in chess_players:
+for player in players:
 
     col1, col2 = st.columns([1, 3])
 
