@@ -3659,6 +3659,705 @@ def nexus_ai_page():
         "Knowledge-Based Assistant"
     )
     
+# =========================================================
+# CANON F-789SGA-INSPIRED SCIENTIFIC CALCULATOR
+# =========================================================
+
+import math
+import ast
+import operator
+
+
+# ---------------------------------------------------------
+# SAFE MATHEMATICAL EVALUATOR
+# ---------------------------------------------------------
+
+def calculator_evaluate(expression, angle_mode="DEG"):
+
+    expression = expression.replace("×", "*")
+    expression = expression.replace("÷", "/")
+    expression = expression.replace("^", "**")
+    expression = expression.replace("π", "pi")
+    expression = expression.replace("√", "sqrt")
+
+    if not expression.strip():
+        raise ValueError("Enter an expression first.")
+
+    def sin_func(x):
+        return math.sin(math.radians(x)) if angle_mode == "DEG" else math.sin(x)
+
+    def cos_func(x):
+        return math.cos(math.radians(x)) if angle_mode == "DEG" else math.cos(x)
+
+    def tan_func(x):
+        return math.tan(math.radians(x)) if angle_mode == "DEG" else math.tan(x)
+
+    def asin_func(x):
+        result = math.asin(x)
+        return math.degrees(result) if angle_mode == "DEG" else result
+
+    def acos_func(x):
+        result = math.acos(x)
+        return math.degrees(result) if angle_mode == "DEG" else result
+
+    def atan_func(x):
+        result = math.atan(x)
+        return math.degrees(result) if angle_mode == "DEG" else result
+
+    functions = {
+        "sin": sin_func,
+        "cos": cos_func,
+        "tan": tan_func,
+        "asin": asin_func,
+        "acos": acos_func,
+        "atan": atan_func,
+        "sqrt": math.sqrt,
+        "log": math.log10,
+        "ln": math.log,
+        "exp": math.exp,
+        "abs": abs,
+        "factorial": math.factorial,
+        "floor": math.floor,
+        "ceil": math.ceil
+    }
+
+    constants = {
+        "pi": math.pi,
+        "e": math.e,
+        "Ans": st.session_state.get("canon_answer", 0),
+        "A": st.session_state.canon_variables.get("A", 0),
+        "B": st.session_state.canon_variables.get("B", 0),
+        "C": st.session_state.canon_variables.get("C", 0),
+        "D": st.session_state.canon_variables.get("D", 0),
+        "X": st.session_state.canon_variables.get("X", 0),
+        "Y": st.session_state.canon_variables.get("Y", 0),
+        "M": st.session_state.canon_variables.get("M", 0)
+    }
+
+    binary_operations = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.Pow: operator.pow,
+        ast.Mod: operator.mod
+    }
+
+    unary_operations = {
+        ast.UAdd: operator.pos,
+        ast.USub: operator.neg
+    }
+
+    def calculate(node):
+
+        if isinstance(node, ast.Expression):
+            return calculate(node.body)
+
+        elif isinstance(node, ast.Constant):
+            if isinstance(node.value, (int, float)):
+                return node.value
+            raise ValueError("Invalid value.")
+
+        elif isinstance(node, ast.Name):
+
+            if node.id in constants:
+                return constants[node.id]
+
+            raise ValueError(f"Unknown variable: {node.id}")
+
+        elif isinstance(node, ast.BinOp):
+
+            operation = binary_operations.get(type(node.op))
+
+            if operation is None:
+                raise ValueError("Unsupported operation.")
+
+            left = calculate(node.left)
+            right = calculate(node.right)
+
+            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+                raise ValueError("Exponent is too large.")
+
+            return operation(left, right)
+
+        elif isinstance(node, ast.UnaryOp):
+
+            operation = unary_operations.get(type(node.op))
+
+            if operation is None:
+                raise ValueError("Unsupported operation.")
+
+            return operation(calculate(node.operand))
+
+        elif isinstance(node, ast.Call):
+
+            if not isinstance(node.func, ast.Name):
+                raise ValueError("Invalid function.")
+
+            function_name = node.func.id
+
+            if function_name not in functions:
+                raise ValueError("Unknown function.")
+
+            if len(node.args) != 1 or node.keywords:
+                raise ValueError("This function requires one argument.")
+
+            argument = calculate(node.args[0])
+
+            if function_name == "factorial":
+                if argument < 0 or not float(argument).is_integer():
+                    raise ValueError("Factorial requires a non-negative integer.")
+                if argument > 170:
+                    raise ValueError("Factorial input is too large.")
+
+            return functions[function_name](argument)
+
+        else:
+            raise ValueError("Invalid mathematical expression.")
+
+    try:
+
+        tree = ast.parse(expression, mode="eval")
+
+        result = calculate(tree)
+
+        if isinstance(result, complex):
+            raise ValueError("Complex results are not supported in this mode.")
+
+        if not math.isfinite(result):
+            raise ValueError("Result is outside the supported range.")
+
+        return result
+
+    except ZeroDivisionError:
+        raise ValueError("Cannot divide by zero.")
+
+    except OverflowError:
+        raise ValueError("Result is too large.")
+
+    except SyntaxError:
+        raise ValueError("Check your mathematical expression.")
+
+
+# ---------------------------------------------------------
+# CALCULATOR BUTTON HELPER
+# ---------------------------------------------------------
+
+def calculator_insert(value):
+
+    st.session_state.canon_expression += value
+
+
+# ---------------------------------------------------------
+# SCIENTIFIC CALCULATOR PAGE
+# ---------------------------------------------------------
+
+def scientific_calculator_page():
+
+    # INITIALIZE SESSION STATE
+
+    if "canon_expression" not in st.session_state:
+        st.session_state.canon_expression = ""
+
+    if "canon_history" not in st.session_state:
+        st.session_state.canon_history = []
+
+    if "canon_answer" not in st.session_state:
+        st.session_state.canon_answer = 0
+
+    if "canon_shift" not in st.session_state:
+        st.session_state.canon_shift = False
+
+    if "canon_alpha" not in st.session_state:
+        st.session_state.canon_alpha = False
+
+    if "canon_angle" not in st.session_state:
+        st.session_state.canon_angle = "DEG"
+
+    if "canon_variables" not in st.session_state:
+        st.session_state.canon_variables = {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0,
+            "X": 0,
+            "Y": 0,
+            "M": 0
+        }
+
+    # PAGE HEADING
+
+    page_heading(
+        "🧮 Scientific Calculator",
+        "Canon F-789SGA-inspired scientific calculator"
+    )
+
+    st.markdown("""
+        <style>
+        .canon-body {
+            background: linear-gradient(145deg, #263443, #101923);
+            border-radius: 18px;
+            padding: 22px;
+            border: 2px solid #66717c;
+        }
+
+        .canon-brand {
+            color: white;
+            font-size: 25px;
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        .canon-model {
+            color: #c4ced8;
+            font-size: 11px;
+            letter-spacing: 2px;
+        }
+
+        .canon-screen {
+            background: #dce8d2;
+            border: 3px solid #84947b;
+            border-radius: 7px;
+            padding: 16px;
+            color: #1b2a1b;
+            min-height: 95px;
+            overflow-wrap: anywhere;
+        }
+
+        .canon-screen-label {
+            font-size: 11px;
+            color: #52624d;
+            letter-spacing: 1px;
+        }
+
+        .canon-expression {
+            font-size: 24px;
+            font-weight: 600;
+            text-align: right;
+            min-height: 35px;
+        }
+
+        .canon-result {
+            font-size: 15px;
+            text-align: right;
+            color: #344a35;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+
+    # CALCULATOR BODY
+
+    st.markdown("""
+        <div class="canon-body">
+            <div class="canon-brand">CANON</div>
+            <div class="canon-model">
+                SCIENTIFIC CALCULATOR · F-789SGA STYLE
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    # ANGLE MODE
+
+    mode_col, shift_col, alpha_col = st.columns(3)
+
+    with mode_col:
+
+        angle_mode = st.selectbox(
+            "Angle mode",
+            ["DEG", "RAD"],
+            index=0 if st.session_state.canon_angle == "DEG" else 1,
+            key="canon_angle_selector"
+        )
+
+        st.session_state.canon_angle = angle_mode
+
+    with shift_col:
+
+        if st.button(
+            "SHIFT",
+            use_container_width=True,
+            key="canon_shift_button"
+        ):
+
+            st.session_state.canon_shift = not st.session_state.canon_shift
+
+    with alpha_col:
+
+        if st.button(
+            "ALPHA",
+            use_container_width=True,
+            key="canon_alpha_button"
+        ):
+
+            st.session_state.canon_alpha = not st.session_state.canon_alpha
+
+    # MODE INDICATORS
+
+    status = []
+
+    if st.session_state.canon_shift:
+        status.append("SHIFT")
+
+    if st.session_state.canon_alpha:
+        status.append("ALPHA")
+
+    status_text = " | ".join(status) if status else "NORMAL"
+
+    st.caption(
+        f"MODE: {status_text}     |     ANGLE: {angle_mode}"
+    )
+
+    # DISPLAY
+
+    expression = st.session_state.canon_expression or "0"
+
+    result_display = (
+        str(st.session_state.canon_answer)
+        if st.session_state.canon_expression == ""
+        else " "
+    )
+
+    st.markdown(f"""
+        <div class="canon-screen">
+            <div class="canon-screen-label">
+                {angle_mode} MODE
+            </div>
+            <div class="canon-expression">
+                {expression}
+            </div>
+            <div class="canon-result">
+                {result_display}
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    st.write("")
+
+    # BUTTON LAYOUT
+
+    buttons = [
+
+        [
+            ("SHIFT", "SHIFT", "SHIFT"),
+            ("ALPHA", "ALPHA", "ALPHA"),
+            ("MODE", "MODE", "MODE"),
+            ("DEL", "DEL", "DEL"),
+            ("AC", "AC", "AC")
+        ],
+
+        [
+            ("x⁻¹", "x⁻¹", "x⁻¹"),
+            ("sin", "asin", "A"),
+            ("cos", "acos", "B"),
+            ("tan", "atan", "C"),
+            ("√", "sqrt(", "D")
+        ],
+
+        [
+            ("x²", "x³", "E"),
+            ("xʸ", "xʸ", "X"),
+            ("log", "10^(", "Y"),
+            ("ln", "exp(", "M"),
+            ("n!", "factorial(", "n!")
+        ],
+
+        [
+            ("(", "(", "("),
+            (")", ")", ")"),
+            ("π", "π", "π"),
+            ("e", "e", "e"),
+            ("Ans", "Ans", "Ans")
+        ],
+
+        [
+            ("7", "7", "7"),
+            ("8", "8", "8"),
+            ("9", "9", "9"),
+            ("÷", "÷", "÷"),
+            ("%", "%", "%")
+        ],
+
+        [
+            ("4", "4", "4"),
+            ("5", "5", "5"),
+            ("6", "6", "6"),
+            ("×", "×", "×"),
+            ("−", "−", "−")
+        ],
+
+        [
+            ("1", "1", "1"),
+            ("2", "2", "2"),
+            ("3", "3", "3"),
+            ("+", "+", "+"),
+            ("=", "=", "=")
+        ],
+
+        [
+            ("0", "0", "0"),
+            (".", ".", "."),
+            ("EXP", "e", "EXP"),
+            ("(-)", "-", "(-)"),
+            ("M+", "M+", "M+")
+        ]
+
+    ]
+
+    # DISPLAY BUTTONS
+
+    for row_index, row in enumerate(buttons):
+
+        cols = st.columns(5)
+
+        for col_index, button_data in enumerate(row):
+
+            main_label, shift_label, alpha_label = button_data
+
+            if main_label == "SHIFT":
+                label = "SHIFT"
+            elif main_label == "ALPHA":
+                label = "ALPHA"
+            elif st.session_state.canon_alpha:
+                label = alpha_label
+            elif st.session_state.canon_shift:
+                label = shift_label
+            else:
+                label = main_label
+
+            with cols[col_index]:
+
+                if st.button(
+                    label,
+                    key=f"canon_key_{row_index}_{col_index}",
+                    use_container_width=True
+                ):
+
+                    # SHIFT BUTTON
+
+                    if main_label == "SHIFT":
+
+                        st.session_state.canon_shift = (
+                            not st.session_state.canon_shift
+                        )
+
+                    # ALPHA BUTTON
+
+                    elif main_label == "ALPHA":
+
+                        st.session_state.canon_alpha = (
+                            not st.session_state.canon_alpha
+                        )
+
+                    # CLEAR ALL
+
+                    elif main_label == "AC":
+
+                        st.session_state.canon_expression = ""
+                        st.session_state.canon_shift = False
+                        st.session_state.canon_alpha = False
+
+                    # DELETE LAST CHARACTER
+
+                    elif main_label == "DEL":
+
+                        st.session_state.canon_expression = (
+                            st.session_state.canon_expression[:-1]
+                        )
+
+                    # CALCULATE RESULT
+
+                    elif main_label == "=":
+
+                        try:
+
+                            answer = calculator_evaluate(
+                                st.session_state.canon_expression,
+                                st.session_state.canon_angle
+                            )
+
+                            expression_before = (
+                                st.session_state.canon_expression
+                            )
+
+                            st.session_state.canon_answer = answer
+
+                            st.session_state.canon_history.insert(
+                                0,
+                                {
+                                    "expression": expression_before,
+                                    "answer": answer
+                                }
+                            )
+
+                            st.session_state.canon_expression = str(answer)
+
+                        except Exception as error:
+
+                            st.session_state.canon_error = str(error)
+
+                    # MEMORY ADD
+
+                    elif main_label == "M+":
+
+                        try:
+                            current = calculator_evaluate(
+                                st.session_state.canon_expression,
+                                st.session_state.canon_angle
+                            )
+
+                            st.session_state.canon_variables["M"] += current
+                            st.session_state.canon_expression = ""
+
+                        except Exception:
+                            st.session_state.canon_error = (
+                                "Enter a valid expression before using M+."
+                            )
+
+                    # MODE BUTTON
+
+                    elif main_label == "MODE":
+
+                        st.session_state.canon_show_modes = (
+                            not st.session_state.get(
+                                "canon_show_modes", False
+                            )
+                        )
+
+                    # OTHER KEYS
+
+                    else:
+
+                        if st.session_state.canon_alpha:
+
+                            selected = alpha_label
+
+                        elif st.session_state.canon_shift:
+
+                            selected = shift_label
+
+                        else:
+
+                            selected = main_label
+
+                        if selected == "x⁻¹":
+                            selected = "^(-1)"
+
+                        elif selected == "x²":
+                            selected = "^2"
+
+                        elif selected == "x³":
+                            selected = "^3"
+
+                        elif selected == "xʸ":
+                            selected = "^("
+
+                        elif selected == "10^(":
+                            selected = "10^("
+
+                        elif selected == "%":
+                            selected = "/100"
+
+                        elif selected == "(-)":
+                            selected = "-"
+
+                        elif selected == "EXP":
+                            selected = "e"
+
+                        elif selected == "M+":
+                            selected = ""
+
+                        elif selected in ["A", "B", "C", "D", "E", "X", "Y", "M"]:
+                            selected = selected
+
+                        elif selected == "π":
+                            selected = "π"
+
+                        st.session_state.canon_expression += selected
+
+                        st.session_state.canon_shift = False
+                        st.session_state.canon_alpha = False
+
+                    st.rerun()
+
+    # ERROR DISPLAY
+
+    if "canon_error" in st.session_state:
+
+        st.error(st.session_state.canon_error)
+
+        if st.button("Dismiss error", key="canon_dismiss_error"):
+
+            del st.session_state.canon_error
+            st.rerun()
+
+    # MODE INFORMATION
+
+    if st.session_state.get("canon_show_modes", False):
+
+        st.divider()
+
+        st.subheader("⚙️ Calculator Modes")
+
+        st.info(
+            "This web recreation currently supports standard "
+            "scientific calculations. Advanced physical calculator "
+            "modes such as matrices, vectors, statistics, and "
+            "equation solving are not yet implemented."
+        )
+
+        if st.button("Close Modes", key="canon_close_modes"):
+
+            st.session_state.canon_show_modes = False
+            st.rerun()
+
+    # CALCULATION HISTORY
+
+    st.divider()
+
+    st.subheader("📜 Calculation History")
+
+    if st.session_state.canon_history:
+
+        for item in st.session_state.canon_history[:15]:
+
+            st.markdown(
+                f"**{item['expression']}** = `{item['answer']}`"
+            )
+
+    else:
+
+        st.caption("Your calculation history will appear here.")
+
+    if st.session_state.canon_history:
+
+        if st.button(
+            "🗑️ Clear History",
+            key="canon_clear_history"
+        ):
+
+            st.session_state.canon_history = []
+            st.rerun()
+
+    # MEMORY VARIABLES
+
+    st.divider()
+
+    with st.expander("🧠 Memory and Variables"):
+
+        for variable, value in st.session_state.canon_variables.items():
+
+            st.write(f"**{variable}:** {value}")
+
+        st.caption(
+            "Variables can be used in expressions. "
+            "They initially contain zero."
+        )
+
+    st.caption(
+        "Canon F-789SGA-inspired calculator | "
+        "The Engineer's Hub"
+    )
+    
 # ==========================================
 # MAIN APPLICATION
 # ==========================================
