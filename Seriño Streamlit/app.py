@@ -3949,9 +3949,7 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-    # -----------------------------------------------------
     # LCD SCREEN
-    # -----------------------------------------------------
 
     display_expression = (
         st.session_state.canon_expression
@@ -3971,15 +3969,10 @@ def scientific_calculator_page():
             <div class="canon-screen-label">
                 {st.session_state.canon_angle} MODE - EXPRESSION
             </div>
-
             <div class="canon-expression">
                 {html.escape(str(display_expression))}
             </div>
-
-            <div class="canon-screen-label">
-                RESULT
-            </div>
-
+            <div class="canon-screen-label">RESULT</div>
             <div class="canon-result">
                 {html.escape(str(result_display))}
             </div>
@@ -3987,7 +3980,6 @@ def scientific_calculator_page():
         """,
         unsafe_allow_html=True
     )
-
 
     /* MODE INDICATOR */
 
