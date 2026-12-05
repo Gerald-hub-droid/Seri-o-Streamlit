@@ -3947,39 +3947,43 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-    /* LCD SCREEN */
 
-    .canon-screen {
-        background: #d5dfc8;
-        border: 5px solid #52657a;
-        border-radius: 10px;
-        padding: 15px;
-        margin: 18px 0;
-        color: #1c2b20;
-        min-height: 150px;
-    }
+        # LCD SCREEN
 
-    .canon-screen-label {
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        color: #52634d;
-    }
+        display_expression = (
+            st.session_state.canon_expression
+            or st.session_state.canon_display_expression
+            or "0"
+        )
 
-    .canon-expression {
-        font-size: 20px;
-        font-weight: 600;
-        min-height: 38px;
-        overflow-wrap: anywhere;
-        margin: 8px 0 15px;
-    }
+        result_display = (
+            calculator_format_result(st.session_state.canon_answer)
+            if st.session_state.canon_has_answer
+            else ""
+        )
 
-    .canon-result {
-        font-size: 27px;
-        font-weight: 800;
-        min-height: 35px;
-        overflow-wrap: anywhere;
-    }
+        st.markdown(
+            f"""
+            <div class="canon-screen">
+                <div class="canon-screen-label">
+                    {angle_mode} MODE - EXPRESSION
+                </div>
+
+                <div class="canon-expression">
+                    {html.escape(str(display_expression))}
+                </div>
+
+                <div class="canon-screen-label">
+                    RESULT
+                </div>
+
+                <div class="canon-result">
+                    {html.escape(str(result_display))}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     /* MODE INDICATOR */
 
