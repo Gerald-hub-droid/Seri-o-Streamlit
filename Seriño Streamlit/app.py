@@ -2189,105 +2189,107 @@ def chess_corner_page():
         "longevity, and historical influence."
     )
     
+
     players = [
         ("1. Magnus Carlsen", "Norway", "World Champion: 2013–2023",
          "Record 2882 peak classical rating. Dominated classical, rapid, and blitz chess through exceptional consistency.",
          "magnus_carlsen.jpg"),
-    
+
         ("2. Garry Kasparov", "Russia", "World Champion: 1985–2000",
          "One of the most dominant champions in chess history. Known for aggressive play, preparation, and calculation.",
          "garry_kasparov.jpg"),
-    
+
         ("3. Bobby Fischer", "United States", "World Champion: 1972–1975",
          "Known for extraordinary competitive dominance, deep calculation, and precise positional understanding.",
          "bobby_fischer.jpg"),
-    
+
         ("4. José Raúl Capablanca", "Cuba", "World Champion: 1921–1927",
          "Famous for natural talent, simplicity, and outstanding endgame technique.",
          "jose_raul_capablanca.jpg"),
-    
+
         ("5. Emanuel Lasker", "Germany", "World Champion: 1894–1921",
          "Held the world championship for 27 years. Known for practical play and psychological resilience.",
          "emanuel_lasker.jpg"),
-    
+
         ("6. Anatoly Karpov", "Soviet Union / Russia", "World Champion: 1975–1985",
          "Master of positional chess, strategic pressure, and restricting an opponent's options.",
          "anatoly_karpov.jpg"),
-    
+
         ("7. Mikhail Botvinnik", "Soviet Union",
          "World Champion: 1948–1957, 1958–1960, 1961–1963",
          "Three-time world champion and influential chess educator. Helped shape the Soviet chess school.",
          "mikhail_botvinnik.jpg"),
-    
+
         ("8. Alexander Alekhine", "Russia / France",
          "World Champion: 1927–1935, 1937–1946",
          "Known for complex combinations, attacking creativity, and ambitious opening preparation.",
          "alexander_alekhine.jpg"),
-    
+
         ("9. Mikhail Tal", "Latvia / Soviet Union",
          "World Champion: 1960–1961",
          "Nicknamed the Magician from Riga. Famous for imaginative sacrifices and attacking combinations.",
          "mikhail_tal.jpg"),
-    
+
         ("10. Viswanathan Anand", "India",
          "World Champion: 2000–2002 (FIDE), 2007–2013",
          "A versatile champion recognized for fast calculation, adaptability, and longevity.",
          "viswanathan_anand.jpg"),
-    
+
         ("11. Vladimir Kramnik", "Russia",
          "World Champion: 2000–2007",
          "Defeated Garry Kasparov in 2000 and became known for his deep positional understanding and opening theory.",
          "vladimir_kramnik.jpg"),
-    
+
         ("12. Vasily Smyslov", "Soviet Union",
          "World Champion: 1957–1958",
          "Known for harmonious piece coordination, excellent endgame technique, and positional understanding.",
          "vasily_smyslov.jpg"),
-    
+
         ("13. Boris Spassky", "Soviet Union / France",
          "World Champion: 1969–1972",
          "A versatile player capable of both strategic and aggressive chess. Faced Bobby Fischer in 1972.",
          "boris_spassky.jpg"),
-    
+
         ("14. Tigran Petrosian", "Soviet Union",
          "World Champion: 1963–1969",
          "Famous for defensive mastery, prophylactic thinking, and preventing opponents' plans.",
          "tigran_petrosian.jpg"),
-    
+
         ("15. Paul Morphy", "United States",
          "19th-century chess legend",
          "One of the strongest players of his era. Helped establish the importance of rapid development and open-piece play.",
          "paul_morphy.jpg")
     ]
-    
-   # DISPLAY PLAYERS
 
-for player in players:
+    # DISPLAY PLAYERS
 
-    col1, col2 = st.columns([1, 3])
+    for player in players:
 
-    with col1:
+        col1, col2 = st.columns([1, 3])
 
-        image_path = Path("images") / player[4]
+        with col1:
 
-        if image_path.exists():
+            image_path = Path("images") / player[4]
 
-            img = Image.open(image_path).convert("RGB")
-            img.thumbnail((180, 180))
+            if image_path.exists():
 
-            st.image(img, width=150)
+                img = Image.open(image_path).convert("RGB")
+                img.thumbnail((180, 180))
 
-        else:
-            st.warning(f"Image missing: {player[4]}")
+                st.image(img, width=150)
 
-    with col2:
+            else:
+                st.warning(f"Image missing: {player[4]}")
 
-        st.markdown(f"### {player[0]}")
-        st.write(f"**Country:** {player[1]}")
-        st.write(f"**Achievement:** {player[2]}")
-        st.write(player[3])
+        with col2:
 
-    st.divider()
+            st.markdown(f"### {player[0]}")
+            st.write(f"**Country:** {player[1]}")
+            st.write(f"**Achievement:** {player[2]}")
+            st.write(player[3])
+
+        st.divider()
+
     
     
     # =========================================================
