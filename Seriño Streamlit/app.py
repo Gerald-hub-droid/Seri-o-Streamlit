@@ -2273,10 +2273,12 @@ def chess_corner_page():
 
             if image_path.exists():
 
-                img = Image.open(image_path).convert("RGB")
-                img.thumbnail((180, 180))
+            img = Image.open(image_path).convert("RGB")
 
-                st.image(img, width=150)
+            st.image(
+                img,
+                width=200
+            )
 
             else:
                 st.warning(f"Image missing: {player[4]}")
