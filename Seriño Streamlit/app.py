@@ -3893,58 +3893,100 @@ def scientific_calculator_page():
         "Canon F-789SGA-inspired scientific calculator"
     )
 
-    st.markdown("""
-        <style>
-        .canon-body {
-            background: linear-gradient(145deg, #263443, #101923);
-            border-radius: 18px;
-            padding: 22px;
-            border: 2px solid #66717c;
-        }
+   
+st.markdown("""
+<style>
 
-        .canon-brand {
-            color: white;
-            font-size: 25px;
-            font-weight: 900;
-            letter-spacing: 3px;
-        }
+/* =====================================
+   CANON CALCULATOR BODY
+===================================== */
 
-        .canon-model {
-            color: #c4ced8;
-            font-size: 11px;
-            letter-spacing: 2px;
-        }
+.canon-body {
+    width: 100%;
+    max-width: 540px;
+    margin: 20px auto;
+    padding: 24px;
+    background: linear-gradient(145deg, #263443, #101923);
+    border-radius: 18px;
+    border: 2px solid #66717c;
+    box-sizing: border-box;
+}
 
-        .canon-screen {
-            background: #dce8d2;
-            border: 3px solid #84947b;
-            border-radius: 7px;
-            padding: 16px;
-            color: #1b2a1b;
-            min-height: 95px;
-            overflow-wrap: anywhere;
-        }
+/* BRAND */
 
-        .canon-screen-label {
-            font-size: 11px;
-            color: #52624d;
-            letter-spacing: 1px;
-        }
+.canon-brand {
+    color: white;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+}
 
-        .canon-expression {
-            font-size: 24px;
-            font-weight: 600;
-            text-align: right;
-            min-height: 35px;
-        }
+.canon-model {
+    color: #c4ced8;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+}
 
-        .canon-result {
-            font-size: 15px;
-            text-align: right;
-            color: #344a35;
-        }
-        </style>
-    """, unsafe_allow_html=True)
+/* LCD SCREEN */
+
+.canon-screen {
+    width: 100%;
+    min-height: 110px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    background: #dce8d2;
+    border: 3px solid #84947b;
+    border-radius: 7px;
+    color: #1b2a1b;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.canon-screen-label {
+    font-size: 11px;
+    color: #52624d;
+    letter-spacing: 1px;
+}
+
+.canon-expression {
+    font-size: 21px;
+    font-weight: 600;
+    text-align: right;
+    min-height: 28px;
+}
+
+.canon-result {
+    font-size: 17px;
+    text-align: right;
+    color: #344a35;
+    font-weight: 700;
+    min-height: 24px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+    .canon-body {
+        padding: 14px;
+    }
+
+    .canon-expression {
+        font-size: 17px;
+    }
+
+    .canon-result {
+        font-size: 15px;
+    }
+}
+
+</style>
+""", unsafe_allow_html=True)
 
     # CALCULATOR BODY
 
