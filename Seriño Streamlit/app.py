@@ -3702,7 +3702,7 @@ else:
         pokemon_encyclopedia_page()
 
     elif st.session_state.page == "NEXUS AI":
-    nexus_ai_page()
+        nexus_ai_page()
         
     st.markdown("""
     <div class="footer">
