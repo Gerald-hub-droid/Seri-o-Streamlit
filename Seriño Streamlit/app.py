@@ -3949,46 +3949,47 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-    # -----------------------------------------------------
-    # LCD SCREEN
-    # -----------------------------------------------------
 
-    display_expression = (
-        st.session_state.canon_expression
-        or st.session_state.canon_display_expression
-        or "0"
-    )
+# -----------------------------------------------------
+# LCD SCREEN
+# -----------------------------------------------------
 
-    result_display = (
-        calculator_format_result(st.session_state.canon_answer)
-        if st.session_state.canon_has_answer
-        else "0"
-    )
+display_expression = (
+    st.session_state.canon_expression
+    or st.session_state.canon_display_expression
+    or "0"
+)
 
-    st.markdown(
-        f"""
-        <div class="canon-screen">
+result_display = (
+    calculator_format_result(st.session_state.canon_answer)
+    if st.session_state.canon_has_answer
+    else "0"
+)
 
-            <div class="canon-screen-label">
-                {angle_mode} MODE · EXPRESSION
-            </div>
+st.markdown(
+    f"""
+    <div class="canon-screen">
 
-            <div class="canon-expression">
-                {html.escape(display_expression)}
-            </div>
-
-            <div class="canon-screen-label">
-                RESULT
-            </div>
-
-            <div class="canon-result">
-                {html.escape(result_display)}
-            </div>
-
+        <div class="canon-screen-label">
+            {st.session_state.canon_angle} MODE - EXPRESSION
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+
+        <div class="canon-expression">
+            {html.escape(str(display_expression))}
+        </div>
+
+        <div class="canon-screen-label">
+            RESULT
+        </div>
+
+        <div class="canon-result">
+            {html.escape(str(result_display))}
+        </div>
+
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
     /* MODE INDICATOR */
 
