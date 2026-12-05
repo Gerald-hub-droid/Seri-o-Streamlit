@@ -785,7 +785,8 @@ def navigation():
     "📏 Unit Converter": "All-in-One Unit Converter",
     "💱 Currency Converter": "Currency Converter",
     "🧮 BMI Calculator": "BMI Calculator",
-    "🤖 NEXUS AI": "NEXUS AI"
+    "🤖 NEXUS AI": "NEXUS AI",
+    "🧮 Scientific Calculator": "Scientific Calculator",
 }
     
     for label, page in tool_pages.items():
@@ -4402,6 +4403,9 @@ else:
 
     elif st.session_state.page == "NEXUS AI":
         nexus_ai_page()
+
+    elif st.session_state.page == "Scientific Calculator":
+        scientific_calculator_page()
         
     st.markdown("""
     <div class="footer">
