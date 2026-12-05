@@ -3880,153 +3880,178 @@ def scientific_calculator_page():
     # CALCULATOR DESIGN
     # -----------------------------------------------------
 
-    st.markdown("""
-    <style>
+    
+st.markdown("""
+<style>
 
-    /* CALCULATOR HEADER */
+/* =========================================
+   CANON CALCULATOR HEADER
+========================================= */
+
+.canon-body {
+    width: 100%;
+    max-width: 560px;
+    margin: 15px auto 12px auto;
+    padding: 24px 25px 20px 25px;
+    background: linear-gradient(145deg, #263b52, #101b2b);
+    border-radius: 18px 18px 7px 7px;
+    border: 1px solid #60758c;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.20);
+    box-sizing: border-box;
+}
+
+.canon-brand {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    margin-bottom: 5px;
+}
+
+.canon-model {
+    color: #bdcbd9;
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 600;
+}
+
+/* =========================================
+   LCD DISPLAY
+========================================= */
+
+.canon-screen {
+    width: 100%;
+    max-width: 560px;
+    min-height: 145px;
+    margin: 0 auto 18px auto;
+    padding: 17px 20px;
+    background: linear-gradient(145deg, #e6efd9, #cfdfc3);
+    border: 4px solid #7c9073;
+    border-radius: 10px;
+    color: #1b2a1b;
+    box-shadow: inset 0 2px 7px rgba(0,0,0,0.12);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+    overflow-wrap: anywhere;
+}
+
+.canon-screen-label {
+    font-size: 10px;
+    color: #53664d;
+    letter-spacing: 1.5px;
+    font-weight: 800;
+}
+
+.canon-expression {
+    font-size: 22px;
+    font-weight: 600;
+    text-align: right;
+    min-height: 30px;
+    color: #344b30;
+    overflow-wrap: anywhere;
+}
+
+.canon-result {
+    font-size: 25px;
+    text-align: right;
+    color: #172a19;
+    font-weight: 800;
+    min-height: 30px;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   KEYPAD BUTTONS
+========================================= */
+
+[class*="st-key-canon_key_"] button {
+    min-height: 53px;
+    height: 53px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid #a3b2c4;
+    background: linear-gradient(145deg, #f1f5f9, #dbe4ef);
+    color: #172033;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 5px;
+    box-shadow: 0 3px 0 #718096;
+    transition: all 0.15s ease;
+}
+
+[class*="st-key-canon_key_"] button:hover {
+    border-color: #38bdf8;
+    color: #0f172a;
+    background: #bfdbfe;
+    transform: translateY(-1px);
+}
+
+/* SHIFT */
+
+[class*="st-key-canon_key_0_0"] button {
+    background: #facc15;
+    color: #422006;
+    border-color: #eab308;
+}
+
+/* ALPHA */
+
+[class*="st-key-canon_key_0_1"] button {
+    background: #f472b6;
+    color: #500724;
+    border-color: #ec4899;
+}
+
+/* AC */
+
+[class*="st-key-canon_key_0_4"] button {
+    background: #ef4444;
+    color: #ffffff;
+    border-color: #dc2626;
+}
+
+/* EQUALS */
+
+[class*="st-key-canon_key_6_4"] button {
+    background: #16a34a;
+    color: #ffffff;
+    border-color: #15803d;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 600px) {
 
     .canon-body {
-        width: 100%;
-        max-width: 540px;
-        margin: 15px auto 18px auto;
-        padding: 22px;
-        background: linear-gradient(145deg, #263443, #101923);
-        border-radius: 18px;
-        border: 2px solid #66717c;
-        box-sizing: border-box;
+        padding: 17px;
     }
 
     .canon-brand {
-        color: white;
-        font-size: 25px;
-        font-weight: 900;
-        letter-spacing: 3px;
-        margin-bottom: 5px;
-    }
-
-    .canon-model {
-        color: #c4ced8;
-        font-size: 11px;
-        letter-spacing: 2px;
-    }
-
-    /* LCD SCREEN */
-
-    .canon-screen {
-        width: 100%;
-        max-width: 540px;
-        min-height: 115px;
-        margin: 0 auto 18px auto;
-        padding: 14px 18px;
-        background: #dce8d2;
-        border: 3px solid #84947b;
-        border-radius: 8px;
-        color: #1b2a1b;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
-        overflow-wrap: anywhere;
-    }
-
-    .canon-screen-label {
-        font-size: 11px;
-        color: #52624d;
-        letter-spacing: 1px;
-        font-weight: 700;
+        font-size: 23px;
     }
 
     .canon-expression {
-        font-size: 21px;
-        font-weight: 600;
-        text-align: right;
-        min-height: 28px;
-        overflow-wrap: anywhere;
+        font-size: 18px;
     }
 
     .canon-result {
-        font-size: 18px;
-        text-align: right;
-        color: #344a35;
-        font-weight: 700;
-        min-height: 25px;
-        overflow-wrap: anywhere;
+        font-size: 21px;
     }
-
-    /* KEYPAD BUTTONS */
 
     [class*="st-key-canon_key_"] button {
-        min-height: 52px;
-        height: 52px;
-        width: 100%;
-        border-radius: 9px;
-        border: 1px solid #94a3b8;
-        background: #e2e8f0;
-        color: #172033;
-        font-size: 15px;
-        font-weight: 700;
-        padding: 5px;
-        transition: 0.15s ease;
+        min-height: 44px;
+        height: 44px;
+        font-size: 12px;
     }
+}
 
-    [class*="st-key-canon_key_"] button:hover {
-        border-color: #38bdf8;
-        color: #0f172a;
-        background: #cbd5e1;
-    }
-
-    /* SHIFT AND ALPHA */
-
-    [class*="st-key-canon_key_0_0"] button {
-        background: #facc15;
-        color: #422006;
-    }
-
-    [class*="st-key-canon_key_0_1"] button {
-        background: #f472b6;
-        color: #500724;
-    }
-
-    /* CLEAR BUTTONS */
-
-    [class*="st-key-canon_key_0_4"] button {
-        background: #ef4444;
-        color: white;
-    }
-
-    /* EQUALS BUTTON */
-
-    [class*="st-key-canon_key_6_4"] button {
-        background: #22c55e;
-        color: white;
-    }
-
-    /* RESPONSIVE */
-
-    @media (max-width: 600px) {
-
-        .canon-body {
-            padding: 15px;
-        }
-
-        .canon-expression {
-            font-size: 17px;
-        }
-
-        .canon-result {
-            font-size: 15px;
-        }
-
-        [class*="st-key-canon_key_"] button {
-            min-height: 44px;
-            height: 44px;
-            font-size: 12px;
-        }
-    }
-
-    </style>
-    """, unsafe_allow_html=True)
+</style>
+""", unsafe_allow_html=True)
 
     # -----------------------------------------------------
     # PAGE HEADING
