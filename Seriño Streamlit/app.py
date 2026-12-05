@@ -2279,9 +2279,12 @@ def chess_corner_page():
 
                 if image_path.exists():
 
+                    img = Image.open(image_path).convert("RGB")
+                    img.thumbnail((180, 180))
+
                     st.image(
-                        str(image_path),
-                        width=180
+                        img,
+                        width=150
                     )
 
                 else:
