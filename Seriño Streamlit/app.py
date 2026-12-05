@@ -3660,7 +3660,6 @@ def nexus_ai_page():
         "Knowledge-Based Assistant"
     )
     
-
 # =========================================================
 # CANON F-789SGA-INSPIRED SCIENTIFIC CALCULATOR
 # =========================================================
@@ -3866,10 +3865,10 @@ def calculator_format_result(value):
 
     return str(value)
 
-
 # =========================================================
 # SCIENTIFIC CALCULATOR PAGE
 # =========================================================
+
 
 def scientific_calculator_page():
 
@@ -3900,7 +3899,6 @@ def scientific_calculator_page():
     }
 
     for key, value in defaults.items():
-
         if key not in st.session_state:
             st.session_state[key] = value
 
@@ -3912,7 +3910,6 @@ def scientific_calculator_page():
         "🧮 Scientific Calculator",
         "Canon F-789SGA-inspired scientific calculator"
     )
-
 
     # -----------------------------------------------------
     # CALCULATOR CSS
@@ -3950,40 +3947,39 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-    </style>
-    """, unsafe_allow_html=True)
+    /* LCD SCREEN */
 
-    # LCD SCREEN
+    .canon-screen {
+        background: #d5dfc8;
+        border: 5px solid #52657a;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 18px 0;
+        color: #1c2b20;
+        min-height: 150px;
+    }
 
-    display_expression = (
-        st.session_state.canon_expression
-        or st.session_state.canon_display_expression
-        or "0"
-    )
+    .canon-screen-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #52634d;
+    }
 
-    result_display = (
-        calculator_format_result(st.session_state.canon_answer)
-        if st.session_state.canon_has_answer
-        else "0"
-    )
+    .canon-expression {
+        font-size: 20px;
+        font-weight: 600;
+        min-height: 38px;
+        overflow-wrap: anywhere;
+        margin: 8px 0 15px;
+    }
 
-    st.markdown(
-        f"""
-        <div class="canon-screen">
-            <div class="canon-screen-label">
-                {st.session_state.canon_angle} MODE - EXPRESSION
-            </div>
-            <div class="canon-expression">
-                {html.escape(str(display_expression))}
-            </div>
-            <div class="canon-screen-label">RESULT</div>
-            <div class="canon-result">
-                {html.escape(str(result_display))}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    .canon-result {
+        font-size: 27px;
+        font-weight: 800;
+        min-height: 35px;
+        overflow-wrap: anywhere;
+    }
 
     /* MODE INDICATOR */
 
@@ -4219,9 +4215,11 @@ def scientific_calculator_page():
         )
 
         if st.session_state.canon_has_answer:
+
             result_display = calculator_format_result(
                 st.session_state.canon_answer
             )
+
         else:
             result_display = ""
 
@@ -4230,11 +4228,11 @@ def scientific_calculator_page():
             <div class="canon-screen">
 
                 <div class="canon-screen-label">
-                    {angle_mode} MODE · EXPRESSION
+                    {angle_mode} MODE - EXPRESSION
                 </div>
 
                 <div class="canon-expression">
-                    {html.escape(display_expression)}
+                    {html.escape(str(display_expression))}
                 </div>
 
                 <div class="canon-screen-label">
@@ -4242,7 +4240,7 @@ def scientific_calculator_page():
                 </div>
 
                 <div class="canon-result">
-                    {html.escape(result_display)}
+                    {html.escape(str(result_display))}
                 </div>
 
             </div>
@@ -4332,6 +4330,11 @@ def scientific_calculator_page():
                                 expression_before = (
                                     st.session_state.canon_expression
                                 )
+
+                                if not expression_before.strip():
+                                    raise ValueError(
+                                        "Enter an expression first."
+                                    )
 
                                 answer = calculator_evaluate(
                                     expression_before,
@@ -4436,7 +4439,11 @@ def scientific_calculator_page():
                                 "factorial(": "factorial(",
                                 "%": "/100",
                                 "(-)": "-",
-                                "EXP": "*10**("
+                                "EXP": "*10**(",
+                                "π": "pi",
+                                "÷": "/",
+                                "×": "*",
+                                "−": "-"
                             }
 
                             selected = conversions.get(selected, selected)
