@@ -4012,7 +4012,7 @@ with mode_col:
         key="canon_angle_selector"
      )
 
-     st.session_state.canon_angle = angle_mode
+    st.session_state.canon_angle = angle_mode
 
  with shift_col:
 
