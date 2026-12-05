@@ -3913,6 +3913,7 @@ def scientific_calculator_page():
         "Canon F-789SGA-inspired scientific calculator"
     )
 
+
     # -----------------------------------------------------
     # CALCULATOR CSS
     # -----------------------------------------------------
@@ -3948,6 +3949,9 @@ def scientific_calculator_page():
         letter-spacing: 2px;
         font-weight: 600;
     }
+
+    </style>
+    """, unsafe_allow_html=True)
 
     # LCD SCREEN
 
