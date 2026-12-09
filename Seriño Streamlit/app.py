@@ -4212,8 +4212,8 @@ def scientific_calculator_page():
                 unsafe_allow_html=True
             )
 
-        # LCD SCREEN
-
+            # LCD SCREEN
+            
             display_expression = (
                 st.session_state.canon_expression
                 or st.session_state.canon_display_expression
@@ -4250,6 +4250,7 @@ def scientific_calculator_page():
                 """,
                 unsafe_allow_html=True
             )
+            
         # KEYPAD
 
         for row_index, row in enumerate(buttons):
