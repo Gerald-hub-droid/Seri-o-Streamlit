@@ -4228,6 +4228,7 @@ def scientific_calculator_page():
 
             st.markdown(
                 f"""<div class="canon-screen">
+
                     <div class="canon-screen-label">
                         {st.session_state.canon_angle} MODE - EXPRESSION
                     </div>
@@ -4243,6 +4244,7 @@ def scientific_calculator_page():
                     <div class="canon-result">
                         {html.escape(str(result_display))}
                     </div>
+
                 </div>""",
                 unsafe_allow_html=True
             )
