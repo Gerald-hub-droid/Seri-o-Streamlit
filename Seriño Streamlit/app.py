@@ -4213,41 +4213,37 @@ def scientific_calculator_page():
             )
 
             # LCD SCREEN
-            
+
             display_expression = (
                 st.session_state.canon_expression
                 or st.session_state.canon_display_expression
                 or "0"
             )
-            
+
             result_display = (
                 calculator_format_result(st.session_state.canon_answer)
                 if st.session_state.canon_has_answer
                 else ""
             )
-            
+
             st.markdown(
-                f"""
-                <div class="canon-screen">
-            
+                f"""<div class="canon-screen">
                     <div class="canon-screen-label">
                         {st.session_state.canon_angle} MODE - EXPRESSION
                     </div>
-            
+
                     <div class="canon-expression">
                         {html.escape(str(display_expression))}
                     </div>
-            
+
                     <div class="canon-screen-label">
                         RESULT
                     </div>
-            
+
                     <div class="canon-result">
                         {html.escape(str(result_display))}
                     </div>
-            
-                </div>
-                """,
+                </div>""",
                 unsafe_allow_html=True
             )
             
