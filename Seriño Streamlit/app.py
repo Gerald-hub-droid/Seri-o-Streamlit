@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 import requests
+import html
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -3947,37 +3948,44 @@ def scientific_calculator_page():
         font-weight: 600;
     }
 
-# LCD SCREEN
+   /* LCD SCREEN */
 
-    display_expression = (
-        st.session_state.canon_expression
-        or st.session_state.canon_display_expression
-        or "0"
-    )
+    .canon-screen {
+        background: #c4d5b0;
+        border: 5px solid #52657a;
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 22px;
+        margin-bottom: 18px;
+        color: #17251b;
+        box-shadow: inset 0 2px 8px rgba(0,0,0,0.2);
+    }
 
-    result_display = (
-        calculator_format_result(st.session_state.canon_answer)
-        if st.session_state.canon_has_answer
-        else ""
-    )
+    .canon-screen-label {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        color: #405342;
+    }
 
-    st.markdown(
-        f"""
-        <div class="canon-screen">
-            <div class="canon-screen-label">
-                {st.session_state.canon_angle} MODE - EXPRESSION
-            </div>
-            <div class="canon-expression">
-                {html.escape(str(display_expression))}
-            </div>
-            <div class="canon-screen-label">RESULT</div>
-            <div class="canon-result">
-                {html.escape(str(result_display))}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    .canon-expression {
+        min-height: 35px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #17251b;
+        overflow-wrap: anywhere;
+        margin: 8px 0 14px;
+    }
+
+    .canon-result {
+        min-height: 35px;
+        font-size: 26px;
+        font-weight: 800;
+        color: #17251b;
+        overflow-wrap: anywhere;
+        text-align: right;
+        margin-top: 8px;
+    }
     
     /* MODE INDICATOR */
 
