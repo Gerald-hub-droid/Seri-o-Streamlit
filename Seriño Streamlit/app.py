@@ -1,30 +1,558 @@
 """
 The Engineer's Hub
-Rewritten and consistently formatted Streamlit application.
+Streamlit application.
 
-The existing page structure, navigation labels, visual theme, page content,
-and calculator/tool behavior are retained.
+Changes in this version:
+- Scientific Calculator and all calculator-related code removed.
+- App-like navigation: active page highlighted in the sidebar, current page
+  kept in the URL (survives refresh), Streamlit toolbar hidden.
 """
 
+import json
+import re
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+import requests
 import streamlit as st
 from PIL import Image
-from pathlib import Path
-import json
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from urllib.request import Request, urlopen
-from urllib.parse import urlencode
-import requests
-import html
-st.set_page_config(page_title='Gerald Brandon Angus Seriño', page_icon='⚙️', layout='wide', initial_sidebar_state='expanded')
-st.markdown('\n<style>\n@import url(\'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap\');\n\nhtml, body, [class*="css"] {\n    font-family: \'Poppins\', sans-serif;\n}\n\n.stApp {\n    background: #0b1120 !important;\n    color: #e2e8f0 !important;\n}\n\n[data-testid="stAppViewContainer"] {\n    background: #0b1120 !important;\n}\n\n[data-testid="stHeader"] {\n    background: #0b1120 !important;\n}\n\n#MainMenu, footer {\n    visibility: hidden;\n}\n\n.block-container {\n    padding-top: 4rem;\n    padding-bottom: 3rem;\n    max-width: 1150px;\n}\n\n.hero {\n    background: linear-gradient(135deg, #0f172a, #172554, #334155);\n    padding: 65px 30px;\n    border-radius: 25px;\n    text-align: center;\n    color: white;\n    margin-bottom: 25px;\n}\n\n.hero h1 {\n    font-size: 38px;\n    font-weight: 800;\n    color: white;\n}\n\n.hero p {\n    color: #cbd5e1;\n    font-size: 15px;\n}\n\n.section-title {\n    color: #172554;\n    font-weight: 700;\n    font-size: 28px;\n    margin-bottom: 15px;\n}\n\n.profile-card {\n    background: white;\n    border-radius: 18px;\n    padding: 25px;\n    border: 1px solid #e2e8f0;\n    margin-bottom: 15px;\n}\n\n.info-label {\n    color: #64748b;\n    font-size: 12px;\n    font-weight: 600;\n    text-transform: uppercase;\n}\n\n.info-value {\n    color: #172554;\n    font-size: 15px;\n    font-weight: 600;\n}\n\n.timeline {\n    border-left: 3px solid #334155;\n    padding: 5px 0 5px 22px;\n    margin: 15px 0;\n}\n\n.timeline h4 {\n    color: #172554;\n    margin-bottom: 5px;\n}\n\n.timeline p {\n    color: #64748b;\n    font-size: 14px;\n}\n\n.footer {\n    text-align: center;\n    color: #64748b;\n    font-size: 12px;\n    padding: 25px 0;\n}\n\n.stButton > button {\n    border-radius: 12px;\n    font-weight: 600;\n    min-height: 45px;\n}\n\ndiv[data-testid="stMetric"] {\n    background: linear-gradient(145deg, #162338, #1e293b);\n    padding: 22px;\n    border-radius: 16px;\n    border: 1px solid #334155;\n    box-shadow: 0 5px 15px rgba(0,0,0,0.2);\n}\n\ndiv[data-testid="stMetricLabel"] {\n    color: #94a3b8 !important;\n}\n\ndiv[data-testid="stMetricValue"] {\n    color: #38bdf8 !important;\n}\n\n/* ==========================================\n   PREMIUM SIDEBAR DESIGN\n========================================== */\n\nsection[data-testid="stSidebar"] {\n    background: linear-gradient(\n        160deg,\n        #0b1120 0%,\n        #14264a 55%,\n        #1e3a5f 100%\n    );\n    border-right: 2px solid #2563eb;\n}\n\n/* Sidebar content spacing */\n\nsection[data-testid="stSidebar"] .block-container {\n    padding-top: 2rem;\n}\n\n/* Sidebar title */\n\nsection[data-testid="stSidebar"] h1 {\n    color: #ffffff;\n    font-size: 23px;\n    font-weight: 800;\n    letter-spacing: 0.5px;\n}\n\n/* Sidebar caption */\n\nsection[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {\n    color: #38bdf8;\n    font-size: 11px;\n    font-weight: 700;\n    letter-spacing: 2px;\n}\n\n/* Sidebar divider */\n\nsection[data-testid="stSidebar"] hr {\n    border-color: rgba(56, 189, 248, 0.3);\n    margin: 18px 0;\n}\n\n/* Navigation buttons */\n\nsection[data-testid="stSidebar"] .stButton > button {\n    background: rgba(255, 255, 255, 0.07);\n    color: #e2e8f0;\n    border: 1px solid rgba(148, 163, 184, 0.2);\n    border-radius: 12px;\n    padding: 12px 15px;\n    font-size: 14px;\n    font-weight: 600;\n    text-align: left;\n    transition: all 0.25s ease;\n    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);\n}\n\n/* Navigation hover */\n\nsection[data-testid="stSidebar"] .stButton > button:hover {\n    background: linear-gradient(\n        90deg,\n        #1d4ed8,\n        #2563eb\n    );\n    color: white;\n    border: 1px solid #38bdf8;\n    transform: translateX(5px);\n    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);\n}\n\n/* Button focus */\n\nsection[data-testid="stSidebar"] .stButton > button:focus {\n    color: white;\n    border: 1px solid #38bdf8;\n    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);\n}\n\n/* Logout button */\n\nsection[data-testid="stSidebar"] .stButton:last-of-type > button {\n    background: rgba(220, 38, 38, 0.12);\n    border: 1px solid rgba(248, 113, 113, 0.35);\n    color: #fca5a5;\n}\n\nsection[data-testid="stSidebar"] .stButton:last-of-type > button:hover {\n    background: #dc2626;\n    color: white;\n    border-color: #f87171;\n}\n\n/* ==========================================\n   FIX INVISIBLE TEXT\n========================================== */\n\n.stApp p,\n.stApp span,\n.stApp label,\n.stApp li {\n    color: #334155;\n}\n\n.stApp h1,\n.stApp h2,\n.stApp h3,\n.stApp h4 {\n    color: #172554;\n}\n\n[data-testid="stMarkdownContainer"] p {\n    color: #334155;\n}\n\nsection[data-testid="stSidebar"] p,\nsection[data-testid="stSidebar"] span,\nsection[data-testid="stSidebar"] label {\n    color: #ffffff !important;\n}\n\nsection[data-testid="stSidebar"] .stButton > button p {\n    color: #ffffff !important;\n}\n\n[data-testid="stMetricLabel"] {\n    color: #64748b !important;\n}\n\n[data-testid="stMetricValue"] {\n    color: #172554 !important;\n}\n\n/* ==========================================\n   WELCOME SCREEN TEXT VISIBILITY FIX\n========================================== */\n\n/* Hero section */\n.hero {\n    background: linear-gradient(\n        135deg,\n        #0f172a,\n        #172554,\n        #334155\n    );\n    color: #ffffff !important;\n}\n\n/* Hero headings */\n.hero h1,\n.hero h2,\n.hero h3 {\n    color: #ffffff !important;\n}\n\n/* Hero paragraphs */\n.hero p {\n    color: #cbd5e1 !important;\n}\n\n/* Get Started button */\n.stButton > button {\n    background: linear-gradient(\n        90deg,\n        #1d4ed8,\n        #2563eb\n    ) !important;\n    color: #ffffff !important;\n    border: none !important;\n    border-radius: 12px !important;\n    font-weight: 700 !important;\n    min-height: 50px;\n}\n\n/* Button text */\n.stButton > button p,\n.stButton > button span {\n    color: #ffffff !important;\n}\n\n/* Button hover effect */\n.stButton > button:hover {\n    background: linear-gradient(\n        90deg,\n        #2563eb,\n        #3b82f6\n    ) !important;\n    color: #ffffff !important;\n    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);\n}\n\n/* ==========================================\n   FINAL HERO HEADING VISIBILITY FIX\n========================================== */\n\n/* WELCOME heading */\n.hero h1 {\n    color: #ffffff !important;\n    -webkit-text-fill-color: #ffffff !important;\n    font-size: 42px !important;\n    font-weight: 800 !important;\n    opacity: 1 !important;\n    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;\n}\n\n/* Gerald Brandon Angus Seriño */\n.hero h2 {\n    color: #ffffff !important;\n    -webkit-text-fill-color: #ffffff !important;\n    font-size: 34px !important;\n    font-weight: 800 !important;\n    opacity: 1 !important;\n    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;\n}\n\n/* Hero descriptions */\n.hero p {\n    color: #e2e8f0 !important;\n    -webkit-text-fill-color: #e2e8f0 !important;\n    opacity: 1 !important;\n}\n\n/* ===== COMPLETE DARK THEME ===== */\n\nhtml, body, [class*="css"] {\n    color: #e2e8f0;\n}\n\n.stApp {\n    background-color: #0b1120 !important;\n}\n\n/* Main headings */\n.stApp h1,\n.stApp h2,\n.stApp h3,\n.stApp h4 {\n    color: #ffffff !important;\n}\n\n/* Paragraphs and normal text */\n.stApp p {\n    color: #cbd5e1;\n}\n\n/* Hero section */\n.hero {\n    background: linear-gradient(135deg, #0f172a, #172554, #334155) !important;\n    border: 1px solid #334e75;\n}\n\n.hero h1,\n.hero h2 {\n    color: #ffffff !important;\n    -webkit-text-fill-color: #ffffff !important;\n}\n\n.hero p {\n    color: #e2e8f0 !important;\n}\n\n/* Dashboard metric cards */\n[data-testid="stMetric"] {\n    background: #162338 !important;\n    border: 1px solid #334155 !important;\n    border-radius: 16px !important;\n    padding: 20px !important;\n}\n\n[data-testid="stMetricLabel"] {\n    color: #94a3b8 !important;\n}\n\n[data-testid="stMetricValue"] {\n    color: #38bdf8 !important;\n}\n\n/* Dark containers */\n[data-testid="stVerticalBlockBorderWrapper"] {\n    background: #162338 !important;\n    border-color: #334155 !important;\n}\n\n/* Subheaders */\n[data-testid="stMarkdownContainer"] h1,\n[data-testid="stMarkdownContainer"] h2,\n[data-testid="stMarkdownContainer"] h3 {\n    color: #ffffff !important;\n}\n\n/* Horizontal divider */\nhr {\n    border-color: #334155 !important;\n}\n\n/* Footer */\n.footer {\n    color: #94a3b8 !important;\n}\n\n/* ==========================================\n   HOME PAGE HEADING VISIBILITY\n========================================== */\n\n/* Main headings */\n.stApp h1,\n.stApp h2,\n.stApp h3,\n.stApp h4 {\n    color: #ffffff !important;\n    -webkit-text-fill-color: #ffffff !important;\n    opacity: 1 !important;\n}\n\n/* Streamlit subheaders */\n.stApp [data-testid="stHeader"] {\n    color: #ffffff !important;\n}\n\n/* Markdown headings */\n[data-testid="stMarkdownContainer"] h1,\n[data-testid="stMarkdownContainer"] h2,\n[data-testid="stMarkdownContainer"] h3 {\n    color: #ffffff !important;\n    -webkit-text-fill-color: #ffffff !important;\n}\n\n/* Body text */\n.stApp p,\n.stApp label {\n    color: #cbd5e1 !important;\n}\n\n/* Metric labels */\n[data-testid="stMetricLabel"] {\n    color: #94a3b8 !important;\n}\n\n/* Metric values */\n[data-testid="stMetricValue"] {\n    color: #38bdf8 !important;\n}\n\n/* Info messages */\n[data-testid="stAlert"] p {\n    color: #ffffff !important;\n}\n\n/* DARK PROFILE AND EDUCATION CARDS */\n\n.dark-card {\n    background: #162338;\n    border: 1px solid #334e75;\n    border-left: 5px solid #38bdf8;\n    border-radius: 16px;\n    padding: 24px;\n    margin-bottom: 18px;\n}\n\n.dark-card h2,\n.dark-card h3 {\n    color: #ffffff !important;\n}\n\n.dark-card p {\n    color: #cbd5e1 !important;\n}\n\n/* FIXED LIVE DATE AND TIME */\n\n.live-clock {\n    float: right;\n    clear: both;\n\n    width: fit-content;\n    margin: 12px 0 20px 15px;\n    padding: 10px 16px;\n\n    background: linear-gradient(135deg, #142b4a, #1e4975);\n    border: 1px solid rgba(56, 189, 248, 0.35);\n    border-radius: 12px;\n\n    box-shadow: 0 4px 12px rgba(0,0,0,0.12);\n    font-family: \'Poppins\', sans-serif;\n    text-align: right;\n}\n\n.live-clock .time {\n    font-size: 20px;\n    font-weight: 700;\n    color: #38bdf8;\n}\n\n.live-clock .date {\n    font-size: 10px;\n    color: #ffffff;\n}\n\n.live-clock .timezone {\n    font-size: 9px;\n    color: #bae6fd;\n}\n\n.live-clock {\n    width: fit-content;\n    max-width: 230px;\n}\n\n</style>\n', unsafe_allow_html=True)
+
+st.set_page_config(
+    page_title='Gerald Brandon Angus Seriño',
+    page_icon='⚙️',
+    layout='wide',
+    initial_sidebar_state='expanded',
+)
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Poppins', sans-serif;
+}
+
+.stApp {
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: #0b1120 !important;
+}
+
+[data-testid="stHeader"] {
+    background: #0b1120 !important;
+}
+
+#MainMenu, footer {
+    visibility: hidden;
+}
+
+.block-container {
+    padding-top: 4rem;
+    padding-bottom: 3rem;
+    max-width: 1150px;
+}
+
+.hero {
+    background: linear-gradient(135deg, #0f172a, #172554, #334155);
+    padding: 65px 30px;
+    border-radius: 25px;
+    text-align: center;
+    color: white;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-size: 38px;
+    font-weight: 800;
+    color: white;
+}
+
+.hero p {
+    color: #cbd5e1;
+    font-size: 15px;
+}
+
+.section-title {
+    color: #172554;
+    font-weight: 700;
+    font-size: 28px;
+    margin-bottom: 15px;
+}
+
+.profile-card {
+    background: white;
+    border-radius: 18px;
+    padding: 25px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 15px;
+}
+
+.info-label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.info-value {
+    color: #172554;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.timeline {
+    border-left: 3px solid #334155;
+    padding: 5px 0 5px 22px;
+    margin: 15px 0;
+}
+
+.timeline h4 {
+    color: #172554;
+    margin-bottom: 5px;
+}
+
+.timeline p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    padding: 25px 0;
+}
+
+.stButton > button {
+    border-radius: 12px;
+    font-weight: 600;
+    min-height: 45px;
+}
+
+div[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #162338, #1e293b);
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #38bdf8 !important;
+}
+
+/* ==========================================
+   PREMIUM SIDEBAR DESIGN
+========================================== */
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(160deg, #0b1120 0%, #14264a 55%, #1e3a5f 100%);
+    border-right: 2px solid #2563eb;
+}
+
+section[data-testid="stSidebar"] .block-container {
+    padding-top: 2rem;
+}
+
+section[data-testid="stSidebar"] h1 {
+    color: #ffffff;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+    color: #38bdf8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+section[data-testid="stSidebar"] hr {
+    border-color: rgba(56, 189, 248, 0.3);
+    margin: 18px 0;
+}
+
+section[data-testid="stSidebar"] .stButton > button {
+    background: rgba(255, 255, 255, 0.07);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    transition: all 0.25s ease;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background: linear-gradient(90deg, #1d4ed8, #2563eb);
+    color: white;
+    border: 1px solid #38bdf8;
+    transform: translateX(5px);
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+}
+
+section[data-testid="stSidebar"] .stButton > button:focus {
+    color: white;
+    border: 1px solid #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+
+/* ==========================================
+   FIX INVISIBLE TEXT
+========================================== */
+
+.stApp p,
+.stApp span,
+.stApp label,
+.stApp li {
+    color: #334155;
+}
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #172554;
+}
+
+[data-testid="stMarkdownContainer"] p {
+    color: #334155;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+    color: #ffffff !important;
+}
+
+section[data-testid="stSidebar"] .stButton > button p {
+    color: #ffffff !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #64748b !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #172554 !important;
+}
+
+/* ==========================================
+   WELCOME SCREEN TEXT VISIBILITY FIX
+========================================== */
+
+.hero {
+    background: linear-gradient(135deg, #0f172a, #172554, #334155);
+    color: #ffffff !important;
+}
+
+.hero h1,
+.hero h2,
+.hero h3 {
+    color: #ffffff !important;
+}
+
+.hero p {
+    color: #cbd5e1 !important;
+}
+
+.stButton > button {
+    background: linear-gradient(90deg, #1d4ed8, #2563eb) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    min-height: 50px;
+}
+
+.stButton > button p,
+.stButton > button span {
+    color: #ffffff !important;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(90deg, #2563eb, #3b82f6) !important;
+    color: #ffffff !important;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+}
+
+/* ==========================================
+   FINAL HERO HEADING VISIBILITY FIX
+========================================== */
+
+.hero h1 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 42px !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+.hero h2 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 34px !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+.hero p {
+    color: #e2e8f0 !important;
+    -webkit-text-fill-color: #e2e8f0 !important;
+    opacity: 1 !important;
+}
+
+/* ===== COMPLETE DARK THEME ===== */
+
+html, body, [class*="css"] {
+    color: #e2e8f0;
+}
+
+.stApp {
+    background-color: #0b1120 !important;
+}
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #ffffff !important;
+}
+
+.stApp p {
+    color: #cbd5e1;
+}
+
+.hero {
+    background: linear-gradient(135deg, #0f172a, #172554, #334155) !important;
+    border: 1px solid #334e75;
+}
+
+.hero h1,
+.hero h2 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.hero p {
+    color: #e2e8f0 !important;
+}
+
+[data-testid="stMetric"] {
+    background: #162338 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #38bdf8 !important;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #162338 !important;
+    border-color: #334155 !important;
+}
+
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3 {
+    color: #ffffff !important;
+}
+
+hr {
+    border-color: #334155 !important;
+}
+
+.footer {
+    color: #94a3b8 !important;
+}
+
+/* ==========================================
+   HOME PAGE HEADING VISIBILITY
+========================================== */
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+.stApp [data-testid="stHeader"] {
+    color: #ffffff !important;
+}
+
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.stApp p,
+.stApp label {
+    color: #cbd5e1 !important;
+}
+
+[data-testid="stAlert"] p {
+    color: #ffffff !important;
+}
+
+/* DARK PROFILE AND EDUCATION CARDS */
+
+.dark-card {
+    background: #162338;
+    border: 1px solid #334e75;
+    border-left: 5px solid #38bdf8;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+}
+
+.dark-card h2,
+.dark-card h3 {
+    color: #ffffff !important;
+}
+
+.dark-card p {
+    color: #cbd5e1 !important;
+}
+
+/* LIVE DATE AND TIME */
+
+.live-clock {
+    float: right;
+    clear: both;
+    width: fit-content;
+    max-width: 230px;
+    margin: 12px 0 20px 15px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #142b4a, #1e4975);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    font-family: 'Poppins', sans-serif;
+    text-align: right;
+}
+
+.live-clock .time {
+    font-size: 20px;
+    font-weight: 700;
+    color: #38bdf8;
+}
+
+.live-clock .date {
+    font-size: 10px;
+    color: #ffffff;
+}
+
+.live-clock .timezone {
+    font-size: 9px;
+    color: #bae6fd;
+}
+
+/* ==========================================
+   APP-LIKE POLISH
+========================================== */
+
+/* Hide Streamlit chrome so it looks like a standalone app */
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],
+.stDeployButton {
+    display: none !important;
+}
+
+.block-container {
+    padding-top: 2.5rem !important;
+}
+
+/* Sidebar: inactive tabs are flat, active tab is highlighted */
+section[data-testid="stSidebar"] button[kind="secondary"],
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    justify-content: flex-start !important;
+}
+
+section[data-testid="stSidebar"] button[kind="secondary"]:hover,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"]:hover {
+    background: rgba(56, 189, 248, 0.12) !important;
+    border: 1px solid rgba(56, 189, 248, 0.4) !important;
+}
+
+section[data-testid="stSidebar"] button[kind="primary"],
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(90deg, #1d4ed8, #38bdf8) !important;
+    border: 1px solid #38bdf8 !important;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35) !important;
+    justify-content: flex-start !important;
+}
+
+/* Logout button stays red */
+section[data-testid="stSidebar"] .st-key-nav_logout button {
+    background: rgba(220, 38, 38, 0.12) !important;
+    border: 1px solid rgba(248, 113, 113, 0.35) !important;
+    color: #fca5a5 !important;
+}
+
+section[data-testid="stSidebar"] .st-key-nav_logout button:hover {
+    background: #dc2626 !important;
+    border-color: #f87171 !important;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 16px !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# External data helpers
+# ---------------------------------------------------------------------------
 
 @st.cache_data(ttl=86400)
 def get_wikimedia_image(search_term):
     try:
         url = 'https://commons.wikimedia.org/w/api.php'
-        params = {'action': 'query', 'generator': 'search', 'gsrsearch': f'filetype:bitmap {search_term}', 'gsrnamespace': 6, 'gsrlimit': 1, 'prop': 'imageinfo', 'iiprop': 'url', 'iiurlwidth': 900, 'format': 'json'}
-        response = requests.get(url, params=params, headers={'User-Agent': 'TheEngineersHub/1.0'}, timeout=15)
+        params = {
+            'action': 'query',
+            'generator': 'search',
+            'gsrsearch': f'filetype:bitmap {search_term}',
+            'gsrnamespace': 6,
+            'gsrlimit': 1,
+            'prop': 'imageinfo',
+            'iiprop': 'url',
+            'iiurlwidth': 900,
+            'format': 'json',
+        }
+        response = requests.get(
+            url, params=params, headers={'User-Agent': 'TheEngineersHub/1.0'}, timeout=15
+        )
         response.raise_for_status()
         pages = response.json().get('query', {}).get('pages', {})
         for page in pages.values():
@@ -35,6 +563,7 @@ def get_wikimedia_image(search_term):
         return None
     return None
 
+
 def chess_image(search_term, caption=None):
     image_url = get_wikimedia_image(search_term)
     if image_url:
@@ -42,11 +571,13 @@ def chess_image(search_term, caption=None):
     else:
         st.caption('Image currently unavailable.')
 
+
 @st.cache_data(ttl=86400)
 def get_pokemon_list():
     response = requests.get('https://pokeapi.co/api/v2/pokemon-species/?limit=2000', timeout=20)
     response.raise_for_status()
     return response.json()['results']
+
 
 @st.cache_data(ttl=86400)
 def get_pokemon_details(name):
@@ -54,11 +585,13 @@ def get_pokemon_details(name):
     response.raise_for_status()
     return response.json()
 
+
 @st.cache_data(ttl=86400)
 def get_pokemon_species(name):
     response = requests.get(f'https://pokeapi.co/api/v2/pokemon-species/{name.lower()}', timeout=20)
     response.raise_for_status()
     return response.json()
+
 
 @st.cache_data(ttl=86400)
 def get_evolution_chain(url):
@@ -66,15 +599,39 @@ def get_evolution_chain(url):
     response.raise_for_status()
     return response.json()
 
+
 def collect_evolutions(chain):
     results = [chain['species']['name'].replace('-', ' ').title()]
     for evolution in chain.get('evolves_to', []):
         results.extend(collect_evolutions(evolution))
     return results
+
+
+# ---------------------------------------------------------------------------
+# Session state / constants
+# ---------------------------------------------------------------------------
+
+VALID_PAGES = [
+    'Home',
+    'About Me',
+    'Educational Background',
+    'Developer Profile',
+    'All-in-One Unit Converter',
+    'Currency Converter',
+    'BMI Calculator',
+    'NEXUS AI',
+    'Chess Corner',
+    'Pokémon Encyclopedia',
+]
+
+if 'page' not in st.session_state:
+    saved_page = st.query_params.get('page', 'Home')
+    st.session_state.page = saved_page if saved_page in VALID_PAGES else 'Home'
+    st.session_state.started = 'page' in st.query_params and saved_page in VALID_PAGES
+
 if 'started' not in st.session_state:
     st.session_state.started = False
-if 'page' not in st.session_state:
-    st.session_state.page = 'Home'
+
 NAME = 'Gerald Brandon Angus Seriño'
 EMAIL = 'serinogeraldbrandon@gmail.com'
 ALT_EMAIL = 'sgeraldbrandon@gmail.com'
@@ -85,47 +642,116 @@ COURSE = 'Bachelor of Science in Mechanical Engineering'
 YEAR_LEVEL = 'Sophomore (2nd Year)'
 SECTION = 'BSME-2B'
 
+
+# ---------------------------------------------------------------------------
+# Welcome screen and navigation
+# ---------------------------------------------------------------------------
+
 def welcome_screen():
-    st.markdown('\n    <div class="hero">\n        <h1>WELCOME</h1>\n        <p>Discover my profile, academic journey, and personal introduction.</p>\n        <br>\n        <h2>Gerald Brandon Angus Seriño</h2>\n        <p>Aspiring Mechanical Engineer | Student | Future Innovator</p>\n    </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="hero">
+        <h1>WELCOME</h1>
+        <p>Discover my profile, academic journey, and personal introduction.</p>
+        <br>
+        <h2>Gerald Brandon Angus Seriño</h2>
+        <p>Aspiring Mechanical Engineer | Student | Future Innovator</p>
+    </div>
+    """, unsafe_allow_html=True)
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
         if st.button('🚀 GET STARTED', use_container_width=True):
             st.session_state.started = True
+            st.session_state.page = 'Home'
+            st.query_params['page'] = 'Home'
             st.rerun()
-    st.markdown('\n    <div class="footer">\n        Designed and Developed by Gerald Brandon Angus Seriño<br>\n        © 2026 All Rights Reserved\n    </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="footer">
+        Designed and Developed by Gerald Brandon Angus Seriño<br>
+        © 2026 All Rights Reserved
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def nav_button(label, page):
+    active = st.session_state.page == page
+    if st.sidebar.button(
+        label,
+        key=f'nav_{page}',
+        use_container_width=True,
+        type='primary' if active else 'secondary',
+    ):
+        if not active:
+            st.session_state.page = page
+            st.query_params['page'] = page
+            st.rerun()
+
 
 def navigation():
     st.sidebar.title("⚙️ The Engineer's Hub")
     st.sidebar.caption('PERSONAL APPLICATION')
     st.sidebar.divider()
+
     st.sidebar.markdown('### 👤 PERSONAL PROFILE')
-    profile_pages = {'🏠 Home': 'Home', '👨\u200d💻 About Me': 'About Me', '🎓 Educational Background': 'Educational Background', '⚙️ Developer Profile': 'Developer Profile'}
+    profile_pages = {
+        '🏠 Home': 'Home',
+        '👨\u200d💻 About Me': 'About Me',
+        '🎓 Educational Background': 'Educational Background',
+        '⚙️ Developer Profile': 'Developer Profile',
+    }
     for label, page in profile_pages.items():
-        if st.sidebar.button(label, use_container_width=True):
-            st.session_state.page = page
-            st.rerun()
+        nav_button(label, page)
     st.sidebar.divider()
+
     st.sidebar.markdown('### 🛠️ ENGINEERING & UTILITY TOOLS')
-    tool_pages = {'📏 Unit Converter': 'All-in-One Unit Converter', '💱 Currency Converter': 'Currency Converter', '🧮 BMI Calculator': 'BMI Calculator', '🤖 NEXUS AI': 'NEXUS AI', '🧮 Scientific Calculator': 'Scientific Calculator'}
+    tool_pages = {
+        '📏 Unit Converter': 'All-in-One Unit Converter',
+        '💱 Currency Converter': 'Currency Converter',
+        '🧮 BMI Calculator': 'BMI Calculator',
+        '🤖 NEXUS AI': 'NEXUS AI',
+    }
     for label, page in tool_pages.items():
-        if st.sidebar.button(label, use_container_width=True):
-            st.session_state.page = page
-            st.rerun()
+        nav_button(label, page)
     st.sidebar.divider()
+
     st.sidebar.markdown('### 🎮 PERSONAL INTERESTS')
-    interest_pages = {'♟️ Chess Corner': 'Chess Corner', '⚡ Pokémon Encyclopedia': 'Pokémon Encyclopedia'}
+    interest_pages = {
+        '♟️ Chess Corner': 'Chess Corner',
+        '⚡ Pokémon Encyclopedia': 'Pokémon Encyclopedia',
+    }
     for label, page in interest_pages.items():
-        if st.sidebar.button(label, use_container_width=True):
-            st.session_state.page = page
-            st.rerun()
+        nav_button(label, page)
     st.sidebar.divider()
-    if st.sidebar.button('↩️ Logout / Welcome Screen', use_container_width=True):
+
+    if st.sidebar.button('↩️ Logout / Welcome Screen', key='nav_logout', use_container_width=True):
         st.session_state.started = False
         st.session_state.page = 'Home'
+        st.query_params.clear()
         st.rerun()
 
+
+# ---------------------------------------------------------------------------
+# Profile pages
+# ---------------------------------------------------------------------------
+
 def home_page():
-    st.markdown('\n    <div style="\n        background: linear-gradient(135deg, #0f172a, #172554, #1e40af);\n        padding: 35px;\n        border-radius: 20px;\n        border: 1px solid #334e75;\n    ">\n        <h1 style="color: white !important;">\n            Hello, Welcome!\n        </h1>\n        <h3 style="color: #60a5fa !important;">\n            Welcome to The Engineer\'s Hub\n        </h3>\n        <p style="color: #e2e8f0 !important;">\n            Your personal engineering portfolio and digital space.\n        </p>\n    </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+    <div style="
+        background: linear-gradient(135deg, #0f172a, #172554, #1e40af);
+        padding: 35px;
+        border-radius: 20px;
+        border: 1px solid #334e75;
+    ">
+        <h1 style="color: white !important;">
+            Hello, Welcome!
+        </h1>
+        <h3 style="color: #60a5fa !important;">
+            Welcome to The Engineer's Hub
+        </h3>
+        <p style="color: #e2e8f0 !important;">
+            Your personal engineering portfolio and digital space.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
     st.write('')
     st.subheader('📊 Academic Overview')
     col1, col2, col3 = st.columns(3)
@@ -141,9 +767,18 @@ def home_page():
     st.write('Bachelor of Science in Mechanical Engineering')
     st.divider()
     st.subheader('⚙️ About This Application')
-    st.write('\n    This application serves as my personal digital profile,\n    showcasing my personal introduction, educational background,\n    academic journey, and developer information.\n\n    Explore the different sections using the navigation menu\n    and discover more about my interests, experiences, and\n    aspirations as an aspiring Mechanical Engineer.\n    ')
+    st.write("""
+    This application serves as my personal digital profile,
+    showcasing my personal introduction, educational background,
+    academic journey, and developer information.
+
+    Explore the different sections using the navigation menu
+    and discover more about my interests, experiences, and
+    aspirations as an aspiring Mechanical Engineer.
+    """)
     st.divider()
     st.caption('ENGINEERING • INNOVATION • CREATIVITY')
+
 
 def about_page():
     st.title('👨\u200d💻 About Me')
@@ -168,10 +803,16 @@ def about_page():
     with col3:
         st.info('💡 Innovation')
 
+
 def education_page():
     st.title('🎓 Educational Background')
     st.caption('MY ACADEMIC JOURNEY')
-    education = [{'level': 'Elementary Education', 'school': 'Mangagoy Hilltop Elementary School', 'years': '2013–2019', 'details': 'Elementary Graduate'}, {'level': 'Junior High School', 'school': 'Tabon Maximino Estrella National High School (TMENHS)', 'years': '2019–2023', 'details': 'Special Program in the Arts (SPA) – Media Arts'}, {'level': 'Senior High School', 'school': 'Tabon Maximino Estrella National High School (TMENHS)', 'years': '2023–2025', 'details': 'Science, Technology, Engineering, and Mathematics (STEM)'}, {'level': 'College Education', 'school': 'North Eastern Mindanao State University (NEMSU) – Bislig Campus', 'years': '2025–Present', 'details': 'Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B'}]
+    education = [
+        {'level': 'Elementary Education', 'school': 'Mangagoy Hilltop Elementary School', 'years': '2013–2019', 'details': 'Elementary Graduate'},
+        {'level': 'Junior High School', 'school': 'Tabon Maximino Estrella National High School (TMENHS)', 'years': '2019–2023', 'details': 'Special Program in the Arts (SPA) – Media Arts'},
+        {'level': 'Senior High School', 'school': 'Tabon Maximino Estrella National High School (TMENHS)', 'years': '2023–2025', 'details': 'Science, Technology, Engineering, and Mathematics (STEM)'},
+        {'level': 'College Education', 'school': 'North Eastern Mindanao State University (NEMSU) – Bislig Campus', 'years': '2025–Present', 'details': 'Bachelor of Science in Mechanical Engineering | Sophomore | BSME-2B'},
+    ]
     for item in education:
         with st.container(border=True):
             st.caption(item['years'])
@@ -180,6 +821,7 @@ def education_page():
             st.info(item['details'])
     st.divider()
     st.success('Learning • Growth • Excellence')
+
 
 def developer_page():
     st.markdown('<div class="section-title">Developer Profile</div>', unsafe_allow_html=True)
@@ -219,15 +861,43 @@ def developer_page():
         st.markdown('**📧 Alternative Email**')
         st.write(ALT_EMAIL)
 
+
 @st.fragment(run_every='1s')
 def live_datetime_section():
     now = datetime.now(ZoneInfo('Asia/Manila'))
-    st.markdown(f"""\n        <div class="live-clock">\n            <div class="time">\n                {now.strftime('%I:%M:%S %p')}\n            </div>\n            <div class="date">\n                {now.strftime('%A, %B %d, %Y')}\n            </div>\n            <div class="timezone">\n                🌐 Philippine Standard Time (PHT) | UTC+08:00\n            </div>\n        </div>\n    """, unsafe_allow_html=True)
+    st.markdown(f"""
+        <div class="live-clock">
+            <div class="time">
+                {now.strftime('%I:%M:%S %p')}
+            </div>
+            <div class="date">
+                {now.strftime('%A, %B %d, %Y')}
+            </div>
+            <div class="timezone">
+                🌐 Philippine Standard Time (PHT) | UTC+08:00
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# Utility tools
+# ---------------------------------------------------------------------------
 
 def unit_page():
     st.title('📏 All-in-One Unit Converter')
     st.write('Convert engineering and measurement units.')
-    units = {'Length': {'Meter (m)': 1, 'Kilometer (km)': 1000, 'Centimeter (cm)': 0.01, 'Millimeter (mm)': 0.001, 'Mile (mi)': 1609.344, 'Foot (ft)': 0.3048, 'Inch (in)': 0.0254}, 'Mass': {'Kilogram (kg)': 1, 'Gram (g)': 0.001, 'Milligram (mg)': 1e-06, 'Pound (lb)': 0.45359237, 'Ounce (oz)': 0.0283495}, 'Area': {'Square Meter (m²)': 1, 'Square Kilometer (km²)': 1000000, 'Square Centimeter (cm²)': 0.0001, 'Square Foot (ft²)': 0.092903, 'Hectare (ha)': 10000, 'Acre': 4046.856}, 'Volume': {'Liter (L)': 1, 'Milliliter (mL)': 0.001, 'Cubic Meter (m³)': 1000, 'Cubic Centimeter (cm³)': 0.001, 'Gallon (US)': 3.78541}, 'Speed': {'Meter per Second (m/s)': 1, 'Kilometer per Hour (km/h)': 0.277778, 'Mile per Hour (mph)': 0.44704, 'Foot per Second (ft/s)': 0.3048}, 'Time': {'Second (s)': 1, 'Minute (min)': 60, 'Hour (hr)': 3600, 'Day': 86400}, 'Pressure': {'Pascal (Pa)': 1, 'Kilopascal (kPa)': 1000, 'Megapascal (MPa)': 1000000, 'Bar': 100000, 'Atmosphere (atm)': 101325, 'PSI': 6894.76}, 'Energy': {'Joule (J)': 1, 'Kilojoule (kJ)': 1000, 'Calorie (cal)': 4.184, 'Kilowatt-hour (kWh)': 3600000}, 'Power': {'Watt (W)': 1, 'Kilowatt (kW)': 1000, 'Horsepower (hp)': 745.7}}
+    units = {
+        'Length': {'Meter (m)': 1, 'Kilometer (km)': 1000, 'Centimeter (cm)': 0.01, 'Millimeter (mm)': 0.001, 'Mile (mi)': 1609.344, 'Foot (ft)': 0.3048, 'Inch (in)': 0.0254},
+        'Mass': {'Kilogram (kg)': 1, 'Gram (g)': 0.001, 'Milligram (mg)': 1e-06, 'Pound (lb)': 0.45359237, 'Ounce (oz)': 0.0283495},
+        'Area': {'Square Meter (m²)': 1, 'Square Kilometer (km²)': 1000000, 'Square Centimeter (cm²)': 0.0001, 'Square Foot (ft²)': 0.092903, 'Hectare (ha)': 10000, 'Acre': 4046.856},
+        'Volume': {'Liter (L)': 1, 'Milliliter (mL)': 0.001, 'Cubic Meter (m³)': 1000, 'Cubic Centimeter (cm³)': 0.001, 'Gallon (US)': 3.78541},
+        'Speed': {'Meter per Second (m/s)': 1, 'Kilometer per Hour (km/h)': 0.277778, 'Mile per Hour (mph)': 0.44704, 'Foot per Second (ft/s)': 0.3048},
+        'Time': {'Second (s)': 1, 'Minute (min)': 60, 'Hour (hr)': 3600, 'Day': 86400},
+        'Pressure': {'Pascal (Pa)': 1, 'Kilopascal (kPa)': 1000, 'Megapascal (MPa)': 1000000, 'Bar': 100000, 'Atmosphere (atm)': 101325, 'PSI': 6894.76},
+        'Energy': {'Joule (J)': 1, 'Kilojoule (kJ)': 1000, 'Calorie (cal)': 4.184, 'Kilowatt-hour (kWh)': 3600000},
+        'Power': {'Watt (W)': 1, 'Kilowatt (kW)': 1000, 'Horsepower (hp)': 745.7},
+    }
     category = st.selectbox('Measurement Category', list(units.keys()) + ['Temperature'])
     value = st.number_input('Enter Value', value=1.0)
     if category == 'Temperature':
@@ -264,6 +934,7 @@ def unit_page():
             st.metric('Converted Result', f'{result:,.6f}')
             st.caption(f'{value} {source} = {result:,.6f} {target}')
 
+
 @st.cache_data(ttl=3600)
 def get_exchange_rate(base, target):
     url = f'https://api.frankfurter.dev/v2/rate/{base}/{target}'
@@ -272,10 +943,27 @@ def get_exchange_rate(base, target):
         data = json.loads(response.read().decode('utf-8'))
     return (data['rate'], data['date'])
 
+
 def currency_page():
     st.title('💱 Currency Converter')
     st.write('Convert currencies using published reference exchange rates.')
-    currencies = {'Philippine Peso (PHP)': 'PHP', 'US Dollar (USD)': 'USD', 'Euro (EUR)': 'EUR', 'Japanese Yen (JPY)': 'JPY', 'British Pound (GBP)': 'GBP', 'Australian Dollar (AUD)': 'AUD', 'Canadian Dollar (CAD)': 'CAD', 'Singapore Dollar (SGD)': 'SGD', 'Chinese Yuan (CNY)': 'CNY', 'South Korean Won (KRW)': 'KRW', 'Indian Rupee (INR)': 'INR', 'Swiss Franc (CHF)': 'CHF', 'Hong Kong Dollar (HKD)': 'HKD', 'Thai Baht (THB)': 'THB', 'Indonesian Rupiah (IDR)': 'IDR'}
+    currencies = {
+        'Philippine Peso (PHP)': 'PHP',
+        'US Dollar (USD)': 'USD',
+        'Euro (EUR)': 'EUR',
+        'Japanese Yen (JPY)': 'JPY',
+        'British Pound (GBP)': 'GBP',
+        'Australian Dollar (AUD)': 'AUD',
+        'Canadian Dollar (CAD)': 'CAD',
+        'Singapore Dollar (SGD)': 'SGD',
+        'Chinese Yuan (CNY)': 'CNY',
+        'South Korean Won (KRW)': 'KRW',
+        'Indian Rupee (INR)': 'INR',
+        'Swiss Franc (CHF)': 'CHF',
+        'Hong Kong Dollar (HKD)': 'HKD',
+        'Thai Baht (THB)': 'THB',
+        'Indonesian Rupiah (IDR)': 'IDR',
+    }
     col1, col2 = st.columns(2)
     with col1:
         amount = st.number_input('Amount', min_value=0.01, value=100.0)
@@ -298,6 +986,7 @@ def currency_page():
                 st.caption(f'Reference rate date: {rate_date}')
             except Exception:
                 st.error('Unable to retrieve exchange rates. Check your internet connection and try again.')
+
 
 def bmi_page():
     st.title('🧮 BMI Calculator')
@@ -332,24 +1021,74 @@ def bmi_page():
             st.error('Category: Obesity')
     st.caption('BMI is a screening measure, not a medical diagnosis. Adult BMI categories are not intended for children or teenagers.')
 
+
 def page_heading(title, subtitle):
-    st.markdown(f'\n        <div class="page-heading">\n            <h1>{title}</h1>\n            <p>{subtitle}</p>\n        </div>\n    ', unsafe_allow_html=True)
+    st.markdown(f"""
+        <div class="page-heading">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# Chess Corner
+# ---------------------------------------------------------------------------
+
+def render_openings(openings):
+    for i in range(0, len(openings), 2):
+        col1, col2 = st.columns(2)
+        for col, opening in zip([col1, col2], openings[i:i + 2]):
+            with col:
+                name, moves, description, _image = opening
+                with st.container(border=True):
+                    st.markdown(f'### {name}')
+                    st.markdown(f'**Starting Moves:** `{moves}`')
+                    st.write(description)
+
 
 def chess_corner_page():
     page_heading('♟️ Chess Corner', 'Explore the history, rules, pieces, and knowledge of chess')
-    st.markdown('\n    <div class="hero">\n        <h1>THE WORLD OF CHESS</h1>\n        <p>Discover the history, principles, and knowledge behind chess.</p>\n    </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="hero">
+        <h1>THE WORLD OF CHESS</h1>
+        <p>Discover the history, principles, and knowledge behind chess.</p>
+    </div>
+    """, unsafe_allow_html=True)
     st.subheader('♟️ What is Chess?')
     col1, col2 = st.columns([1.4, 1])
     with col1:
-        st.write("\n        Chess is a two-player strategy board game played on an\n        8 × 8 board consisting of 64 squares.\n\n        Each player begins with 16 pieces. The objective is to\n        checkmate the opponent's king.\n\n        Chess develops logical thinking, patience, planning,\n        concentration, and problem-solving skills.\n        ")
+        st.write("""
+        Chess is a two-player strategy board game played on an
+        8 × 8 board consisting of 64 squares.
+
+        Each player begins with 16 pieces. The objective is to
+        checkmate the opponent's king.
+
+        Chess develops logical thinking, patience, planning,
+        concentration, and problem-solving skills.
+        """)
     with col2:
         chess_image('wooden chess board chess pieces', 'A traditional chess set')
     st.divider()
     st.subheader('📜 History of Chess')
-    st.write('\n    Chess originated from an ancient Indian strategy game called\n    Chaturanga, which developed around the 6th century.\n\n    It spread through Persia and the Islamic world before reaching\n    Europe. Over time, its rules developed into the modern game.\n    ')
+    st.write("""
+    Chess originated from an ancient Indian strategy game called
+    Chaturanga, which developed around the 6th century.
+
+    It spread through Persia and the Islamic world before reaching
+    Europe. Over time, its rules developed into the modern game.
+    """)
     st.divider()
     st.subheader('♜ The Six Chess Pieces')
-    pieces = [('♔', 'King', 'The most important piece. Protect it from checkmate.'), ('♕', 'Queen', 'Moves horizontally, vertically, and diagonally.'), ('♖', 'Rook', 'Moves horizontally and vertically.'), ('♗', 'Bishop', 'Moves diagonally.'), ('♘', 'Knight', 'Moves in an L-shaped pattern and jumps over pieces.'), ('♙', 'Pawn', 'Moves forward and captures diagonally.')]
+    pieces = [
+        ('♔', 'King', 'The most important piece. Protect it from checkmate.'),
+        ('♕', 'Queen', 'Moves horizontally, vertically, and diagonally.'),
+        ('♖', 'Rook', 'Moves horizontally and vertically.'),
+        ('♗', 'Bishop', 'Moves diagonally.'),
+        ('♘', 'Knight', 'Moves in an L-shaped pattern and jumps over pieces.'),
+        ('♙', 'Pawn', 'Moves forward and captures diagonally.'),
+    ]
     for i in range(0, 6, 3):
         cols = st.columns(3)
         for col, piece in zip(cols, pieces[i:i + 3]):
@@ -360,7 +1099,14 @@ def chess_corner_page():
                     st.caption(piece[2])
     st.divider()
     st.subheader('📖 Basic Chess Rules')
-    rules = {'Check': 'The king is under attack.', 'Checkmate': 'The king is under attack and cannot escape.', 'Stalemate': 'A player has no legal moves but is not in check.', 'Castling': 'A special move involving the king and rook.', 'En Passant': 'A special pawn capture.', 'Promotion': 'A pawn reaching the opposite end can become a queen, rook, bishop, or knight.'}
+    rules = {
+        'Check': 'The king is under attack.',
+        'Checkmate': 'The king is under attack and cannot escape.',
+        'Stalemate': 'A player has no legal moves but is not in check.',
+        'Castling': 'A special move involving the king and rook.',
+        'En Passant': 'A special pawn capture.',
+        'Promotion': 'A pawn reaching the opposite end can become a queen, rook, bishop, or knight.',
+    }
     for rule, explanation in rules.items():
         with st.expander(rule):
             st.write(explanation)
@@ -368,86 +1114,121 @@ def chess_corner_page():
     st.subheader('♟️ Chess Openings')
     st.write('Chess openings are the first moves of a chess game. They help players control the center, develop their pieces, protect their king, and prepare for the middle game.')
     st.info('Explore popular chess openings below, including their starting moves, descriptions, and board positions.')
+
     st.markdown('## 1. Open Games')
     st.caption('Open Games begin with 1. e4 e5.')
-    open_games = [('Italian Game', '1. e4 e5 2. Nf3 Nc6 3. Bc4', "White develops the bishop toward the center and targets Black's vulnerable f7 square.", 'Italian Game chess opening position diagram'), ('Ruy Lopez', '1. e4 e5 2. Nf3 Nc6 3. Bb5', "White attacks the knight defending Black's e5 pawn and builds long-term central pressure.", 'Ruy Lopez chess opening position diagram'), ('Scotch Game', '1. e4 e5 2. Nf3 Nc6 3. d4', 'White immediately challenges the center and opens the position for active piece development.', 'Scotch Game chess opening position diagram'), ('Four Knights Game', '1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6', 'Both players develop their knights early and fight for control of the center.', 'Four Knights Game chess opening position diagram'), ("King's Gambit", '1. e4 e5 2. f4', 'White offers a pawn to gain space and open attacking lines toward the Black king.', 'Kings Gambit chess opening position diagram'), ('Vienna Game', '1. e4 e5 2. Nc3', 'White develops the knight and prepares flexible central and attacking plans.', 'Vienna Game chess opening position diagram'), ("Petrov's Defense", '1. e4 e5 2. Nf3 Nf6', "Black responds symmetrically by attacking White's e4 pawn with the knight.", 'Petrov Defense chess opening position diagram'), ('Philidor Defense', '1. e4 e5 2. Nf3 d6', 'Black supports the e5 pawn with d6 and builds a solid but somewhat passive position.', 'Philidor Defense chess opening position diagram')]
-    for i in range(0, len(open_games), 2):
-        col1, col2 = st.columns(2)
-        for col, opening in zip([col1, col2], open_games[i:i + 2]):
-            with col:
-                name, moves, description, image = opening
-                with st.container(border=True):
-                    st.markdown(f'### {name}')
-                    st.markdown(f'**Starting Moves:** `{moves}`')
-                    st.write(description)
+    open_games = [
+        ('Italian Game', '1. e4 e5 2. Nf3 Nc6 3. Bc4', "White develops the bishop toward the center and targets Black's vulnerable f7 square.", 'Italian Game chess opening position diagram'),
+        ('Ruy Lopez', '1. e4 e5 2. Nf3 Nc6 3. Bb5', "White attacks the knight defending Black's e5 pawn and builds long-term central pressure.", 'Ruy Lopez chess opening position diagram'),
+        ('Scotch Game', '1. e4 e5 2. Nf3 Nc6 3. d4', 'White immediately challenges the center and opens the position for active piece development.', 'Scotch Game chess opening position diagram'),
+        ('Four Knights Game', '1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6', 'Both players develop their knights early and fight for control of the center.', 'Four Knights Game chess opening position diagram'),
+        ("King's Gambit", '1. e4 e5 2. f4', 'White offers a pawn to gain space and open attacking lines toward the Black king.', 'Kings Gambit chess opening position diagram'),
+        ('Vienna Game', '1. e4 e5 2. Nc3', 'White develops the knight and prepares flexible central and attacking plans.', 'Vienna Game chess opening position diagram'),
+        ("Petrov's Defense", '1. e4 e5 2. Nf3 Nf6', "Black responds symmetrically by attacking White's e4 pawn with the knight.", 'Petrov Defense chess opening position diagram'),
+        ('Philidor Defense', '1. e4 e5 2. Nf3 d6', 'Black supports the e5 pawn with d6 and builds a solid but somewhat passive position.', 'Philidor Defense chess opening position diagram'),
+    ]
+    render_openings(open_games)
+
     st.markdown('## 2. Semi-Open Games')
     st.caption('Semi-Open Games begin with 1. e4, but Black replies with a move other than 1...e5.')
-    semi_open_games = [('Sicilian Defense', '1. e4 c5', "Black challenges White's control of the center from the side and creates an unbalanced position.", 'Sicilian Defense chess opening position diagram'), ('French Defense', '1. e4 e6', 'Black prepares to challenge the center with ...d5 and creates a solid pawn structure.', 'French Defense chess opening position diagram'), ('Caro-Kann Defense', '1. e4 c6', 'Black prepares ...d5 while maintaining a solid pawn structure.', 'Caro Kann Defense chess opening position diagram'), ('Pirc Defense', '1. e4 d6', 'Black allows White to build a central pawn center before challenging it with pieces and pawns.', 'Pirc Defense chess opening position diagram'), ('Modern Defense', '1. e4 g6', 'Black develops the bishop through a fianchetto and controls the center from a distance.', 'Modern Defense chess opening position diagram'), ('Scandinavian Defense', '1. e4 d5', "Black immediately challenges White's central pawn with a direct pawn attack.", 'Scandinavian Defense chess opening position diagram'), ("Alekhine's Defense", '1. e4 Nf6', "Black attacks White's e4 pawn with the knight and invites White to advance.", 'Alekhine Defense chess opening position diagram'), ('Nimzowitsch Defense', '1. e4 Nc6', "Black develops the knight early and places pressure on White's central pawns.", 'Nimzowitsch Defense chess opening position diagram')]
-    for i in range(0, len(semi_open_games), 2):
-        col1, col2 = st.columns(2)
-        for col, opening in zip([col1, col2], semi_open_games[i:i + 2]):
-            with col:
-                name, moves, description, image = opening
-                with st.container(border=True):
-                    st.markdown(f'### {name}')
-                    st.markdown(f'**Starting Moves:** `{moves}`')
-                    st.write(description)
+    semi_open_games = [
+        ('Sicilian Defense', '1. e4 c5', "Black challenges White's control of the center from the side and creates an unbalanced position.", 'Sicilian Defense chess opening position diagram'),
+        ('French Defense', '1. e4 e6', 'Black prepares to challenge the center with ...d5 and creates a solid pawn structure.', 'French Defense chess opening position diagram'),
+        ('Caro-Kann Defense', '1. e4 c6', 'Black prepares ...d5 while maintaining a solid pawn structure.', 'Caro Kann Defense chess opening position diagram'),
+        ('Pirc Defense', '1. e4 d6', 'Black allows White to build a central pawn center before challenging it with pieces and pawns.', 'Pirc Defense chess opening position diagram'),
+        ('Modern Defense', '1. e4 g6', 'Black develops the bishop through a fianchetto and controls the center from a distance.', 'Modern Defense chess opening position diagram'),
+        ('Scandinavian Defense', '1. e4 d5', "Black immediately challenges White's central pawn with a direct pawn attack.", 'Scandinavian Defense chess opening position diagram'),
+        ("Alekhine's Defense", '1. e4 Nf6', "Black attacks White's e4 pawn with the knight and invites White to advance.", 'Alekhine Defense chess opening position diagram'),
+        ('Nimzowitsch Defense', '1. e4 Nc6', "Black develops the knight early and places pressure on White's central pawns.", 'Nimzowitsch Defense chess opening position diagram'),
+    ]
+    render_openings(semi_open_games)
+
     st.markdown('## 3. Closed Games')
     st.caption('Closed Games commonly begin with 1. d4 d5.')
-    closed_games = [("Queen's Gambit", '1. d4 d5 2. c4', "White offers the c-pawn to challenge Black's central pawn and gain central control.", 'Queens Gambit chess opening position diagram'), ('Slav Defense', '1. d4 d5 2. c4 c6', 'Black supports the d5 pawn with c6 and maintains a solid central structure.', 'Slav Defense chess opening position diagram'), ("Queen's Gambit Declined", '1. d4 d5 2. c4 e6', 'Black refuses the gambit pawn and strengthens the center with e6.', 'Queens Gambit Declined chess opening position diagram'), ('London System', '1. d4 d5 2. Bf4', 'White develops the dark-squared bishop early and builds a dependable setup.', 'London System chess opening position diagram'), ('Colle System', '1. d4 d5 2. Nf3 Nf6 3. e3', 'White develops solidly and prepares a central pawn advance with e4.', 'Colle System chess opening position diagram'), ('Trompowsky Attack', '1. d4 Nf6 2. Bg5', "White pins or pressures Black's knight and creates an early imbalance.", 'Trompowsky Attack chess opening position diagram')]
-    for i in range(0, len(closed_games), 2):
-        col1, col2 = st.columns(2)
-        for col, opening in zip([col1, col2], closed_games[i:i + 2]):
-            with col:
-                name, moves, description, image = opening
-                with st.container(border=True):
-                    st.markdown(f'### {name}')
-                    st.markdown(f'**Starting Moves:** `{moves}`')
-                    st.write(description)
+    closed_games = [
+        ("Queen's Gambit", '1. d4 d5 2. c4', "White offers the c-pawn to challenge Black's central pawn and gain central control.", 'Queens Gambit chess opening position diagram'),
+        ('Slav Defense', '1. d4 d5 2. c4 c6', 'Black supports the d5 pawn with c6 and maintains a solid central structure.', 'Slav Defense chess opening position diagram'),
+        ("Queen's Gambit Declined", '1. d4 d5 2. c4 e6', 'Black refuses the gambit pawn and strengthens the center with e6.', 'Queens Gambit Declined chess opening position diagram'),
+        ('London System', '1. d4 d5 2. Bf4', 'White develops the dark-squared bishop early and builds a dependable setup.', 'London System chess opening position diagram'),
+        ('Colle System', '1. d4 d5 2. Nf3 Nf6 3. e3', 'White develops solidly and prepares a central pawn advance with e4.', 'Colle System chess opening position diagram'),
+        ('Trompowsky Attack', '1. d4 Nf6 2. Bg5', "White pins or pressures Black's knight and creates an early imbalance.", 'Trompowsky Attack chess opening position diagram'),
+    ]
+    render_openings(closed_games)
+
     st.markdown('## 4. Indian Defenses')
     st.caption('Indian Defenses usually begin with 1. d4 Nf6.')
-    indian_defenses = [("King's Indian Defense", '1. d4 Nf6 2. c4 g6 3. Nc3 Bg7', "Black develops the bishop on g7 and prepares to challenge White's center.", 'Kings Indian Defense chess opening position diagram'), ("Queen's Indian Defense", '1. d4 Nf6 2. c4 e6 3. Nf3 b6', 'Black develops the bishop to b7 and controls important central squares.', 'Queens Indian Defense chess opening position diagram'), ('Nimzo-Indian Defense', '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4', "Black pins the knight on c3 and places pressure on White's central structure.", 'Nimzo Indian Defense chess opening position diagram'), ('Grünfeld Defense', '1. d4 Nf6 2. c4 g6 3. Nc3 d5', 'Black allows White to occupy the center and then attacks it with pieces and pawns.', 'Grunfeld Defense chess opening position diagram'), ('Benoni Defense', '1. d4 Nf6 2. c4 c5 3. d5', 'Black creates an unbalanced pawn structure and looks for active counterplay.', 'Benoni Defense chess opening position diagram'), ('Benko Gambit', '1. d4 Nf6 2. c4 c5 3. d5 b5', 'Black offers a pawn to gain active queenside pressure and open files.', 'Benko Gambit chess opening position diagram')]
-    for i in range(0, len(indian_defenses), 2):
-        col1, col2 = st.columns(2)
-        for col, opening in zip([col1, col2], indian_defenses[i:i + 2]):
-            with col:
-                name, moves, description, image = opening
-                with st.container(border=True):
-                    st.markdown(f'### {name}')
-                    st.markdown(f'**Starting Moves:** `{moves}`')
-                    st.write(description)
+    indian_defenses = [
+        ("King's Indian Defense", '1. d4 Nf6 2. c4 g6 3. Nc3 Bg7', "Black develops the bishop on g7 and prepares to challenge White's center.", 'Kings Indian Defense chess opening position diagram'),
+        ("Queen's Indian Defense", '1. d4 Nf6 2. c4 e6 3. Nf3 b6', 'Black develops the bishop to b7 and controls important central squares.', 'Queens Indian Defense chess opening position diagram'),
+        ('Nimzo-Indian Defense', '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4', "Black pins the knight on c3 and places pressure on White's central structure.", 'Nimzo Indian Defense chess opening position diagram'),
+        ('Grünfeld Defense', '1. d4 Nf6 2. c4 g6 3. Nc3 d5', 'Black allows White to occupy the center and then attacks it with pieces and pawns.', 'Grunfeld Defense chess opening position diagram'),
+        ('Benoni Defense', '1. d4 Nf6 2. c4 c5 3. d5', 'Black creates an unbalanced pawn structure and looks for active counterplay.', 'Benoni Defense chess opening position diagram'),
+        ('Benko Gambit', '1. d4 Nf6 2. c4 c5 3. d5 b5', 'Black offers a pawn to gain active queenside pressure and open files.', 'Benko Gambit chess opening position diagram'),
+    ]
+    render_openings(indian_defenses)
+
     st.markdown('## 5. Flank Openings')
     st.caption('Flank openings begin with a pawn or knight move other than the usual 1. e4 or 1. d4.')
-    flank_openings = [('English Opening', '1. c4', 'White controls the d5 square and develops a flexible queenside-oriented setup.', 'English Opening chess opening position diagram'), ('Réti Opening', '1. Nf3 d5 2. c4', 'White uses flexible development and pressures the center from the sides.', 'Reti Opening chess opening position diagram'), ("Bird's Opening", '1. f4', 'White controls the e5 square and may prepare an attacking setup on the kingside.', 'Birds Opening chess opening position diagram'), ("Larsen's Opening", '1. b3', 'White prepares to develop the bishop to b2 and control long diagonals.', 'Larsen Opening chess opening position diagram'), ("Réti King's Indian Attack", '1. Nf3 d5 2. g3', 'White prepares a kingside fianchetto and a flexible central setup.', 'Kings Indian Attack chess opening position diagram'), ('Polish Opening', '1. b4', 'White immediately expands on the queenside and prepares to develop the bishop.', 'Polish Opening chess opening position diagram')]
-    for i in range(0, len(flank_openings), 2):
-        col1, col2 = st.columns(2)
-        for col, opening in zip([col1, col2], flank_openings[i:i + 2]):
-            with col:
-                name, moves, description, image = opening
-                with st.container(border=True):
-                    st.markdown(f'### {name}')
-                    st.markdown(f'**Starting Moves:** `{moves}`')
-                    st.write(description)
+    flank_openings = [
+        ('English Opening', '1. c4', 'White controls the d5 square and develops a flexible queenside-oriented setup.', 'English Opening chess opening position diagram'),
+        ('Réti Opening', '1. Nf3 d5 2. c4', 'White uses flexible development and pressures the center from the sides.', 'Reti Opening chess opening position diagram'),
+        ("Bird's Opening", '1. f4', 'White controls the e5 square and may prepare an attacking setup on the kingside.', 'Birds Opening chess opening position diagram'),
+        ("Larsen's Opening", '1. b3', 'White prepares to develop the bishop to b2 and control long diagonals.', 'Larsen Opening chess opening position diagram'),
+        ("Réti King's Indian Attack", '1. Nf3 d5 2. g3', 'White prepares a kingside fianchetto and a flexible central setup.', 'Kings Indian Attack chess opening position diagram'),
+        ('Polish Opening', '1. b4', 'White immediately expands on the queenside and prepares to develop the bishop.', 'Polish Opening chess opening position diagram'),
+    ]
+    render_openings(flank_openings)
+
     st.divider()
     st.subheader('🧠 Chess Tactics Encyclopedia')
     st.write('Explore common and advanced chess tactics. Each tactic includes an illustration, explanation, and a practical example.')
-    tactics = [('1. Fork', 'Chess fork tactic diagram', 'One piece attacks two or more enemy pieces at the same time.', 'A knight attacks the enemy king and queen simultaneously.', 'Basic Tactics'), ('2. Pin', 'Chess pin tactic diagram', 'A piece cannot safely move because doing so would expose a more valuable piece behind it.', 'A bishop pins a knight against the enemy king.', 'Basic Tactics'), ('3. Skewer', 'Chess skewer tactic diagram', 'A valuable piece is attacked first. When it moves, a less valuable piece behind it becomes exposed.', 'A rook checks the king and captures the queen behind it.', 'Basic Tactics'), ('4. Discovered Attack', 'Chess discovered attack tactic diagram', 'Moving one piece reveals an attack from another piece positioned behind it.', "A knight moves away, revealing a bishop's attack on a queen.", 'Basic Tactics'), ('5. Double Attack', 'Chess double attack tactic diagram', 'One move creates two separate threats that the opponent must deal with.', 'A queen attacks a rook while threatening checkmate.', 'Basic Tactics'), ('6. Double Check', 'Chess double check tactic diagram', 'Two pieces give check to the enemy king at the same time.', 'A discovered attack causes both a bishop and rook to check.', 'Basic Tactics'), ('7. Deflection', 'Chess deflection tactic diagram', 'An enemy defender is forced away from an important square or defensive responsibility.', 'A queen sacrifice draws a rook away from protecting the king.', 'Advanced Tactics'), ('8. Decoy', 'Chess decoy tactic diagram', "An opponent's piece is lured onto a vulnerable square where it can be attacked.", 'A sacrifice attracts the enemy king into a mating net.', 'Advanced Tactics'), ('9. Attraction', 'Chess attraction tactic diagram', 'An enemy piece is deliberately drawn toward a square where it becomes vulnerable.', 'A sacrifice attracts the king into a forced combination.', 'Advanced Tactics'), ('10. Interference', 'Chess interference tactic diagram', 'A piece blocks the connection between two enemy pieces, disrupting their coordination.', 'A bishop moves between a rook and its defending piece.', 'Advanced Tactics'), ('11. Clearance', 'Chess clearance tactic diagram', 'A piece moves away to open a file, rank, diagonal, or important square for another piece.', "A pawn moves to open a bishop's attacking diagonal.", 'Advanced Tactics'), ('12. Overloading', 'Chess overloading tactic diagram', 'An enemy piece is given too many defensive responsibilities to handle at once.', 'A rook must defend both a queen and a checkmate threat.', 'Advanced Tactics'), ('13. Sacrifice', 'Chess sacrifice tactic diagram', 'A player intentionally gives up material to gain an attacking or positional advantage.', 'A bishop is sacrificed to expose the enemy king.', 'Sacrifice Tactics'), ('14. Greek Gift Sacrifice', 'Chess Greek gift sacrifice diagram', 'A bishop sacrifice on h7 or h2 intended to expose the enemy king to a dangerous attack.', 'A bishop captures the h7 pawn to begin a kingside attack.', 'Sacrifice Tactics'), ('15. Exchange Sacrifice', 'Chess exchange sacrifice diagram', 'A player gives up a rook for a minor piece to obtain compensation.', "A rook is exchanged for a knight to weaken the king's defense.", 'Sacrifice Tactics'), ('16. Clearance Sacrifice', 'Chess clearance sacrifice diagram', 'A piece is sacrificed to clear an important square or line for another piece.', "A rook is sacrificed to open a queen's attacking route.", 'Sacrifice Tactics'), ('17. Back-Rank Mate', 'Chess back rank checkmate diagram', 'A rook or queen checkmates a king trapped behind its own pawns on the back rank.', 'A rook delivers checkmate along the eighth rank.', 'Mating Patterns'), ('18. Smothered Mate', 'Chess smothered mate diagram', 'A knight checkmates a king surrounded by its own pieces, leaving it with no escape.', 'A knight delivers checkmate to a trapped king.', 'Mating Patterns'), ('19. Arabian Mate', 'Chess Arabian mate diagram', 'A rook and knight work together to trap the enemy king near a corner.', 'A knight controls escape squares while a rook delivers mate.', 'Mating Patterns'), ("20. Anastasia's Mate", 'Chess Anastasias mate diagram', 'A rook and knight coordinate to trap the king against the side of the board.', 'A knight blocks escape squares while a rook attacks the king.', 'Mating Patterns'), ('21. Zwischenzug', 'Chess zwischenzug intermediate move diagram', 'An unexpected intermediate move is played instead of the expected recapture.', 'A player gives a checking move before recapturing a piece.', 'Special Tactics'), ('22. Zwischenzug Check', 'Chess intermediate check tactic diagram', 'A player inserts a check into a sequence to gain time or improve the position.', 'A player checks the king before capturing an exposed rook.', 'Special Tactics'), ('23. Windmill', 'Chess windmill tactic diagram', 'A repeated series of discovered checks allows a player to capture multiple enemy pieces.', 'A rook and bishop repeatedly coordinate discovered checks.', 'Special Tactics'), ('24. Perpetual Check', 'Chess perpetual check tactic diagram', "A player continuously checks the opponent's king, often forcing a draw.", 'A queen repeatedly checks the king so it cannot escape.', 'Special Tactics')]
-    categories = ['Basic Tactics', 'Advanced Tactics', 'Sacrifice Tactics', 'Mating Patterns', 'Special Tactics']
-    for category in categories:
-        st.markdown(f'## {category}')
-        category_tactics = [tactic for tactic in tactics if tactic[4] == category]
+    tactics = [
+        ('1. Fork', 'Chess fork tactic diagram', 'One piece attacks two or more enemy pieces at the same time.', 'A knight attacks the enemy king and queen simultaneously.', 'Basic Tactics'),
+        ('2. Pin', 'Chess pin tactic diagram', 'A piece cannot safely move because doing so would expose a more valuable piece behind it.', 'A bishop pins a knight against the enemy king.', 'Basic Tactics'),
+        ('3. Skewer', 'Chess skewer tactic diagram', 'A valuable piece is attacked first. When it moves, a less valuable piece behind it becomes exposed.', 'A rook checks the king and captures the queen behind it.', 'Basic Tactics'),
+        ('4. Discovered Attack', 'Chess discovered attack tactic diagram', 'Moving one piece reveals an attack from another piece positioned behind it.', "A knight moves away, revealing a bishop's attack on a queen.", 'Basic Tactics'),
+        ('5. Double Attack', 'Chess double attack tactic diagram', 'One move creates two separate threats that the opponent must deal with.', 'A queen attacks a rook while threatening checkmate.', 'Basic Tactics'),
+        ('6. Double Check', 'Chess double check tactic diagram', 'Two pieces give check to the enemy king at the same time.', 'A discovered attack causes both a bishop and rook to check.', 'Basic Tactics'),
+        ('7. Deflection', 'Chess deflection tactic diagram', 'An enemy defender is forced away from an important square or defensive responsibility.', 'A queen sacrifice draws a rook away from protecting the king.', 'Advanced Tactics'),
+        ('8. Decoy', 'Chess decoy tactic diagram', "An opponent's piece is lured onto a vulnerable square where it can be attacked.", 'A sacrifice attracts the enemy king into a mating net.', 'Advanced Tactics'),
+        ('9. Attraction', 'Chess attraction tactic diagram', 'An enemy piece is deliberately drawn toward a square where it becomes vulnerable.', 'A sacrifice attracts the king into a forced combination.', 'Advanced Tactics'),
+        ('10. Interference', 'Chess interference tactic diagram', 'A piece blocks the connection between two enemy pieces, disrupting their coordination.', 'A bishop moves between a rook and its defending piece.', 'Advanced Tactics'),
+        ('11. Clearance', 'Chess clearance tactic diagram', 'A piece moves away to open a file, rank, diagonal, or important square for another piece.', "A pawn moves to open a bishop's attacking diagonal.", 'Advanced Tactics'),
+        ('12. Overloading', 'Chess overloading tactic diagram', 'An enemy piece is given too many defensive responsibilities to handle at once.', 'A rook must defend both a queen and a checkmate threat.', 'Advanced Tactics'),
+        ('13. Sacrifice', 'Chess sacrifice tactic diagram', 'A player intentionally gives up material to gain an attacking or positional advantage.', 'A bishop is sacrificed to expose the enemy king.', 'Sacrifice Tactics'),
+        ('14. Greek Gift Sacrifice', 'Chess Greek gift sacrifice diagram', 'A bishop sacrifice on h7 or h2 intended to expose the enemy king to a dangerous attack.', 'A bishop captures the h7 pawn to begin a kingside attack.', 'Sacrifice Tactics'),
+        ('15. Exchange Sacrifice', 'Chess exchange sacrifice diagram', 'A player gives up a rook for a minor piece to obtain compensation.', "A rook is exchanged for a knight to weaken the king's defense.", 'Sacrifice Tactics'),
+        ('16. Clearance Sacrifice', 'Chess clearance sacrifice diagram', 'A piece is sacrificed to clear an important square or line for another piece.', "A rook is sacrificed to open a queen's attacking route.", 'Sacrifice Tactics'),
+        ('17. Back-Rank Mate', 'Chess back rank checkmate diagram', 'A rook or queen checkmates a king trapped behind its own pawns on the back rank.', 'A rook delivers checkmate along the eighth rank.', 'Mating Patterns'),
+        ('18. Smothered Mate', 'Chess smothered mate diagram', 'A knight checkmates a king surrounded by its own pieces, leaving it with no escape.', 'A knight delivers checkmate to a trapped king.', 'Mating Patterns'),
+        ('19. Arabian Mate', 'Chess Arabian mate diagram', 'A rook and knight work together to trap the enemy king near a corner.', 'A knight controls escape squares while a rook delivers mate.', 'Mating Patterns'),
+        ("20. Anastasia's Mate", 'Chess Anastasias mate diagram', 'A rook and knight coordinate to trap the king against the side of the board.', 'A knight blocks escape squares while a rook attacks the king.', 'Mating Patterns'),
+        ('21. Zwischenzug', 'Chess zwischenzug intermediate move diagram', 'An unexpected intermediate move is played instead of the expected recapture.', 'A player gives a checking move before recapturing a piece.', 'Special Tactics'),
+        ('22. Zwischenzug Check', 'Chess intermediate check tactic diagram', 'A player inserts a check into a sequence to gain time or improve the position.', 'A player checks the king before capturing an exposed rook.', 'Special Tactics'),
+        ('23. Windmill', 'Chess windmill tactic diagram', 'A repeated series of discovered checks allows a player to capture multiple enemy pieces.', 'A rook and bishop repeatedly coordinate discovered checks.', 'Special Tactics'),
+        ('24. Perpetual Check', 'Chess perpetual check tactic diagram', "A player continuously checks the opponent's king, often forcing a draw.", 'A queen repeatedly checks the king so it cannot escape.', 'Special Tactics'),
+    ]
+    tactic_categories = ['Basic Tactics', 'Advanced Tactics', 'Sacrifice Tactics', 'Mating Patterns', 'Special Tactics']
+    for tactic_category in tactic_categories:
+        st.markdown(f'## {tactic_category}')
+        category_tactics = [tactic for tactic in tactics if tactic[4] == tactic_category]
         for i in range(0, len(category_tactics), 2):
             col1, col2 = st.columns(2)
             for col, tactic in zip([col1, col2], category_tactics[i:i + 2]):
                 with col:
-                    name, image, description, example, _ = tactic
+                    name, _image, description, example, _ = tactic
                     with st.container(border=True):
                         st.markdown(f'### {name}')
                         st.write(description)
                         st.caption(f'Example: {example}')
         st.divider()
+
     st.subheader('🏁 Three Phases of Chess')
-    phases = [('Opening', 'Develop pieces, control the center, and protect the king.'), ('Middlegame', 'Create plans and look for tactical opportunities.'), ('Endgame', 'Use remaining pieces and pawns to pursue victory.')]
+    phases = [
+        ('Opening', 'Develop pieces, control the center, and protect the king.'),
+        ('Middlegame', 'Create plans and look for tactical opportunities.'),
+        ('Endgame', 'Use remaining pieces and pawns to pursue victory.'),
+    ]
     cols = st.columns(3)
     for col, (name, description) in zip(cols, phases):
         with col:
@@ -455,10 +1236,26 @@ def chess_corner_page():
                 st.markdown(f'**{name}**')
                 st.write(description)
     st.divider()
-    st.divider()
+
     st.subheader('🏆 Top 15 Greatest Chess Players')
     st.write('Explore 15 of the most influential and accomplished chess players in history. This editorial ranking considers world championship achievements, playing strength, longevity, and historical influence.')
-    players = [('1. Magnus Carlsen', 'Norway', 'World Champion: 2013–2023', 'Record 2882 peak classical rating. Dominated classical, rapid, and blitz chess through exceptional consistency.', 'magnus_carlsen.jpg'), ('2. Garry Kasparov', 'Russia', 'World Champion: 1985–2000', 'One of the most dominant champions in chess history. Known for aggressive play, preparation, and calculation.', 'garry_kasparov.jpg'), ('3. Bobby Fischer', 'United States', 'World Champion: 1972–1975', 'Known for extraordinary competitive dominance, deep calculation, and precise positional understanding.', 'bobby_fischer.jpg'), ('4. José Raúl Capablanca', 'Cuba', 'World Champion: 1921–1927', 'Famous for natural talent, simplicity, and outstanding endgame technique.', 'jose_raul_capablanca.jpg'), ('5. Emanuel Lasker', 'Germany', 'World Champion: 1894–1921', 'Held the world championship for 27 years. Known for practical play and psychological resilience.', 'emanuel_lasker.jpg'), ('6. Anatoly Karpov', 'Soviet Union / Russia', 'World Champion: 1975–1985', "Master of positional chess, strategic pressure, and restricting an opponent's options.", 'anatoly_karpov.jpg'), ('7. Mikhail Botvinnik', 'Soviet Union', 'World Champion: 1948–1957, 1958–1960, 1961–1963', 'Three-time world champion and influential chess educator. Helped shape the Soviet chess school.', 'mikhail_botvinnik.jpg'), ('8. Alexander Alekhine', 'Russia / France', 'World Champion: 1927–1935, 1937–1946', 'Known for complex combinations, attacking creativity, and ambitious opening preparation.', 'alexander_alekhine.jpg'), ('9. Mikhail Tal', 'Latvia / Soviet Union', 'World Champion: 1960–1961', 'Nicknamed the Magician from Riga. Famous for imaginative sacrifices and attacking combinations.', 'mikhail_tal.jpg'), ('10. Viswanathan Anand', 'India', 'World Champion: 2000–2002 (FIDE), 2007–2013', 'A versatile champion recognized for fast calculation, adaptability, and longevity.', 'viswanathan_anand.jpg'), ('11. Vladimir Kramnik', 'Russia', 'World Champion: 2000–2007', 'Defeated Garry Kasparov in 2000 and became known for his deep positional understanding and opening theory.', 'vladimir_kramnik.jpg'), ('12. Vasily Smyslov', 'Soviet Union', 'World Champion: 1957–1958', 'Known for harmonious piece coordination, excellent endgame technique, and positional understanding.', 'vasily_smyslov.jpg'), ('13. Boris Spassky', 'Soviet Union / France', 'World Champion: 1969–1972', 'A versatile player capable of both strategic and aggressive chess. Faced Bobby Fischer in 1972.', 'boris_spassky.jpg'), ('14. Tigran Petrosian', 'Soviet Union', 'World Champion: 1963–1969', "Famous for defensive mastery, prophylactic thinking, and preventing opponents' plans.", 'tigran_petrosian.jpg'), ('15. Paul Morphy', 'United States', '19th-century chess legend', 'One of the strongest players of his era. Helped establish the importance of rapid development and open-piece play.', 'paul_morphy.jpg')]
+    players = [
+        ('1. Magnus Carlsen', 'Norway', 'World Champion: 2013–2023', 'Record 2882 peak classical rating. Dominated classical, rapid, and blitz chess through exceptional consistency.', 'magnus_carlsen.jpg'),
+        ('2. Garry Kasparov', 'Russia', 'World Champion: 1985–2000', 'One of the most dominant champions in chess history. Known for aggressive play, preparation, and calculation.', 'garry_kasparov.jpg'),
+        ('3. Bobby Fischer', 'United States', 'World Champion: 1972–1975', 'Known for extraordinary competitive dominance, deep calculation, and precise positional understanding.', 'bobby_fischer.jpg'),
+        ('4. José Raúl Capablanca', 'Cuba', 'World Champion: 1921–1927', 'Famous for natural talent, simplicity, and outstanding endgame technique.', 'jose_raul_capablanca.jpg'),
+        ('5. Emanuel Lasker', 'Germany', 'World Champion: 1894–1921', 'Held the world championship for 27 years. Known for practical play and psychological resilience.', 'emanuel_lasker.jpg'),
+        ('6. Anatoly Karpov', 'Soviet Union / Russia', 'World Champion: 1975–1985', "Master of positional chess, strategic pressure, and restricting an opponent's options.", 'anatoly_karpov.jpg'),
+        ('7. Mikhail Botvinnik', 'Soviet Union', 'World Champion: 1948–1957, 1958–1960, 1961–1963', 'Three-time world champion and influential chess educator. Helped shape the Soviet chess school.', 'mikhail_botvinnik.jpg'),
+        ('8. Alexander Alekhine', 'Russia / France', 'World Champion: 1927–1935, 1937–1946', 'Known for complex combinations, attacking creativity, and ambitious opening preparation.', 'alexander_alekhine.jpg'),
+        ('9. Mikhail Tal', 'Latvia / Soviet Union', 'World Champion: 1960–1961', 'Nicknamed the Magician from Riga. Famous for imaginative sacrifices and attacking combinations.', 'mikhail_tal.jpg'),
+        ('10. Viswanathan Anand', 'India', 'World Champion: 2000–2002 (FIDE), 2007–2013', 'A versatile champion recognized for fast calculation, adaptability, and longevity.', 'viswanathan_anand.jpg'),
+        ('11. Vladimir Kramnik', 'Russia', 'World Champion: 2000–2007', 'Defeated Garry Kasparov in 2000 and became known for his deep positional understanding and opening theory.', 'vladimir_kramnik.jpg'),
+        ('12. Vasily Smyslov', 'Soviet Union', 'World Champion: 1957–1958', 'Known for harmonious piece coordination, excellent endgame technique, and positional understanding.', 'vasily_smyslov.jpg'),
+        ('13. Boris Spassky', 'Soviet Union / France', 'World Champion: 1969–1972', 'A versatile player capable of both strategic and aggressive chess. Faced Bobby Fischer in 1972.', 'boris_spassky.jpg'),
+        ('14. Tigran Petrosian', 'Soviet Union', 'World Champion: 1963–1969', "Famous for defensive mastery, prophylactic thinking, and preventing opponents' plans.", 'tigran_petrosian.jpg'),
+        ('15. Paul Morphy', 'United States', '19th-century chess legend', 'One of the strongest players of his era. Helped establish the importance of rapid development and open-piece play.', 'paul_morphy.jpg'),
+    ]
     for player in players:
         col1, col2 = st.columns([1, 3])
         with col1:
@@ -474,6 +1271,7 @@ def chess_corner_page():
             st.write(f'**Achievement:** {player[2]}')
             st.write(player[3])
         st.divider()
+
     st.divider()
     st.subheader('⭐ Honorable Mention')
     st.markdown('### Hikaru Nakamura')
@@ -490,30 +1288,183 @@ def chess_corner_page():
         st.write('Hikaru Nakamura is one of the strongest modern chess grandmasters. His achievements in speed chess and his influence on online chess make him an important figure in contemporary chess history.')
     st.caption('Note: This is an editorial historical ranking, not an official FIDE ranking. Player positions are subjective.')
     st.divider()
+
     st.subheader('📚 Chess Terminologies')
     st.write('Discover the language of chess through important strategic, positional, analytical, and competitive terms.')
-    chess_terms = {'🧠 Strategic Concepts': [('Initiative', 'The ability to make threats and force the opponent to respond.'), ('Tempo', 'A unit of time measured in moves. Gaining a tempo means making useful progress without losing a move.'), ('Prophylaxis', "Preventing an opponent's plans before they become dangerous."), ('Compensation', 'Positional or tactical benefits received in exchange for sacrificed material.'), ('Positional Play', 'Improving piece placement and coordination to gain long-term advantages.'), ('Space Advantage', 'Having more room to maneuver pieces and control important squares.'), ('Coordination', "How effectively a player's pieces work together."), ('King Safety', 'The degree to which a king is protected from potential attacks.'), ('Simplification', 'Exchanging pieces to make a position easier to handle or convert.'), ('Imbalance', 'A difference between the two positions, such as different pawn structures, material, or piece activity.'), ('Dynamic Play', 'Play based on activity, initiative, and changing tactical possibilities.'), ('Static Advantage', 'A lasting positional benefit that does not depend on immediate tactical activity.'), ('Counterplay', "Creating active threats or opportunities while defending against an opponent's plans."), ('Conversion', 'Turning an advantage into a winning position or victory.'), ('Restriction', "Limiting the movement and activity of an opponent's pieces.")], '♟️ Pawn Structure and Positional Terms': [('Pawn Structure', 'The arrangement of pawns on the chessboard.'), ('Pawn Chain', 'A connected line of pawns that protect one another.'), ('Pawn Island', 'A group of connected pawns separated from other pawn groups.'), ('Isolated Pawn', 'A pawn without friendly pawns on neighboring files.'), ('Doubled Pawns', 'Two friendly pawns occupying the same file.'), ('Backward Pawn', 'A pawn that cannot safely advance and is difficult to protect with neighboring pawns.'), ('Passed Pawn', 'A pawn with no opposing pawn able to stop it from promoting.'), ('Connected Passed Pawns', 'Two or more passed pawns that support one another.'), ('Pawn Majority', 'Having more pawns than the opponent on one side of the board.'), ('Pawn Minority', 'Having fewer pawns than the opponent on one side of the board.'), ('Weak Square', 'A square that is difficult to defend, often because friendly pawns cannot control it.'), ('Outpost', 'A strong square, often in enemy territory, where a piece can establish itself.'), ('Blockade', 'Preventing an opposing passed pawn from advancing.'), ('Pawn Break', 'A pawn advance or exchange intended to change the pawn structure and open lines.'), ('Pawn Storm', "Advancing several pawns toward the opponent's king or position."), ('Pawn Lever', 'A pawn move that challenges or attacks an opposing pawn structure.'), ('Pawn Breakthrough', 'A sequence of pawn advances that creates a passed pawn or opens a path to promotion.'), ('Open File', 'A file containing no pawns.'), ('Semi-Open File', 'A file containing pawns belonging to only one player.'), ('Weak Pawn', 'A pawn that is difficult to defend or vulnerable to attack.'), ('Pawn Island', 'A separate group of pawns with no connection to other friendly pawn groups.')], '♜ Piece Activity and Coordination': [('Piece Activity', 'How effectively a piece influences squares and participates in the game.'), ('Piece Mobility', 'The number and quality of squares available to a piece.'), ('Active Piece', 'A piece occupying a useful square and creating threats or controlling important areas.'), ('Passive Piece', 'A piece with limited activity or influence.'), ('Good Bishop', 'A bishop whose movement is relatively unrestricted by its own pawns.'), ('Bad Bishop', 'A bishop whose movement is restricted by its own pawns.'), ('Bishop Pair', 'Having both bishops while the opponent has lost at least one bishop.'), ('Knight Outpost', 'A strong square where a knight can establish itself, often protected by a pawn.'), ('Rook Lift', 'Moving a rook vertically and then horizontally to an attacking position.'), ('Rook Activity', 'The effectiveness of a rook in controlling files, ranks, and important squares.'), ('Connected Rooks', 'Two friendly rooks that protect one another along the same rank or file.'), ('Battery', 'Two or more pieces lined up to attack along the same file, rank, or diagonal.'), ('Coordination Failure', 'A situation where friendly pieces do not support one another effectively.'), ('Exchange Advantage', 'Having a rook for a minor piece, usually giving a material advantage.'), ('Minor Pieces', 'Bishops and knights.'), ('Major Pieces', 'Queens and rooks.'), ('Heavy Pieces', 'Queens and rooks.'), ('Piece Harmony', 'A position where pieces cooperate efficiently and support a common plan.')], '🏰 Advanced Endgame Concepts': [('King Activity', 'Using the king actively to support pawns and attack weaknesses.'), ('Triangulation', 'A king maneuver that loses a tempo to reach a desired position.'), ('Shouldering', 'Using the king to prevent the opposing king from reaching important squares.'), ('Lucena Position', 'A famous rook endgame position demonstrating how to win with a rook and a passed pawn.'), ('Philidor Position', 'A defensive rook endgame position that can secure a draw.'), ('Fortress', 'A defensive setup that prevents the opponent from making progress.'), ('Outside Passed Pawn', 'A passed pawn located far away from the remaining pawns.'), ('Opposite-Colored Bishops', 'An endgame in which each player has a bishop operating on different square colors.'), ('Rook Endgame', 'An endgame involving rooks, kings, and sometimes pawns.'), ('Minor Piece Endgame', 'An endgame involving bishops and/or knights.'), ('Pawn Race', 'A situation where both players attempt to promote their passed pawns first.'), ('Corresponding Squares', 'Pairs of squares where a king must occupy one square to prevent the opposing king from reaching another.'), ('Vancura Position', 'A defensive rook endgame technique used against a rook pawn supported by its king.'), ('Rule of the Square', 'A method of determining whether a king can catch a passed pawn without assistance.'), ('Opposition', 'A king positioning concept used to restrict the opposing king.'), ('Tablebase', 'A computer database containing theoretically perfect evaluations of endgame positions with a limited number of pieces.'), ('Dead Draw', 'A position that cannot be won by either player with correct play.'), ('Fortress Draw', 'A draw achieved by maintaining an unbreakable defensive position.')], '📝 Chess Analysis and Notation': [('Algebraic Notation', 'The standard system for recording chess moves using letters and numbers.'), ('SAN', 'Standard Algebraic Notation, such as Nf3 or Bxe5.'), ('UCI', 'Universal Chess Interface move notation, such as e2e4.'), ('PGN', 'Portable Game Notation, a text format used to record chess games.'), ('FEN', 'Forsyth–Edwards Notation, a format used to describe a chess position.'), ('Evaluation', 'An assessment of which side has the better position.'), ('Engine', 'A computer program that analyzes chess positions and suggests moves.'), ('Candidate Move', 'A move considered during the process of choosing a move.'), ('Variation Tree', 'A collection of possible move sequences analyzed from a position.'), ('Analysis', 'Examining possible moves and positions to understand their consequences.'), ('Opening Repertoire', 'The collection of openings and variations a player regularly uses.'), ('Novelty', 'A new move or idea introduced in a previously analyzed position.'), ('Move Order', 'The sequence in which moves are played.'), ('Transposition', 'Reaching the same or a similar position through a different sequence of moves.'), ('Deep Calculation', 'Analyzing several possible moves and responses ahead.'), ('Horizon Effect', "A limitation in computer analysis where an important consequence falls beyond the engine's search depth."), ('Evaluation Bar', "A visual indicator showing a chess engine's assessment of a position."), ('Search Depth', 'How many half-moves a chess engine examines during its analysis.'), ('Best Move', 'The move considered strongest according to the position and analysis.'), ('Critical Position', "A position where an important decision can significantly affect the game's outcome.")], '🏅 Tournament and Competitive Terms': [('Elo Rating', "A numerical rating used to estimate a player's playing strength."), ('FIDE', 'The International Chess Federation, the global governing body of chess.'), ('Arbiter', 'An official responsible for enforcing tournament rules.'), ('Pairing', 'The process of assigning opponents in a tournament round.'), ('Swiss System', 'A tournament format in which players are paired with others on similar scores.'), ('Round Robin', 'A tournament format in which every participant plays every other participant.'), ('Tiebreak', 'A method used to determine final standings when players have equal scores.'), ('Time Control', 'The amount of time allocated to each player.'), ('Increment', "Additional time added to a player's clock after each move."), ('Flagging', "Losing on time when a player's clock runs out."), ('Sudden Death', 'A time control in which players must finish before their remaining time expires.'), ('Classical Chess', 'A chess format with longer time controls.'), ('Rapid Chess', 'A format with more than 10 minutes but less than 60 minutes per player under standard FIDE definitions.'), ('Blitz Chess', 'A format with more than 3 minutes but no more than 10 minutes per player under standard FIDE definitions.'), ('Bullet Chess', 'A very fast chess format, commonly played with one or two minutes per player.'), ('Over-the-Board Chess', 'Chess played physically using a chessboard and pieces.'), ('Simultaneous Exhibition', 'An event where one player plays multiple opponents at the same time.'), ('Blindfold Chess', 'Chess played without visually seeing the board.'), ('Performance Rating', "An estimate of a player's playing strength based on results in a particular event."), ('Norm', 'A performance requirement that contributes toward earning certain FIDE titles.')]}
+    chess_terms = {
+        '🧠 Strategic Concepts': [
+            ('Initiative', 'The ability to make threats and force the opponent to respond.'),
+            ('Tempo', 'A unit of time measured in moves. Gaining a tempo means making useful progress without losing a move.'),
+            ('Prophylaxis', "Preventing an opponent's plans before they become dangerous."),
+            ('Compensation', 'Positional or tactical benefits received in exchange for sacrificed material.'),
+            ('Positional Play', 'Improving piece placement and coordination to gain long-term advantages.'),
+            ('Space Advantage', 'Having more room to maneuver pieces and control important squares.'),
+            ('Coordination', "How effectively a player's pieces work together."),
+            ('King Safety', 'The degree to which a king is protected from potential attacks.'),
+            ('Simplification', 'Exchanging pieces to make a position easier to handle or convert.'),
+            ('Imbalance', 'A difference between the two positions, such as different pawn structures, material, or piece activity.'),
+            ('Dynamic Play', 'Play based on activity, initiative, and changing tactical possibilities.'),
+            ('Static Advantage', 'A lasting positional benefit that does not depend on immediate tactical activity.'),
+            ('Counterplay', "Creating active threats or opportunities while defending against an opponent's plans."),
+            ('Conversion', 'Turning an advantage into a winning position or victory.'),
+            ('Restriction', "Limiting the movement and activity of an opponent's pieces."),
+        ],
+        '♟️ Pawn Structure and Positional Terms': [
+            ('Pawn Structure', 'The arrangement of pawns on the chessboard.'),
+            ('Pawn Chain', 'A connected line of pawns that protect one another.'),
+            ('Pawn Island', 'A group of connected pawns separated from other pawn groups.'),
+            ('Isolated Pawn', 'A pawn without friendly pawns on neighboring files.'),
+            ('Doubled Pawns', 'Two friendly pawns occupying the same file.'),
+            ('Backward Pawn', 'A pawn that cannot safely advance and is difficult to protect with neighboring pawns.'),
+            ('Passed Pawn', 'A pawn with no opposing pawn able to stop it from promoting.'),
+            ('Connected Passed Pawns', 'Two or more passed pawns that support one another.'),
+            ('Pawn Majority', 'Having more pawns than the opponent on one side of the board.'),
+            ('Pawn Minority', 'Having fewer pawns than the opponent on one side of the board.'),
+            ('Weak Square', 'A square that is difficult to defend, often because friendly pawns cannot control it.'),
+            ('Outpost', 'A strong square, often in enemy territory, where a piece can establish itself.'),
+            ('Blockade', 'Preventing an opposing passed pawn from advancing.'),
+            ('Pawn Break', 'A pawn advance or exchange intended to change the pawn structure and open lines.'),
+            ('Pawn Storm', "Advancing several pawns toward the opponent's king or position."),
+            ('Pawn Lever', 'A pawn move that challenges or attacks an opposing pawn structure.'),
+            ('Pawn Breakthrough', 'A sequence of pawn advances that creates a passed pawn or opens a path to promotion.'),
+            ('Open File', 'A file containing no pawns.'),
+            ('Semi-Open File', 'A file containing pawns belonging to only one player.'),
+            ('Weak Pawn', 'A pawn that is difficult to defend or vulnerable to attack.'),
+            ('Pawn Island', 'A separate group of pawns with no connection to other friendly pawn groups.'),
+        ],
+        '♜ Piece Activity and Coordination': [
+            ('Piece Activity', 'How effectively a piece influences squares and participates in the game.'),
+            ('Piece Mobility', 'The number and quality of squares available to a piece.'),
+            ('Active Piece', 'A piece occupying a useful square and creating threats or controlling important areas.'),
+            ('Passive Piece', 'A piece with limited activity or influence.'),
+            ('Good Bishop', 'A bishop whose movement is relatively unrestricted by its own pawns.'),
+            ('Bad Bishop', 'A bishop whose movement is restricted by its own pawns.'),
+            ('Bishop Pair', 'Having both bishops while the opponent has lost at least one bishop.'),
+            ('Knight Outpost', 'A strong square where a knight can establish itself, often protected by a pawn.'),
+            ('Rook Lift', 'Moving a rook vertically and then horizontally to an attacking position.'),
+            ('Rook Activity', 'The effectiveness of a rook in controlling files, ranks, and important squares.'),
+            ('Connected Rooks', 'Two friendly rooks that protect one another along the same rank or file.'),
+            ('Battery', 'Two or more pieces lined up to attack along the same file, rank, or diagonal.'),
+            ('Coordination Failure', 'A situation where friendly pieces do not support one another effectively.'),
+            ('Exchange Advantage', 'Having a rook for a minor piece, usually giving a material advantage.'),
+            ('Minor Pieces', 'Bishops and knights.'),
+            ('Major Pieces', 'Queens and rooks.'),
+            ('Heavy Pieces', 'Queens and rooks.'),
+            ('Piece Harmony', 'A position where pieces cooperate efficiently and support a common plan.'),
+        ],
+        '🏰 Advanced Endgame Concepts': [
+            ('King Activity', 'Using the king actively to support pawns and attack weaknesses.'),
+            ('Triangulation', 'A king maneuver that loses a tempo to reach a desired position.'),
+            ('Shouldering', 'Using the king to prevent the opposing king from reaching important squares.'),
+            ('Lucena Position', 'A famous rook endgame position demonstrating how to win with a rook and a passed pawn.'),
+            ('Philidor Position', 'A defensive rook endgame position that can secure a draw.'),
+            ('Fortress', 'A defensive setup that prevents the opponent from making progress.'),
+            ('Outside Passed Pawn', 'A passed pawn located far away from the remaining pawns.'),
+            ('Opposite-Colored Bishops', 'An endgame in which each player has a bishop operating on different square colors.'),
+            ('Rook Endgame', 'An endgame involving rooks, kings, and sometimes pawns.'),
+            ('Minor Piece Endgame', 'An endgame involving bishops and/or knights.'),
+            ('Pawn Race', 'A situation where both players attempt to promote their passed pawns first.'),
+            ('Corresponding Squares', 'Pairs of squares where a king must occupy one square to prevent the opposing king from reaching another.'),
+            ('Vancura Position', 'A defensive rook endgame technique used against a rook pawn supported by its king.'),
+            ('Rule of the Square', 'A method of determining whether a king can catch a passed pawn without assistance.'),
+            ('Opposition', 'A king positioning concept used to restrict the opposing king.'),
+            ('Tablebase', 'A computer database containing theoretically perfect evaluations of endgame positions with a limited number of pieces.'),
+            ('Dead Draw', 'A position that cannot be won by either player with correct play.'),
+            ('Fortress Draw', 'A draw achieved by maintaining an unbreakable defensive position.'),
+        ],
+        '📝 Chess Analysis and Notation': [
+            ('Algebraic Notation', 'The standard system for recording chess moves using letters and numbers.'),
+            ('SAN', 'Standard Algebraic Notation, such as Nf3 or Bxe5.'),
+            ('UCI', 'Universal Chess Interface move notation, such as e2e4.'),
+            ('PGN', 'Portable Game Notation, a text format used to record chess games.'),
+            ('FEN', 'Forsyth–Edwards Notation, a format used to describe a chess position.'),
+            ('Evaluation', 'An assessment of which side has the better position.'),
+            ('Engine', 'A computer program that analyzes chess positions and suggests moves.'),
+            ('Candidate Move', 'A move considered during the process of choosing a move.'),
+            ('Variation Tree', 'A collection of possible move sequences analyzed from a position.'),
+            ('Analysis', 'Examining possible moves and positions to understand their consequences.'),
+            ('Opening Repertoire', 'The collection of openings and variations a player regularly uses.'),
+            ('Novelty', 'A new move or idea introduced in a previously analyzed position.'),
+            ('Move Order', 'The sequence in which moves are played.'),
+            ('Transposition', 'Reaching the same or a similar position through a different sequence of moves.'),
+            ('Deep Calculation', 'Analyzing several possible moves and responses ahead.'),
+            ('Horizon Effect', "A limitation in computer analysis where an important consequence falls beyond the engine's search depth."),
+            ('Evaluation Bar', "A visual indicator showing a chess engine's assessment of a position."),
+            ('Search Depth', 'How many half-moves a chess engine examines during its analysis.'),
+            ('Best Move', 'The move considered strongest according to the position and analysis.'),
+            ('Critical Position', "A position where an important decision can significantly affect the game's outcome."),
+        ],
+        '🏅 Tournament and Competitive Terms': [
+            ('Elo Rating', "A numerical rating used to estimate a player's playing strength."),
+            ('FIDE', 'The International Chess Federation, the global governing body of chess.'),
+            ('Arbiter', 'An official responsible for enforcing tournament rules.'),
+            ('Pairing', 'The process of assigning opponents in a tournament round.'),
+            ('Swiss System', 'A tournament format in which players are paired with others on similar scores.'),
+            ('Round Robin', 'A tournament format in which every participant plays every other participant.'),
+            ('Tiebreak', 'A method used to determine final standings when players have equal scores.'),
+            ('Time Control', 'The amount of time allocated to each player.'),
+            ('Increment', "Additional time added to a player's clock after each move."),
+            ('Flagging', "Losing on time when a player's clock runs out."),
+            ('Sudden Death', 'A time control in which players must finish before their remaining time expires.'),
+            ('Classical Chess', 'A chess format with longer time controls.'),
+            ('Rapid Chess', 'A format with more than 10 minutes but less than 60 minutes per player under standard FIDE definitions.'),
+            ('Blitz Chess', 'A format with more than 3 minutes but no more than 10 minutes per player under standard FIDE definitions.'),
+            ('Bullet Chess', 'A very fast chess format, commonly played with one or two minutes per player.'),
+            ('Over-the-Board Chess', 'Chess played physically using a chessboard and pieces.'),
+            ('Simultaneous Exhibition', 'An event where one player plays multiple opponents at the same time.'),
+            ('Blindfold Chess', 'Chess played without visually seeing the board.'),
+            ('Performance Rating', "An estimate of a player's playing strength based on results in a particular event."),
+            ('Norm', 'A performance requirement that contributes toward earning certain FIDE titles.'),
+        ],
+    }
     search_term = st.text_input('🔍 Search Chess Terminologies', placeholder='Search a term or definition...')
-    total_terms = sum((len(terms) for terms in chess_terms.values()))
+    total_terms = sum(len(terms) for terms in chess_terms.values())
     st.caption(f'{total_terms} glossary entries across {len(chess_terms)} categories.')
-    for category, terms in chess_terms.items():
-        filtered_terms = [(term, meaning) for term, meaning in terms if search_term.lower() in term.lower() or search_term.lower() in meaning.lower()]
+    query = search_term.lower()
+    for term_category, terms in chess_terms.items():
+        filtered_terms = [
+            (term, meaning) for term, meaning in terms
+            if query in term.lower() or query in meaning.lower()
+        ]
         if filtered_terms:
-            with st.expander(f'{category} ({len(filtered_terms)} terms)', expanded=bool(search_term)):
+            with st.expander(f'{term_category} ({len(filtered_terms)} terms)', expanded=bool(search_term)):
                 for term, meaning in filtered_terms:
                     st.markdown(f'**{term}**')
                     st.write(meaning)
                     st.divider()
-    if search_term and (not any((search_term.lower() in term.lower() or search_term.lower() in meaning.lower() for terms in chess_terms.values() for term, meaning in terms))):
+    if search_term and not any(
+        query in term.lower() or query in meaning.lower()
+        for terms in chess_terms.values()
+        for term, meaning in terms
+    ):
         st.warning('No matching terminology found. Try another keyword.')
     st.caption('This glossary focuses on additional chess vocabulary and avoids repeating the separate rules, openings, tactics, and player sections.')
     st.divider()
     st.subheader('🔗 Further Reading')
-    st.markdown('\n    - [FIDE – International Chess Federation](https://www.fide.com/)\n    - [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)\n    - [Chess](https://en.wikipedia.org/wiki/Chess)\n    - [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)\n    ')
+    st.markdown("""
+    - [FIDE – International Chess Federation](https://www.fide.com/)
+    - [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)
+    - [Chess](https://en.wikipedia.org/wiki/Chess)
+    - [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)
+    """)
+
+
+# ---------------------------------------------------------------------------
+# Pokémon Encyclopedia
+# ---------------------------------------------------------------------------
 
 def pokemon_encyclopedia_page():
     page_heading('⚡ Pokémon Encyclopedia', 'Explore Pokémon species, characteristics, and evolutions')
-    st.markdown('\n    <div class="hero">\n        <h1>WELCOME TO THE POKÉDEX</h1>\n        <p>\n            Discover Pokémon from different generations.\n            Explore their types, abilities, characteristics,\n            and evolutionary families.\n        </p>\n    </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="hero">
+        <h1>WELCOME TO THE POKÉDEX</h1>
+        <p>
+            Discover Pokémon from different generations.
+            Explore their types, abilities, characteristics,
+            and evolutionary families.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
     st.info('Search using a Pokémon name or National Pokédex number.')
     st.subheader('🔎 Search Pokémon')
     try:
@@ -532,7 +1483,10 @@ def pokemon_encyclopedia_page():
                 elif len(matches) == 1:
                     selected_name = matches[0]
                 elif matches:
-                    selected_name = st.selectbox('Choose a Pokémon', matches[:30], format_func=lambda x: x.replace('-', ' ').title())
+                    selected_name = st.selectbox(
+                        'Choose a Pokémon', matches[:30],
+                        format_func=lambda x: x.replace('-', ' ').title(),
+                    )
             if selected_name:
                 pokemon = get_pokemon_details(selected_name)
                 species = get_pokemon_species(selected_name)
@@ -556,7 +1510,11 @@ def pokemon_encyclopedia_page():
                     st.write('**Generation:** ' + generation.replace('-', ' ').title())
                 st.divider()
                 st.subheader('📖 Pokédex Description')
-                descriptions = [entry['flavor_text'].replace('\n', ' ').replace('\x0c', ' ') for entry in species.get('flavor_text_entries', []) if entry['language']['name'] == 'en']
+                descriptions = [
+                    entry['flavor_text'].replace('\n', ' ').replace('\x0c', ' ')
+                    for entry in species.get('flavor_text_entries', [])
+                    if entry['language']['name'] == 'en'
+                ]
                 if descriptions:
                     st.write(descriptions[0])
                 else:
@@ -611,18 +1569,172 @@ def pokemon_encyclopedia_page():
         st.error("Unable to display this Pokémon's information.")
     st.divider()
     st.caption('Pokémon data provided by PokéAPI. Pokémon and related names are trademarks of their respective owners.')
-import re
-from collections import Counter
-NEXUS_KNOWLEDGE = [{'title': 'Mechanical Engineering', 'category': 'Engineering', 'keywords': ['mechanical engineering', 'mechanical engineer'], 'content': '\nMechanical Engineering is a branch of engineering focused on\ndesigning, analyzing, manufacturing, and maintaining mechanical\nsystems. It involves mechanics, thermodynamics, materials science,\nmachine design, and energy systems.\n'}, {'title': "Newton's First Law", 'category': 'Physics', 'keywords': ['newton first law', 'inertia'], 'content': "\nNewton's First Law states that an object remains at rest or\ncontinues moving at constant velocity unless acted upon by\nan external unbalanced force.\n\nThis is also known as the Law of Inertia.\n"}, {'title': "Newton's Second Law", 'category': 'Physics', 'keywords': ['newton second law', 'force', 'mass acceleration'], 'content': "\nNewton's Second Law states that the net force acting on an\nobject equals its mass multiplied by its acceleration.\n\nFormula: F = ma\n\nF = Force (N)\nm = Mass (kg)\na = Acceleration (m/s²)\n"}, {'title': "Newton's Third Law", 'category': 'Physics', 'keywords': ['newton third law', 'action reaction'], 'content': '\nFor every action, there is an equal and opposite reaction.\nThese forces act on different objects.\n'}, {'title': 'Work', 'category': 'Physics', 'keywords': ['work', 'work formula'], 'content': '\nWork is done when a force causes displacement.\n\nFormula: W = Fd cos(θ)\n\nW = Work (J)\nF = Force (N)\nd = Displacement (m)\nθ = Angle between force and displacement\n'}, {'title': 'Power', 'category': 'Engineering', 'keywords': ['power', 'mechanical power'], 'content': '\nPower is the rate at which work is performed.\n\nFormula: P = W/t\n\nP = Power (W)\nW = Work (J)\nt = Time (s)\n'}, {'title': 'Kinetic Energy', 'category': 'Physics', 'keywords': ['kinetic energy', 'energy of motion'], 'content': '\nKinetic energy is the energy possessed by an object\nbecause of its motion.\n\nFormula: KE = ½mv²\n\nm = Mass (kg)\nv = Velocity (m/s)\n'}, {'title': 'Potential Energy', 'category': 'Physics', 'keywords': ['potential energy', 'gravitational energy'], 'content': '\nGravitational potential energy is the energy stored\nin an object due to its position or height.\n\nFormula: PE = mgh\n\nm = Mass (kg)\ng = Gravitational acceleration (m/s²)\nh = Height (m)\n'}, {'title': 'Density', 'category': 'Engineering', 'keywords': ['density', 'mass volume'], 'content': '\nDensity is the mass per unit volume of a substance.\n\nFormula: ρ = m/V\n\nρ = Density (kg/m³)\nm = Mass (kg)\nV = Volume (m³)\n'}, {'title': 'Stress', 'category': 'Engineering', 'keywords': ['stress', 'normal stress'], 'content': '\nStress is the internal resisting force per unit area\nwithin a material.\n\nFormula: σ = F/A\n\nσ = Stress (Pa)\nF = Force (N)\nA = Area (m²)\n'}, {'title': 'Strain', 'category': 'Engineering', 'keywords': ['strain', 'deformation'], 'content': '\nStrain measures the deformation of a material\nrelative to its original dimension.\n\nFormula: ε = ΔL/L₀\n\nΔL = Change in length\nL₀ = Original length\n'}, {'title': 'Thermodynamics', 'category': 'Engineering', 'keywords': ['thermodynamics', 'heat', 'temperature'], 'content': '\nThermodynamics is the study of heat, work, temperature,\nand energy transfer. It is important in engines,\nrefrigerators, power plants, and thermal systems.\n'}, {'title': 'Differentiation', 'category': 'Calculus', 'keywords': ['differentiation', 'derivative', 'differentiate'], 'content': '\nDifferentiation determines the rate of change of a function.\n\nPower Rule:\nd/dx(xⁿ) = nxⁿ⁻¹\n\nExample:\nd/dx(x³) = 3x²\n'}, {'title': 'Integration', 'category': 'Calculus', 'keywords': ['integration', 'integral', 'integrate'], 'content': '\nIntegration is the reverse process of differentiation.\n\nPower Rule:\n∫xⁿ dx = xⁿ⁺¹/(n+1) + C\n\nwhere n ≠ -1.\n'}, {'title': 'Limits', 'category': 'Calculus', 'keywords': ['limit', 'limits in calculus'], 'content': '\nA limit describes the value a function approaches\nas its input approaches a particular number.\nLimits are fundamental to derivatives and continuity.\n'}, {'title': 'Differentiation Rules', 'category': 'Calculus', 'keywords': ['derivative rules', 'product rule', 'quotient rule', 'chain rule', 'sum rule'], 'content': "\nCommon differentiation rules:\n\nPower Rule: d/dx(xⁿ) = nxⁿ⁻¹\n\nSum Rule: (f + g)' = f' + g'\n\nProduct Rule: (fg)' = f'g + fg'\n\nQuotient Rule: (f/g)' = (f'g - fg')/g²\n\nChain Rule: d/dx[f(g(x))] = f'(g(x))g'(x)\n"}, {'title': 'Chess', 'category': 'Personal Interests', 'keywords': ['chess', 'chess game', 'how to play chess'], 'content': "\nChess is a two-player strategy board game played on\nan 8×8 board. Each player starts with 16 pieces.\nThe objective is to checkmate the opponent's king.\n"}, {'title': 'Pokémon', 'category': 'Personal Interests', 'keywords': ['pokemon', 'pokémon', 'pokemon game'], 'content': '\nPokémon is a franchise featuring fictional creatures\nthat can be collected, trained, and explored with.\nPokémon have different types, abilities, and forms.\n'}]
+
+
+# ---------------------------------------------------------------------------
+# NEXUS AI
+# ---------------------------------------------------------------------------
+
+NEXUS_KNOWLEDGE = [
+    {'title': 'Mechanical Engineering', 'category': 'Engineering', 'keywords': ['mechanical engineering', 'mechanical engineer'], 'content': """
+Mechanical Engineering is a branch of engineering focused on
+designing, analyzing, manufacturing, and maintaining mechanical
+systems. It involves mechanics, thermodynamics, materials science,
+machine design, and energy systems.
+"""},
+    {'title': "Newton's First Law", 'category': 'Physics', 'keywords': ['newton first law', 'inertia'], 'content': """
+Newton's First Law states that an object remains at rest or
+continues moving at constant velocity unless acted upon by
+an external unbalanced force.
+
+This is also known as the Law of Inertia.
+"""},
+    {'title': "Newton's Second Law", 'category': 'Physics', 'keywords': ['newton second law', 'force', 'mass acceleration'], 'content': """
+Newton's Second Law states that the net force acting on an
+object equals its mass multiplied by its acceleration.
+
+Formula: F = ma
+
+F = Force (N)
+m = Mass (kg)
+a = Acceleration (m/s²)
+"""},
+    {'title': "Newton's Third Law", 'category': 'Physics', 'keywords': ['newton third law', 'action reaction'], 'content': """
+For every action, there is an equal and opposite reaction.
+These forces act on different objects.
+"""},
+    {'title': 'Work', 'category': 'Physics', 'keywords': ['work', 'work formula'], 'content': """
+Work is done when a force causes displacement.
+
+Formula: W = Fd cos(θ)
+
+W = Work (J)
+F = Force (N)
+d = Displacement (m)
+θ = Angle between force and displacement
+"""},
+    {'title': 'Power', 'category': 'Engineering', 'keywords': ['power', 'mechanical power'], 'content': """
+Power is the rate at which work is performed.
+
+Formula: P = W/t
+
+P = Power (W)
+W = Work (J)
+t = Time (s)
+"""},
+    {'title': 'Kinetic Energy', 'category': 'Physics', 'keywords': ['kinetic energy', 'energy of motion'], 'content': """
+Kinetic energy is the energy possessed by an object
+because of its motion.
+
+Formula: KE = ½mv²
+
+m = Mass (kg)
+v = Velocity (m/s)
+"""},
+    {'title': 'Potential Energy', 'category': 'Physics', 'keywords': ['potential energy', 'gravitational energy'], 'content': """
+Gravitational potential energy is the energy stored
+in an object due to its position or height.
+
+Formula: PE = mgh
+
+m = Mass (kg)
+g = Gravitational acceleration (m/s²)
+h = Height (m)
+"""},
+    {'title': 'Density', 'category': 'Engineering', 'keywords': ['density', 'mass volume'], 'content': """
+Density is the mass per unit volume of a substance.
+
+Formula: ρ = m/V
+
+ρ = Density (kg/m³)
+m = Mass (kg)
+V = Volume (m³)
+"""},
+    {'title': 'Stress', 'category': 'Engineering', 'keywords': ['stress', 'normal stress'], 'content': """
+Stress is the internal resisting force per unit area
+within a material.
+
+Formula: σ = F/A
+
+σ = Stress (Pa)
+F = Force (N)
+A = Area (m²)
+"""},
+    {'title': 'Strain', 'category': 'Engineering', 'keywords': ['strain', 'deformation'], 'content': """
+Strain measures the deformation of a material
+relative to its original dimension.
+
+Formula: ε = ΔL/L₀
+
+ΔL = Change in length
+L₀ = Original length
+"""},
+    {'title': 'Thermodynamics', 'category': 'Engineering', 'keywords': ['thermodynamics', 'heat', 'temperature'], 'content': """
+Thermodynamics is the study of heat, work, temperature,
+and energy transfer. It is important in engines,
+refrigerators, power plants, and thermal systems.
+"""},
+    {'title': 'Differentiation', 'category': 'Calculus', 'keywords': ['differentiation', 'derivative', 'differentiate'], 'content': """
+Differentiation determines the rate of change of a function.
+
+Power Rule:
+d/dx(xⁿ) = nxⁿ⁻¹
+
+Example:
+d/dx(x³) = 3x²
+"""},
+    {'title': 'Integration', 'category': 'Calculus', 'keywords': ['integration', 'integral', 'integrate'], 'content': """
+Integration is the reverse process of differentiation.
+
+Power Rule:
+∫xⁿ dx = xⁿ⁺¹/(n+1) + C
+
+where n ≠ -1.
+"""},
+    {'title': 'Limits', 'category': 'Calculus', 'keywords': ['limit', 'limits in calculus'], 'content': """
+A limit describes the value a function approaches
+as its input approaches a particular number.
+Limits are fundamental to derivatives and continuity.
+"""},
+    {'title': 'Differentiation Rules', 'category': 'Calculus', 'keywords': ['derivative rules', 'product rule', 'quotient rule', 'chain rule', 'sum rule'], 'content': """
+Common differentiation rules:
+
+Power Rule: d/dx(xⁿ) = nxⁿ⁻¹
+
+Sum Rule: (f + g)' = f' + g'
+
+Product Rule: (fg)' = f'g + fg'
+
+Quotient Rule: (f/g)' = (f'g - fg')/g²
+
+Chain Rule: d/dx[f(g(x))] = f'(g(x))g'(x)
+"""},
+    {'title': 'Chess', 'category': 'Personal Interests', 'keywords': ['chess', 'chess game', 'how to play chess'], 'content': """
+Chess is a two-player strategy board game played on
+an 8×8 board. Each player starts with 16 pieces.
+The objective is to checkmate the opponent's king.
+"""},
+    {'title': 'Pokémon', 'category': 'Personal Interests', 'keywords': ['pokemon', 'pokémon', 'pokemon game'], 'content': """
+Pokémon is a franchise featuring fictional creatures
+that can be collected, trained, and explored with.
+Pokémon have different types, abilities, and forms.
+"""},
+]
+
 
 def nexus_search_database(query):
     query = query.lower().strip()
-    ignored_words = {'what', 'is', 'the', 'a', 'an', 'of', 'for', 'how', 'does', 'do', 'can', 'you', 'me', 'explain', 'tell', 'about', 'please', 'give', 'formula', 'define', 'meaning'}
-    query_words = {word for word in re.findall('\\w+', query) if word not in ignored_words and len(word) > 1}
+    ignored_words = {
+        'what', 'is', 'the', 'a', 'an', 'of', 'for', 'how', 'does', 'do', 'can', 'you', 'me',
+        'explain', 'tell', 'about', 'please', 'give', 'formula', 'define', 'meaning',
+    }
+    query_words = {word for word in re.findall(r'\w+', query) if word not in ignored_words and len(word) > 1}
     results = []
     for item in NEXUS_KNOWLEDGE:
-        searchable = (item['title'] + ' ' + item['category'] + ' ' + ' '.join(item['keywords']) + ' ' + item['content']).lower()
-        searchable_words = set(re.findall('\\w+', searchable))
+        searchable = (
+            item['title'] + ' ' + item['category'] + ' ' + ' '.join(item['keywords']) + ' ' + item['content']
+        ).lower()
+        searchable_words = set(re.findall(r'\w+', searchable))
         score = len(query_words.intersection(searchable_words))
         if query and query in searchable:
             score += 3
@@ -631,17 +1743,18 @@ def nexus_search_database(query):
     results.sort(key=lambda result: result[0], reverse=True)
     return [item for score, item in results]
 
+
 def nexus_get_response(prompt):
     text = prompt.lower().strip()
-    if any((word in text for word in ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening'])):
+    if any(word in text for word in ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening']):
         return "Hello! I'm **NEXUS AI**, your smart assistant inside The Engineer's Hub. 👋\n\nYou can ask me about engineering, mathematics, physics, calculus, chess, and Pokémon.\n\nWhat would you like to learn today?"
-    if any((phrase in text for phrase in ['who are you', 'what are you', 'your name', 'what is nexus'])):
+    if any(phrase in text for phrase in ['who are you', 'what are you', 'your name', 'what is nexus']):
         return "I'm **NEXUS AI**, the built-in smart assistant of The Engineer's Hub. 🤖\n\nI use a programmed knowledge database to help with engineering, mathematics, physics, and other educational topics."
-    if any((phrase in text for phrase in ['thank you', 'thanks'])):
+    if any(phrase in text for phrase in ['thank you', 'thanks']):
         return "You're welcome! 😊 Feel free to ask another question."
-    if any((phrase in text for phrase in ['goodbye', 'bye', 'see you'])):
+    if any(phrase in text for phrase in ['goodbye', 'bye', 'see you']):
         return 'Goodbye! Keep learning and exploring! 👋'
-    if any((phrase in text for phrase in ['what can you do', 'help me', 'your features', 'capabilities'])):
+    if any(phrase in text for phrase in ['what can you do', 'help me', 'your features', 'capabilities']):
         return "Here are the topics I can help you explore:\n\n- Engineering concepts and formulas\n- Physics fundamentals\n- Calculus rules and definitions\n- Basic chess knowledge\n- Pokémon information\n- Searching my built-in knowledge database\n- Basic text analysis\n\nTry asking: **Explain Newton's Second Law.**"
     results = nexus_search_database(text)
     if results:
@@ -649,27 +1762,58 @@ def nexus_get_response(prompt):
         return f"### {best_match['title']}\n**Category:** {best_match['category']}\n\n{best_match['content']}\n\n---\n*This response comes from NEXUS AI's built-in knowledge database.*"
     return "I couldn't find a reliable answer to that question in my current knowledge database.\n\nTry using different keywords or asking about engineering, physics, calculus, chess, or Pokémon.\n\nMy knowledge database can be expanded with more topics."
 
+
 def nexus_text_analyzer(text):
-    words = re.findall("\\b[\\w'-]+\\b", text.lower())
-    sentences = [sentence for sentence in re.split('[.!?]+', text) if sentence.strip()]
-    common_words = {'the', 'and', 'for', 'that', 'this', 'with', 'from', 'are', 'was', 'were', 'you', 'your', 'have', 'has', 'had', 'but', 'not', 'can', 'will', 'into', 'about', 'its', 'they', 'their'}
+    words = re.findall(r"\b[\w'-]+\b", text.lower())
+    sentences = [sentence for sentence in re.split(r'[.!?]+', text) if sentence.strip()]
+    common_words = {
+        'the', 'and', 'for', 'that', 'this', 'with', 'from', 'are', 'was', 'were', 'you', 'your',
+        'have', 'has', 'had', 'but', 'not', 'can', 'will', 'into', 'about', 'its', 'they', 'their',
+    }
     keywords = [word for word in words if word not in common_words and len(word) > 2]
     frequent_words = Counter(keywords).most_common(5)
-    return {'characters': len(text), 'words': len(words), 'sentences': len(sentences), 'paragraphs': len([paragraph for paragraph in text.split('\n') if paragraph.strip()]), 'keywords': frequent_words}
+    return {
+        'characters': len(text),
+        'words': len(words),
+        'sentences': len(sentences),
+        'paragraphs': len([paragraph for paragraph in text.split('\n') if paragraph.strip()]),
+        'keywords': frequent_words,
+    }
+
 
 def nexus_ai_page():
-    st.markdown('\n        <div style="\n            background: linear-gradient(120deg, #071B3A, #145DA0);\n            padding: 28px;\n            border-radius: 18px;\n            color: white;\n            margin-bottom: 20px;\n        ">\n            <h1 style="margin: 0;">🤖 NEXUS AI</h1>\n            <p style="margin-bottom: 0;">\n                Your Smart Learning and Engineering Assistant\n            </p>\n        </div>\n    ', unsafe_allow_html=True)
+    st.markdown("""
+        <div style="
+            background: linear-gradient(120deg, #071B3A, #145DA0);
+            padding: 28px;
+            border-radius: 18px;
+            color: white;
+            margin-bottom: 20px;
+        ">
+            <h1 style="margin: 0;">🤖 NEXUS AI</h1>
+            <p style="margin-bottom: 0;">
+                Your Smart Learning and Engineering Assistant
+            </p>
+        </div>
+    """, unsafe_allow_html=True)
     st.caption('A free, knowledge-based assistant powered by Python and Streamlit.')
-    chat_tab, search_tab, analyzer_tab, knowledge_tab = st.tabs(['💬 Chat Assistant', '🔎 Smart Search', '📝 Text Analyzer', '📚 Knowledge Base'])
+    chat_tab, search_tab, analyzer_tab, knowledge_tab = st.tabs(
+        ['💬 Chat Assistant', '🔎 Smart Search', '📝 Text Analyzer', '📚 Knowledge Base']
+    )
+
     with chat_tab:
         st.subheader('💬 Talk to NEXUS')
         st.write('Ask questions about engineering, physics, calculus, chess, and more.')
         if 'nexus_messages' not in st.session_state:
-            st.session_state.nexus_messages = [{'role': 'assistant', 'content': "Hello! I'm NEXUS AI. 👋\n\nWhat would you like to learn today?"}]
+            st.session_state.nexus_messages = [
+                {'role': 'assistant', 'content': "Hello! I'm NEXUS AI. 👋\n\nWhat would you like to learn today?"}
+            ]
         col1, col2 = st.columns([3, 1])
         with col2:
             if st.button('🗑️ Clear Chat', use_container_width=True, key='nexus_clear_chat'):
-                st.session_state.nexus_messages = [{'role': 'assistant', 'content': 'Chat cleared! What would you like to ask me?'}]
+                st.session_state.nexus_messages = [
+                    {'role': 'assistant', 'content': 'Chat cleared! What would you like to ask me?'}
+                ]
                 st.rerun()
         for message in st.session_state.nexus_messages:
             with st.chat_message(message['role']):
@@ -680,10 +1824,13 @@ def nexus_ai_page():
             answer = nexus_get_response(prompt)
             st.session_state.nexus_messages.append({'role': 'assistant', 'content': answer})
             st.rerun()
+
     with search_tab:
         st.subheader('🔎 Knowledge Search')
         st.write('Search the built-in database for engineering and educational information.')
-        search_query = st.text_input('Enter a topic or keyword:', placeholder="Example: Newton's Second Law", key='nexus_search_query')
+        search_query = st.text_input(
+            'Enter a topic or keyword:', placeholder="Example: Newton's Second Law", key='nexus_search_query'
+        )
         if search_query:
             results = nexus_search_database(search_query)
             if results:
@@ -693,10 +1840,14 @@ def nexus_ai_page():
                         st.write(item['content'])
             else:
                 st.warning('No matching information found. Try another keyword.')
+
     with analyzer_tab:
         st.subheader('📝 Text Analyzer')
         st.write('Analyze the length and common keywords of any text you enter.')
-        user_text = st.text_area('Enter or paste your text:', height=200, placeholder='Paste your paragraph here...', key='nexus_analyzer_text')
+        user_text = st.text_area(
+            'Enter or paste your text:', height=200, placeholder='Paste your paragraph here...',
+            key='nexus_analyzer_text',
+        )
         if st.button('🔍 Analyze Text', key='nexus_analyze_button'):
             if user_text.strip():
                 analysis = nexus_text_analyzer(user_text)
@@ -715,12 +1866,16 @@ def nexus_ai_page():
                     st.info('No significant keywords found.')
             else:
                 st.warning('Please enter some text first.')
+
     with knowledge_tab:
         st.subheader('📚 NEXUS Knowledge Base')
         st.write('Explore the topics currently available in NEXUS AI.')
-        categories = sorted(set((item['category'] for item in NEXUS_KNOWLEDGE)))
+        categories = sorted(set(item['category'] for item in NEXUS_KNOWLEDGE))
         selected_category = st.selectbox('Choose a category:', ['All Categories'] + categories, key='nexus_category')
-        filtered_knowledge = [item for item in NEXUS_KNOWLEDGE if selected_category == 'All Categories' or item['category'] == selected_category]
+        filtered_knowledge = [
+            item for item in NEXUS_KNOWLEDGE
+            if selected_category == 'All Categories' or item['category'] == selected_category
+        ]
         st.caption(f'{len(filtered_knowledge)} available topic(s)')
         for item in filtered_knowledge:
             with st.expander(item['title']):
@@ -728,278 +1883,35 @@ def nexus_ai_page():
                 st.write(item['content'])
     st.divider()
     st.caption("NEXUS AI | The Engineer's Hub | Knowledge-Based Assistant")
-import math
-import ast
-import operator
-import html
 
-def calculator_evaluate(expression, angle_mode='DEG'):
-    expression = expression.replace('×', '*')
-    expression = expression.replace('÷', '/')
-    expression = expression.replace('−', '-')
-    expression = expression.replace('^', '**')
-    expression = expression.replace('π', 'pi')
-    expression = expression.replace('√', 'sqrt')
-    if not expression.strip():
-        raise ValueError('Enter an expression first.')
 
-    def sin_func(x):
-        return math.sin(math.radians(x)) if angle_mode == 'DEG' else math.sin(x)
+# ---------------------------------------------------------------------------
+# Router
+# ---------------------------------------------------------------------------
 
-    def cos_func(x):
-        return math.cos(math.radians(x)) if angle_mode == 'DEG' else math.cos(x)
+PAGE_FUNCTIONS = {
+    'Home': home_page,
+    'About Me': about_page,
+    'Educational Background': education_page,
+    'Developer Profile': developer_page,
+    'All-in-One Unit Converter': unit_page,
+    'Currency Converter': currency_page,
+    'BMI Calculator': bmi_page,
+    'NEXUS AI': nexus_ai_page,
+    'Chess Corner': chess_corner_page,
+    'Pokémon Encyclopedia': pokemon_encyclopedia_page,
+}
 
-    def tan_func(x):
-        return math.tan(math.radians(x)) if angle_mode == 'DEG' else math.tan(x)
-
-    def asin_func(x):
-        result = math.asin(x)
-        return math.degrees(result) if angle_mode == 'DEG' else result
-
-    def acos_func(x):
-        result = math.acos(x)
-        return math.degrees(result) if angle_mode == 'DEG' else result
-
-    def atan_func(x):
-        result = math.atan(x)
-        return math.degrees(result) if angle_mode == 'DEG' else result
-    functions = {'sin': sin_func, 'cos': cos_func, 'tan': tan_func, 'asin': asin_func, 'acos': acos_func, 'atan': atan_func, 'sqrt': math.sqrt, 'log': math.log10, 'ln': math.log, 'exp': math.exp, 'abs': abs, 'factorial': math.factorial, 'floor': math.floor, 'ceil': math.ceil}
-    variables = st.session_state.canon_variables
-    constants = {'pi': math.pi, 'e': math.e, 'Ans': st.session_state.canon_answer, **variables}
-    binary_operations = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
-    unary_operations = {ast.UAdd: operator.pos, ast.USub: operator.neg}
-
-    def calculate(node):
-        if isinstance(node, ast.Expression):
-            return calculate(node.body)
-        elif isinstance(node, ast.Constant):
-            if isinstance(node.value, (int, float)):
-                return node.value
-            raise ValueError('Invalid value.')
-        elif isinstance(node, ast.Name):
-            if node.id in constants:
-                return constants[node.id]
-            raise ValueError(f'Unknown variable: {node.id}')
-        elif isinstance(node, ast.BinOp):
-            operation = binary_operations.get(type(node.op))
-            if operation is None:
-                raise ValueError('Unsupported operation.')
-            left = calculate(node.left)
-            right = calculate(node.right)
-            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
-                raise ValueError('Exponent is too large.')
-            return operation(left, right)
-        elif isinstance(node, ast.UnaryOp):
-            operation = unary_operations.get(type(node.op))
-            if operation is None:
-                raise ValueError('Unsupported operation.')
-            return operation(calculate(node.operand))
-        elif isinstance(node, ast.Call):
-            if not isinstance(node.func, ast.Name):
-                raise ValueError('Invalid function.')
-            function_name = node.func.id
-            if function_name not in functions:
-                raise ValueError('Unknown function.')
-            if len(node.args) != 1 or node.keywords:
-                raise ValueError('This function requires one argument.')
-            argument = calculate(node.args[0])
-            if function_name == 'factorial':
-                if argument < 0 or not float(argument).is_integer():
-                    raise ValueError('Factorial requires a non-negative integer.')
-                if argument > 170:
-                    raise ValueError('Factorial input is too large.')
-            return functions[function_name](argument)
-        raise ValueError('Invalid mathematical expression.')
-    try:
-        tree = ast.parse(expression, mode='eval')
-        result = calculate(tree)
-        if isinstance(result, complex):
-            raise ValueError('Complex results are not supported.')
-        if not isinstance(result, (int, float)):
-            raise ValueError('Invalid result.')
-        if not math.isfinite(result):
-            raise ValueError('Result is outside the supported range.')
-        return result
-    except ZeroDivisionError:
-        raise ValueError('Cannot divide by zero.')
-    except OverflowError:
-        raise ValueError('Result is too large.')
-    except SyntaxError:
-        raise ValueError('Check your mathematical expression.')
-    except (ValueError, TypeError):
-        raise
-    except Exception:
-        raise ValueError('Unable to calculate this expression.')
-
-def calculator_format_result(value):
-    if isinstance(value, float):
-        if value.is_integer():
-            return str(int(value))
-        return f'{value:.12g}'
-    return str(value)
-
-def scientific_calculator_page():
-    defaults = {'canon_expression': '', 'canon_display_expression': '', 'canon_history': [], 'canon_answer': 0, 'canon_has_answer': False, 'canon_shift': False, 'canon_alpha': False, 'canon_angle': 'DEG', 'canon_show_modes': False, 'canon_variables': {'A': 0, 'B': 0, 'C': 0, 'D': 0, 'E': 0, 'X': 0, 'Y': 0, 'M': 0}}
-    for key, value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = value
-    page_heading('🧮 Scientific Calculator', 'Canon F-789SGA-inspired scientific calculator')
-    st.markdown('\n    <style>\n\n    /* OUTER CALCULATOR BODY */\n\n    div[data-testid="stVerticalBlockBorderWrapper"]:has(.canon-brand) {\n        max-width: 590px;\n        margin: 15px auto;\n        padding: 12px;\n        background: linear-gradient(145deg, #17283d, #0b1422);\n        border: 2px solid #52657a;\n        border-radius: 22px;\n        box-shadow: 0 12px 30px rgba(0,0,0,0.25);\n    }\n\n    /* CANON BRAND */\n\n    .canon-brand {\n        color: #ffffff;\n        font-size: 28px;\n        font-weight: 900;\n        letter-spacing: 4px;\n        margin-bottom: 4px;\n    }\n\n    .canon-model {\n        color: #aebed0;\n        font-size: 10px;\n        letter-spacing: 2px;\n        font-weight: 600;\n    }\n\n   /* LCD SCREEN */\n\n    .canon-screen {\n        background: #c4d5b0;\n        border: 5px solid #52657a;\n        border-radius: 10px;\n        padding: 16px;\n        margin-top: 22px;\n        margin-bottom: 18px;\n        color: #17251b;\n        box-shadow: inset 0 2px 8px rgba(0,0,0,0.2);\n    }\n\n    .canon-screen-label {\n        font-size: 10px;\n        font-weight: 800;\n        letter-spacing: 1.5px;\n        color: #405342;\n    }\n\n    .canon-expression {\n        min-height: 35px;\n        font-size: 20px;\n        font-weight: 600;\n        color: #17251b;\n        overflow-wrap: anywhere;\n        margin: 8px 0 14px;\n    }\n\n    .canon-result {\n        min-height: 35px;\n        font-size: 26px;\n        font-weight: 800;\n        color: #17251b;\n        overflow-wrap: anywhere;\n        text-align: right;\n        margin-top: 8px;\n    }\n    \n    /* MODE INDICATOR */\n\n    .canon-status {\n        padding: 11px;\n        background: #253950;\n        border: 1px solid #536b85;\n        border-radius: 8px;\n        color: #e2e8f0;\n        font-size: 11px;\n        font-weight: 800;\n        letter-spacing: 1px;\n        text-align: center;\n        margin-top: 27px;\n    }\n\n    /* KEYPAD */\n\n    [class*="st-key-canon_key_"] button {\n        min-height: 52px;\n        height: 52px;\n        width: 100%;\n        border-radius: 10px;\n        border: 1px solid #64758a;\n        background: linear-gradient(145deg, #354a63, #25374d);\n        color: #ffffff;\n        font-size: 14px;\n        font-weight: 800;\n        padding: 4px;\n        box-shadow: 0 3px 0 #111e2d;\n        transition: all 0.15s ease;\n    }\n\n    [class*="st-key-canon_key_"] button:hover {\n        background: #49627f;\n        border-color: #7dd3fc;\n        color: #ffffff;\n        transform: translateY(-1px);\n    }\n\n    /* SHIFT */\n\n    [class*="st-key-canon_key_0_0"] button {\n        background: #facc15;\n        color: #422006;\n        border-color: #eab308;\n        box-shadow: 0 3px 0 #a16207;\n    }\n\n    /* ALPHA */\n\n    [class*="st-key-canon_key_0_1"] button {\n        background: #f472b6;\n        color: #500724;\n        border-color: #ec4899;\n        box-shadow: 0 3px 0 #9d174d;\n    }\n\n    /* AC */\n\n    [class*="st-key-canon_key_0_4"] button {\n        background: #dc4545;\n        color: #ffffff;\n        border-color: #b91c1c;\n        box-shadow: 0 3px 0 #7f1d1d;\n    }\n\n    /* EQUALS */\n\n    [class*="st-key-canon_key_6_4"] button {\n        background: #16a34a;\n        color: #ffffff;\n        border-color: #15803d;\n        box-shadow: 0 3px 0 #14532d;\n    }\n\n    /* MOBILE */\n\n    @media (max-width: 600px) {\n\n        .canon-brand {\n            font-size: 23px;\n        }\n\n        .canon-expression {\n            font-size: 17px;\n        }\n\n        .canon-result {\n            font-size: 21px;\n        }\n\n        [class*="st-key-canon_key_"] button {\n            min-height: 43px;\n            height: 43px;\n            font-size: 11px;\n        }\n    }\n\n    </style>\n    ', unsafe_allow_html=True)
-    buttons = [[('SHIFT', 'SHIFT', 'SHIFT'), ('ALPHA', 'ALPHA', 'ALPHA'), ('MODE', 'MODE', 'MODE'), ('DEL', 'DEL', 'DEL'), ('AC', 'AC', 'AC')], [('x⁻¹', 'x⁻¹', 'x⁻¹'), ('sin', 'asin', 'A'), ('cos', 'acos', 'B'), ('tan', 'atan', 'C'), ('√', 'sqrt(', 'D')], [('x²', 'x³', 'E'), ('xʸ', 'xʸ', 'X'), ('log', '10^(', 'Y'), ('ln', 'exp(', 'M'), ('n!', 'factorial(', 'n!')], [('(', '(', '('), (')', ')', ')'), ('π', 'π', 'π'), ('e', 'e', 'e'), ('Ans', 'Ans', 'Ans')], [('7', '7', '7'), ('8', '8', '8'), ('9', '9', '9'), ('÷', '÷', '÷'), ('%', '%', '%')], [('4', '4', '4'), ('5', '5', '5'), ('6', '6', '6'), ('×', '×', '×'), ('−', '−', '−')], [('1', '1', '1'), ('2', '2', '2'), ('3', '3', '3'), ('+', '+', '+'), ('=', '=', '=')], [('0', '0', '0'), ('.', '.', '.'), ('EXP', 'EXP', 'EXP'), ('(-)', '(-)', '(-)'), ('M+', 'M+', 'M+')]]
-    with st.container(border=True):
-        st.markdown('\n        <div class="canon-brand">CANON</div>\n        <div class="canon-model">\n            SCIENTIFIC CALCULATOR · F-789SGA STYLE\n        </div>\n        ', unsafe_allow_html=True)
-        angle_col, mode_col = st.columns([1, 2])
-        with angle_col:
-            angle_mode = st.selectbox('ANGLE', ['DEG', 'RAD'], index=0 if st.session_state.canon_angle == 'DEG' else 1, key='canon_angle_selector')
-        st.session_state.canon_angle = angle_mode
-        with mode_col:
-            status = []
-            if st.session_state.canon_shift:
-                status.append('SHIFT')
-            if st.session_state.canon_alpha:
-                status.append('ALPHA')
-            status_text = ' + '.join(status) if status else 'NORMAL'
-            st.markdown(f'\n                <div class="canon-status">\n                    MODE: {status_text} &nbsp; | &nbsp;\n                    {angle_mode}\n                </div>\n                ', unsafe_allow_html=True)
-            display_expression = st.session_state.canon_expression or st.session_state.canon_display_expression or '0'
-            result_display = calculator_format_result(st.session_state.canon_answer) if st.session_state.canon_has_answer else ''
-            st.markdown(f'<div class="canon-screen">\n\n                    <div class="canon-screen-label">\n                        {st.session_state.canon_angle} MODE - EXPRESSION\n                    </div>\n\n                    <div class="canon-expression">\n                        {html.escape(str(display_expression))}\n                    </div>\n\n                    <div class="canon-screen-label">\n                        RESULT\n                    </div>\n\n                    <div class="canon-result">\n                        {html.escape(str(result_display))}\n                    </div>\n\n                </div>', unsafe_allow_html=True)
-        for row_index, row in enumerate(buttons):
-            cols = st.columns(5, gap='small')
-            for col_index, button_data in enumerate(row):
-                main_label, shift_label, alpha_label = button_data
-                if main_label in ['SHIFT', 'ALPHA']:
-                    label = main_label
-                elif st.session_state.canon_alpha:
-                    label = alpha_label
-                elif st.session_state.canon_shift:
-                    label = shift_label
-                else:
-                    label = main_label
-                with cols[col_index]:
-                    if st.button(label, key=f'canon_key_{row_index}_{col_index}', use_container_width=True):
-                        if main_label == 'SHIFT':
-                            st.session_state.canon_shift = not st.session_state.canon_shift
-                            st.session_state.canon_alpha = False
-                        elif main_label == 'ALPHA':
-                            st.session_state.canon_alpha = not st.session_state.canon_alpha
-                            st.session_state.canon_shift = False
-                        elif main_label == 'AC':
-                            st.session_state.canon_expression = ''
-                            st.session_state.canon_display_expression = ''
-                            st.session_state.canon_has_answer = False
-                            st.session_state.canon_shift = False
-                            st.session_state.canon_alpha = False
-                            st.session_state.pop('canon_error', None)
-                        elif main_label == 'DEL':
-                            st.session_state.canon_expression = st.session_state.canon_expression[:-1]
-                            st.session_state.canon_display_expression = ''
-                            st.session_state.canon_has_answer = False
-                        elif main_label == '=':
-                            try:
-                                expression_before = st.session_state.canon_expression
-                                if not expression_before.strip():
-                                    raise ValueError('Enter an expression first.')
-                                answer = calculator_evaluate(expression_before, st.session_state.canon_angle)
-                                st.session_state.canon_answer = answer
-                                st.session_state.canon_has_answer = True
-                                st.session_state.canon_display_expression = expression_before
-                                st.session_state.canon_expression = ''
-                                st.session_state.canon_history.insert(0, {'expression': expression_before, 'answer': calculator_format_result(answer)})
-                                st.session_state.pop('canon_error', None)
-                            except Exception as error:
-                                st.session_state.canon_error = str(error)
-                        elif main_label == 'M+':
-                            try:
-                                if st.session_state.canon_expression.strip():
-                                    current = calculator_evaluate(st.session_state.canon_expression, st.session_state.canon_angle)
-                                elif st.session_state.canon_has_answer:
-                                    current = st.session_state.canon_answer
-                                else:
-                                    raise ValueError('Enter a value before using M+.')
-                                st.session_state.canon_variables['M'] += current
-                                st.session_state.canon_expression = ''
-                                st.session_state.canon_display_expression = ''
-                                st.session_state.canon_has_answer = False
-                                st.session_state.pop('canon_error', None)
-                            except Exception as error:
-                                st.session_state.canon_error = str(error)
-                        elif main_label == 'MODE':
-                            st.session_state.canon_show_modes = not st.session_state.canon_show_modes
-                        else:
-                            if st.session_state.canon_alpha:
-                                selected = alpha_label
-                            elif st.session_state.canon_shift:
-                                selected = shift_label
-                            else:
-                                selected = main_label
-                            conversions = {'x⁻¹': '**(-1)', 'x²': '**2', 'x³': '**3', 'xʸ': '**(', '√': 'sqrt(', 'sin': 'sin(', 'cos': 'cos(', 'tan': 'tan(', 'asin': 'asin(', 'acos': 'acos(', 'atan': 'atan(', 'sqrt(': 'sqrt(', 'log': 'log(', 'ln': 'ln(', '10^(': '10**(', 'exp(': 'exp(', 'n!': 'factorial(', 'factorial(': 'factorial(', '%': '/100', '(-)': '-', 'EXP': '*10**(', 'π': 'pi', '÷': '/', '×': '*', '−': '-'}
-                            selected = conversions.get(selected, selected)
-                            starts_new_expression = selected[0:1].isdigit() or selected in ['.', '(', 'pi', 'e', 'Ans', 'sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sqrt(', 'log(', 'ln(', 'factorial(']
-                            if st.session_state.canon_has_answer:
-                                if starts_new_expression:
-                                    st.session_state.canon_expression = ''
-                                else:
-                                    st.session_state.canon_expression = calculator_format_result(st.session_state.canon_answer)
-                                st.session_state.canon_display_expression = ''
-                                st.session_state.canon_has_answer = False
-                            st.session_state.canon_expression += selected
-                            st.session_state.canon_shift = False
-                            st.session_state.canon_alpha = False
-                            st.session_state.pop('canon_error', None)
-                        st.rerun()
-    if 'canon_error' in st.session_state:
-        st.error(st.session_state.canon_error)
-        if st.button('Dismiss Error', key='canon_dismiss_error'):
-            del st.session_state.canon_error
-            st.rerun()
-    if st.session_state.canon_show_modes:
-        st.divider()
-        st.subheader('⚙️ Calculator Modes')
-        st.info('This calculator currently supports standard scientific calculations. Matrix, vector, statistics, and equation solver modes are not yet implemented.')
-        if st.button('Close Modes', key='canon_close_modes'):
-            st.session_state.canon_show_modes = False
-            st.rerun()
-    st.divider()
-    st.subheader('📜 Calculation History')
-    if st.session_state.canon_history:
-        for item in st.session_state.canon_history[:15]:
-            st.markdown(f"**{item['expression']}** = `{item['answer']}`")
-        if st.button('🗑️ Clear History', key='canon_clear_history'):
-            st.session_state.canon_history = []
-            st.rerun()
-    else:
-        st.caption('Your calculation history will appear here.')
-    st.divider()
-    with st.expander('🧠 Memory and Variables'):
-        for variable, value in st.session_state.canon_variables.items():
-            st.write(f'**{variable}:** {calculator_format_result(value)}')
-        st.caption('Variables can be used in expressions. They initially contain zero. M+ adds the current expression or answer to memory M.')
-    st.caption("Canon F-789SGA-inspired calculator | The Engineer's Hub")
 live_datetime_section()
+
 if not st.session_state.started:
     welcome_screen()
 else:
     navigation()
-    if st.session_state.page == 'Home':
-        home_page()
-    elif st.session_state.page == 'About Me':
-        about_page()
-    elif st.session_state.page == 'Educational Background':
-        education_page()
-    elif st.session_state.page == 'Developer Profile':
-        developer_page()
-    elif st.session_state.page == 'All-in-One Unit Converter':
-        unit_page()
-    elif st.session_state.page == 'Currency Converter':
-        currency_page()
-    elif st.session_state.page == 'BMI Calculator':
-        bmi_page()
-    elif st.session_state.page == 'Chess Corner':
-        chess_corner_page()
-    elif st.session_state.page == 'Pokémon Encyclopedia':
-        pokemon_encyclopedia_page()
-    elif st.session_state.page == 'NEXUS AI':
-        nexus_ai_page()
-    elif st.session_state.page == 'Scientific Calculator':
-        scientific_calculator_page()
-    st.markdown('\n    <div class="footer">\n        Developed by Gerald Brandon Angus Seriño<br>\n        © 2026 All Rights Reserved\n    </div>\n    ', unsafe_allow_html=True)
+    PAGE_FUNCTIONS.get(st.session_state.page, home_page)()
+    st.markdown("""
+    <div class="footer">
+        Developed by Gerald Brandon Angus Seriño<br>
+        © 2026 All Rights Reserved
+    </div>
+    """, unsafe_allow_html=True)
