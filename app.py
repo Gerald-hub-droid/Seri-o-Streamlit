@@ -1,14 +1,20 @@
 """
 The Engineer's Hub - application entry point.
-
-Run with:  streamlit run app.py
-
-Pages are registered in core/site.py and live in the `views/` folder. The floating site assistant
-(core/assistant.py) is drawn on every page from here. Shared styling lives in core/ui.py and
-personal information in core/profile_data.py (shown only on the Profile page).
 """
 
+# Make shared project packages discoverable on Streamlit Cloud.
+# This supports both:
+#   1. app.py and core/ in the same directory
+#   2. app.py inside a subfolder, with core/ in the repository root
+import sys
 from pathlib import Path
+
+APP_DIR = Path(__file__).resolve().parent
+REPO_ROOT = APP_DIR.parent
+
+for candidate in (APP_DIR, REPO_ROOT):
+    if (candidate / "core" / "__init__.py").is_file() and str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
 
 import streamlit as st
 
@@ -22,8 +28,9 @@ st.set_page_config(
     initial_sidebar_state='expanded',
 )
 
-LOGO = Path(__file__).resolve().parent / 'assets' / 'logo.svg'
-st.logo(LOGO, icon_image=LOGO)
+LOGO = APP_DIR / 'assets' / 'logo.svg'
+if LOGO.is_file():
+    st.logo(str(LOGO), icon_image=str(LOGO))
 
 sections = {}
 for page in PAGES:
