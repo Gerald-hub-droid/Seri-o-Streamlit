@@ -155,6 +155,13 @@ div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="t
     border-radius: 0;
     transform: skewX(-12deg);
 }
+[data-testid="stHeader"] nav,
+[data-testid="stHeader"] [role="navigation"] {
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), var(--surface)) !important;
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.45);
+    clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%);
+    padding: 0.5rem 1.5rem;
+}
 """
 
 
