@@ -31,7 +31,7 @@ for page in PAGES:
         st.Page(page['path'], title=page['title'], icon=page['icon'], default=page.get('default', False))
     )
 
-navigation = st.navigation(sections)
+navigation = st.navigation(sections, position='top')
 render_assistant_button(navigation)
 st.sidebar.caption("The Engineer's Hub · v2.1")
 navigation.run()
