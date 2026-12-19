@@ -497,14 +497,47 @@ def respond(prompt, ctx, page_key='home'):
 # UI: floating button + chat dialog
 # ---------------------------------------------------------------------------
 
+
 FAB_CSS = """
-.st-key-assistant_fab { position: fixed; right: 22px; bottom: 22px; z-index: 1000; width: auto !important; }
-.st-key-assistant_fab button { width: 60px; height: 60px; min-height: 60px; padding: 0; border-radius: 50%; font-size: 26px;
-  background: linear-gradient(135deg, var(--accent, #3b82f6), var(--accent2, #06b6d4)) !important; border: none !important;
-  box-shadow: 0 10px 28px rgba(0,0,0,.55); transition: transform .15s ease; }
-.st-key-assistant_fab button:hover { transform: scale(1.08); }
-.st-key-assistant_fab button p { font-size: 26px; }
+/* Compact floating assistant button */
+.st-key-assistant_fab {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    width: auto !important;
+}
+
+.st-key-assistant_fab button {
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    font-size: 20px !important;
+
+    background: linear-gradient(
+        135deg,
+        var(--accent, #3b82f6),
+        var(--accent2, #06b6d4)
+    ) !important;
+
+    border: 2px solid rgba(255,255,255,0.15) !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.35) !important;
+    transition: all 0.2s ease !important;
+}
+
+.st-key-assistant_fab button:hover {
+    transform: scale(1.08);
+    box-shadow: 0 7px 22px rgba(0,0,0,0.45) !important;
+}
+
+.st-key-assistant_fab button p {
+    font-size: 20px !important;
+    margin: 0 !important;
+}
 """
+
 
 _TOKEN_RE = re.compile(r'`[^`]*`|\*\*[^*]+\*\*|\S+|\s+')
 
@@ -609,7 +642,7 @@ def render_chat(page_key):
                                           args=(chip,), width='stretch')
 
 
-@st.dialog('💬 Site assistant', width='large')
+@st.dialog('💬 Site assistant', width='small')
 def assistant_dialog(page_key='home'):
     render_chat(page_key)
 
