@@ -13,13 +13,13 @@ import streamlit as st
 
 # theme key -> (accent, secondary accent)
 THEMES = {
-    'home': ('#3b82f6', '#06b6d4'),
-    'unit': ('#06b6d4', '#3b82f6'),
-    'currency': ('#22c55e', '#06b6d4'),
-    'bmi': ('#f97316', '#ef4444'),
-    'chess': ('#f59e0b', '#b45309'),
-    'pokemon': ('#ef4444', '#f59e0b'),
-    'profile': ('#10b981', '#3b82f6'),
+    'home':     {'accent': '#6366f1', 'accent2': '#ec4899'},
+    'unit':     {'accent': '#14b8a6', 'accent2': '#0ea5e9'},
+    'currency': {'accent': '#84cc16', 'accent2': '#10b981'},
+    'bmi':      {'accent': '#f97316', 'accent2': '#ef4444'},
+    'chess':    {'accent': '#eab308', 'accent2': '#92400e'},
+    'pokemon':  {'accent': '#ef4444', 'accent2': '#facc15'},
+    'profile':  {'accent': '#a855f7', 'accent2': '#22d3ee'},
 }
 
 
