@@ -139,14 +139,18 @@ div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="t
 .scale-labels { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.75rem; }
 
 /* angled top navigation bar */
-[data-testid="stNavigation"], [data-testid="stTopNavigation"] {
+[data-testid="stAppViewContainer"] nav,
+[data-testid="stMain"] nav,
+[data-testid="stNavigation"],
+[data-testid="stTopNav"] {
     background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), var(--surface)) !important;
     border-bottom: 1px solid rgba(var(--accent-rgb), 0.45);
     clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%);
     padding: 0.5rem 2.5rem;
+    margin-bottom: 1.2rem;
 }
-[data-testid="stNavigation"] a[aria-current="page"],
-[data-testid="stTopNavigation"] a[aria-current="page"] {
+[data-testid="stAppViewContainer"] nav a[aria-current="page"],
+[data-testid="stMain"] nav a[aria-current="page"] {
     background: rgba(var(--accent-rgb), 0.3) !important;
     border-radius: 0;
     transform: skewX(-12deg);
