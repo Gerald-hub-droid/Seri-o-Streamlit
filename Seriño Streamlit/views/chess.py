@@ -109,15 +109,230 @@ def tab_basics():
                 st.write(description)
 
 
+
 def tab_openings():
-    st.write(
-        'Chess openings are the first moves of a game. They help players control the center, develop their '
-        'pieces, protect their king, and prepare for the middle game.'
+    st.markdown(
+        """
+        <style>
+        .opening-hero {
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(56, 189, 248, .25);
+            background: linear-gradient(120deg,
+                rgba(30, 64, 175, .22),
+                rgba(8, 145, 178, .08));
+            margin: 8px 0 22px 0;
+        }
+        .opening-hero-tag {
+            color: #38bdf8;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        .opening-hero-title {
+            font-size: 27px;
+            font-weight: 800;
+            margin: 8px 0;
+        }
+        .opening-hero-text {
+            font-size: 14px;
+            line-height: 1.7;
+            opacity: .75;
+        }
+        .opening-card {
+            min-height: 155px;
+            padding: 18px;
+            border: 1px solid rgba(148, 163, 184, .22);
+            border-radius: 13px;
+            background: rgba(100, 116, 139, .07);
+            margin-bottom: 8px;
+        }
+        .opening-card-category {
+            color: #38bdf8;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            margin-bottom: 9px;
+        }
+        .opening-card-title {
+            font-size: 17px;
+            font-weight: 750;
+            margin-bottom: 9px;
+        }
+        .opening-card-moves {
+            font-family: monospace;
+            font-size: 12px;
+            opacity: .8;
+            line-height: 1.6;
+        }
+        .opening-detail {
+            border: 1px solid rgba(56, 189, 248, .3);
+            border-radius: 15px;
+            padding: 22px;
+            background: rgba(14, 165, 233, .06);
+            margin-top: 20px;
+        }
+        .opening-detail-label {
+            color: #38bdf8;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+        }
+        .opening-detail-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 7px 0 12px 0;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
-    for title, caption, openings in OPENING_GROUPS:
-        st.markdown(f'### {title}')
-        st.caption(caption)
-        render_cards([(name, f'**Starting moves:** `{moves}`', text) for name, moves, text in openings])
+
+    st.markdown(
+        """
+        <div class="opening-hero">
+            <div class="opening-hero-tag">CHESS KNOWLEDGE CENTER</div>
+            <div class="opening-hero-title">♟ Chess Opening Explorer</div>
+            <div class="opening-hero-text">
+                Discover classical and modern chess openings.
+                Explore their starting moves, understand their ideas,
+                and find the opening that matches your playing style.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Prepare the existing opening data.
+    all_openings = []
+    for category, caption, openings in OPENING_GROUPS:
+        for name, moves, explanation in openings:
+            all_openings.append({
+                "category": category,
+                "caption": caption,
+                "name": name,
+                "moves": moves,
+                "explanation": explanation,
+            })
+
+    # Search and category filters.
+    filter_col, search_col = st.columns([1, 2])
+
+    with filter_col:
+        categories = ["All Categories"] + [
+            group[0] for group in OPENING_GROUPS
+        ]
+        selected_category = st.selectbox(
+            "Opening category",
+            categories,
+            key="opening_category_filter",
+        )
+
+    with search_col:
+        query = st.text_input(
+            "Search openings",
+            placeholder="Search by opening name or moves...",
+            key="opening_search",
+        ).strip().lower()
+
+    filtered = [
+        item for item in all_openings
+        if (
+            selected_category == "All Categories"
+            or item["category"] == selected_category
+        )
+        and (
+            not query
+            or query in item["name"].lower()
+            or query in item["moves"].lower()
+            or query in item["explanation"].lower()
+        )
+    ]
+
+    st.caption(
+        f"Showing {len(filtered)} of {len(all_openings)} chess openings"
+    )
+
+    if not filtered:
+        st.warning("No openings found. Try another search.")
+        return
+
+    # Opening selection.
+    opening_lookup = {
+        item["name"]: item for item in filtered
+    }
+
+    current_name = st.session_state.get("selected_chess_opening")
+
+    if current_name not in opening_lookup:
+        current_name = filtered[0]["name"]
+        st.session_state["selected_chess_opening"] = current_name
+
+    st.markdown("### Browse Openings")
+
+    for start in range(0, len(filtered), 2):
+        cols = st.columns(2, gap="medium")
+
+        for col, item in zip(cols, filtered[start:start + 2]):
+            with col:
+                selected = item["name"] == current_name
+
+                st.markdown(
+                    f"""
+                    <div class="opening-card">
+                        <div class="opening-card-category">
+                            {item["category"].upper()}
+                        </div>
+                        <div class="opening-card-title">
+                            ♞ {item["name"]}
+                        </div>
+                        <div class="opening-card-moves">
+                            {item["moves"]}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                if st.button(
+                    "✓ Selected" if selected else "Explore opening →",
+                    key=f"opening_{item['name']}",
+                    type="primary" if selected else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state["selected_chess_opening"] = item["name"]
+                    st.rerun()
+
+    # Selected opening details.
+    selected_item = opening_lookup[
+        st.session_state["selected_chess_opening"]
+    ]
+
+    st.markdown(
+        f"""
+        <div class="opening-detail">
+            <div class="opening-detail-label">OPENING DETAILS</div>
+            <div class="opening-detail-title">
+                ♟ {selected_item["name"]}
+            </div>
+            <div style="font-size:12px;opacity:.7;">
+                {selected_item["category"]}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("#### Starting Moves")
+    st.code(selected_item["moves"], language=None)
+
+    st.markdown("#### Opening Idea")
+    st.write(selected_item["explanation"])
+
+    st.caption(
+        "Tip: Study the opening moves and understand the ideas behind "
+        "them instead of memorizing moves alone."
+    )
 
 
 def tab_tactics():
