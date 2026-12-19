@@ -137,6 +137,20 @@ div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="t
 .scale-bar div { height: 100%; }
 .scale-marker { position: absolute; top: -9px; width: 4px; height: 34px; background: #fff; border-radius: 2px; box-shadow: 0 0 8px rgba(255,255,255,.8); }
 .scale-labels { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.75rem; }
+
+/* angled top navigation bar */
+[data-testid="stNavigation"], [data-testid="stTopNavigation"] {
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), var(--surface)) !important;
+    border-bottom: 1px solid rgba(var(--accent-rgb), 0.45);
+    clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%);
+    padding: 0.5rem 2.5rem;
+}
+[data-testid="stNavigation"] a[aria-current="page"],
+[data-testid="stTopNavigation"] a[aria-current="page"] {
+    background: rgba(var(--accent-rgb), 0.3) !important;
+    border-radius: 0;
+    transform: skewX(-12deg);
+}
 """
 
 
