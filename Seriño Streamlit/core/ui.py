@@ -151,10 +151,18 @@ def greeting():
 
 def setup_page(theme, title, subtitle='', icon='', pills=(), header=True):
     """Inject the shared CSS with this page's accent colors and (optionally) render the page header."""
-    accent, accent2 = THEMES.get(theme, THEMES['home'])
+    theme_colors = THEMES.get(theme, THEMES['home'])
+    accent, accent2 = theme_colors['accent'], theme_colors['accent2']
+    extra_css = (
+        ".stApp { background: radial-gradient(circle at 100% 0%, "
+        "rgba(var(--accent-rgb), 0.16), transparent 55%), var(--bg) !important; }"
+        "section[data-testid='stSidebar'] { background: linear-gradient(180deg, "
+        "rgba(var(--accent-rgb), 0.14), var(--bg) 70%) !important; }"
+    )
     st.markdown(
-        f"<style>{_BASE_CSS}:root{{--accent:{accent};--accent2:{accent2};"
-        f"--accent-rgb:{_rgb(accent)};--accent2-rgb:{_rgb(accent2)};}}</style>",
+        f"<style>{_BASE_CSS}{extra_css}:root{{--accent:{accent};--accent2:{accent2};"
+        f"--accent-rgb:{_rgb(accent)};--accent2-rgb:{_rgb(accent2)};"
+        "--bg:#0b0f19;--surface:#151b2b;--surface-2:#1c2438;--border:#252f47;}</style>",
         unsafe_allow_html=True,
     )
     if not header:
