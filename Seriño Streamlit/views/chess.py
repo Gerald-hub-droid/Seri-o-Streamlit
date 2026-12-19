@@ -1,7 +1,9 @@
 """Chess Corner: history, rules, openings, tactics, legends and a searchable glossary."""
 
 from pathlib import Path
-
+import re
+import chess
+import chess.svg
 import requests
 import streamlit as st
 from PIL import Image
@@ -110,78 +112,58 @@ def tab_basics():
 
 
 
+
 def tab_openings():
     st.markdown(
         """
         <style>
-        .opening-hero {
+        .trainer-hero {
             padding: 25px;
             border-radius: 16px;
-            border: 1px solid rgba(56, 189, 248, .25);
             background: linear-gradient(120deg,
-                rgba(30, 64, 175, .22),
-                rgba(8, 145, 178, .08));
-            margin: 8px 0 22px 0;
+                rgba(30,64,175,.25),
+                rgba(8,145,178,.10));
+            border: 1px solid rgba(56,189,248,.25);
+            margin-bottom: 20px;
         }
-        .opening-hero-tag {
+        .trainer-tag {
             color: #38bdf8;
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 2px;
         }
-        .opening-hero-title {
+        .trainer-title {
             font-size: 27px;
             font-weight: 800;
             margin: 8px 0;
         }
-        .opening-hero-text {
+        .trainer-description {
             font-size: 14px;
             line-height: 1.7;
             opacity: .75;
         }
-        .opening-card {
-            min-height: 155px;
+        .trainer-panel {
             padding: 18px;
-            border: 1px solid rgba(148, 163, 184, .22);
-            border-radius: 13px;
-            background: rgba(100, 116, 139, .07);
-            margin-bottom: 8px;
+            border-radius: 14px;
+            border: 1px solid rgba(148,163,184,.22);
+            background: rgba(100,116,139,.07);
+            margin-bottom: 12px;
         }
-        .opening-card-category {
-            color: #38bdf8;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1.3px;
-            margin-bottom: 9px;
-        }
-        .opening-card-title {
-            font-size: 17px;
-            font-weight: 750;
-            margin-bottom: 9px;
-        }
-        .opening-card-moves {
-            font-family: monospace;
-            font-size: 12px;
-            opacity: .8;
-            line-height: 1.6;
-        }
-        .opening-detail {
-            border: 1px solid rgba(56, 189, 248, .3);
-            border-radius: 15px;
-            padding: 22px;
-            background: rgba(14, 165, 233, .06);
-            margin-top: 20px;
-        }
-        .opening-detail-label {
+        .trainer-label {
             color: #38bdf8;
             font-size: 10px;
             font-weight: 800;
             letter-spacing: 1.5px;
         }
-        .opening-detail-title {
-            font-size: 24px;
+        .trainer-opening-name {
+            font-size: 22px;
             font-weight: 800;
-            margin: 7px 0 12px 0;
+            margin: 6px 0;
+        }
+        .trainer-move {
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.8;
         }
         </style>
         """,
@@ -190,21 +172,22 @@ def tab_openings():
 
     st.markdown(
         """
-        <div class="opening-hero">
-            <div class="opening-hero-tag">CHESS KNOWLEDGE CENTER</div>
-            <div class="opening-hero-title">♟ Chess Opening Explorer</div>
-            <div class="opening-hero-text">
-                Discover classical and modern chess openings.
-                Explore their starting moves, understand their ideas,
-                and find the opening that matches your playing style.
+        <div class="trainer-hero">
+            <div class="trainer-tag">CHESS LEARNING CENTER</div>
+            <div class="trainer-title">♟ Interactive Opening Trainer</div>
+            <div class="trainer-description">
+                Explore famous chess openings, follow their moves on the
+                board, and understand the ideas behind each position.
+                Learn one move at a time.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Prepare the existing opening data.
+    # Collect all existing opening data.
     all_openings = []
+
     for category, caption, openings in OPENING_GROUPS:
         for name, moves, explanation in openings:
             all_openings.append({
@@ -215,123 +198,266 @@ def tab_openings():
                 "explanation": explanation,
             })
 
-    # Search and category filters.
+    if not all_openings:
+        st.info("No chess openings are currently available.")
+        return
+
+    # Search and category selection.
     filter_col, search_col = st.columns([1, 2])
 
     with filter_col:
         categories = ["All Categories"] + [
             group[0] for group in OPENING_GROUPS
         ]
-        selected_category = st.selectbox(
+
+        category_filter = st.selectbox(
             "Opening category",
             categories,
-            key="opening_category_filter",
+            key="trainer_category",
         )
 
     with search_col:
-        query = st.text_input(
-            "Search openings",
-            placeholder="Search by opening name or moves...",
-            key="opening_search",
+        search = st.text_input(
+            "Find an opening",
+            placeholder="Search opening name...",
+            key="trainer_search",
         ).strip().lower()
 
     filtered = [
         item for item in all_openings
         if (
-            selected_category == "All Categories"
-            or item["category"] == selected_category
+            category_filter == "All Categories"
+            or item["category"] == category_filter
         )
         and (
-            not query
-            or query in item["name"].lower()
-            or query in item["moves"].lower()
-            or query in item["explanation"].lower()
+            not search
+            or search in item["name"].lower()
+            or search in str(item["moves"]).lower()
         )
     ]
 
-    st.caption(
-        f"Showing {len(filtered)} of {len(all_openings)} chess openings"
-    )
-
     if not filtered:
-        st.warning("No openings found. Try another search.")
+        st.warning("No matching openings found.")
         return
 
-    # Opening selection.
-    opening_lookup = {
-        item["name"]: item for item in filtered
-    }
+    # Select an opening.
+    opening_names = [item["name"] for item in filtered]
 
-    current_name = st.session_state.get("selected_chess_opening")
+    selected_name = st.selectbox(
+        "Select an opening",
+        opening_names,
+        key="trainer_selected_opening",
+    )
 
-    if current_name not in opening_lookup:
-        current_name = filtered[0]["name"]
-        st.session_state["selected_chess_opening"] = current_name
+    selected = next(
+        item for item in filtered
+        if item["name"] == selected_name
+    )
 
-    st.markdown("### Browse Openings")
+    # Reset the board whenever the selected opening changes.
+    if st.session_state.get("trainer_previous_opening") != selected_name:
+        st.session_state["trainer_previous_opening"] = selected_name
+        st.session_state["trainer_ply"] = 0
 
-    for start in range(0, len(filtered), 2):
-        cols = st.columns(2, gap="medium")
+    # Convert the stored move notation into legal chess moves.
+    def parse_opening_moves(move_text):
+        board = chess.Board()
+        positions = [board.copy()]
+        parsed_moves = []
+        errors = []
 
-        for col, item in zip(cols, filtered[start:start + 2]):
-            with col:
-                selected = item["name"] == current_name
+        notation = str(move_text or "")
 
-                st.markdown(
-                    f"""
-                    <div class="opening-card">
-                        <div class="opening-card-category">
-                            {item["category"].upper()}
-                        </div>
-                        <div class="opening-card-title">
-                            ♞ {item["name"]}
-                        </div>
-                        <div class="opening-card-moves">
-                            {item["moves"]}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+        # Remove move numbers, comments, and common annotation symbols.
+        notation = re.sub(r"\{[^}]*\}", " ", notation)
+        notation = re.sub(r"\([^)]*\)", " ", notation)
+        notation = re.sub(r"\d+\.(?:\.\.)?", " ", notation)
 
-                if st.button(
-                    "✓ Selected" if selected else "Explore opening →",
-                    key=f"opening_{item['name']}",
-                    type="primary" if selected else "secondary",
-                    width="stretch",
-                ):
-                    st.session_state["selected_chess_opening"] = item["name"]
-                    st.rerun()
+        tokens = notation.split()
 
-    # Selected opening details.
-    selected_item = opening_lookup[
-        st.session_state["selected_chess_opening"]
-    ]
+        for token in tokens:
+            token = token.strip()
 
+            if not token or token in {
+                "1-0", "0-1", "1/2-1/2", "*", "e.p."
+            }:
+                continue
+
+            token = re.sub(r"[!?]+$", "", token)
+
+            try:
+                move = board.parse_san(token)
+                parsed_moves.append(move)
+                board.push(move)
+                positions.append(board.copy())
+            except ValueError:
+                errors.append(token)
+                break
+
+        return positions, parsed_moves, errors
+
+    positions, moves, errors = parse_opening_moves(selected["moves"])
+
+    # Keep the current position within valid bounds.
+    current_ply = st.session_state.get("trainer_ply", 0)
+    current_ply = max(0, min(current_ply, len(moves)))
+    st.session_state["trainer_ply"] = current_ply
+
+    board = positions[current_ply]
+
+    st.markdown("---")
+
+    # Opening information.
     st.markdown(
         f"""
-        <div class="opening-detail">
-            <div class="opening-detail-label">OPENING DETAILS</div>
-            <div class="opening-detail-title">
-                ♟ {selected_item["name"]}
-            </div>
-            <div style="font-size:12px;opacity:.7;">
-                {selected_item["category"]}
+        <div class="trainer-panel">
+            <div class="trainer-label">{selected["category"].upper()}</div>
+            <div class="trainer-opening-name">{selected["name"]}</div>
+            <div style="font-size:13px;opacity:.7;">
+                {selected["caption"]}
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.markdown("#### Starting Moves")
-    st.code(selected_item["moves"], language=None)
+    # Board and move information.
+    board_col, info_col = st.columns([1.25, 1], gap="large")
 
-    st.markdown("#### Opening Idea")
-    st.write(selected_item["explanation"])
+    with board_col:
+        st.markdown("### Chessboard")
+
+        st.html(
+            chess.svg.board(
+                board=board,
+                size=480,
+                coordinates=True,
+                colors={
+                    "square light": "#f0d9b5",
+                    "square dark": "#b58863",
+                    "margin": "#202b3c",
+                    "coord": "#dbeafe",
+                },
+            )
+        )
+
+        st.caption(
+            f"Position {current_ply} of {len(moves)} moves"
+        )
+
+        # Board navigation.
+        previous_col, restart_col, next_col = st.columns(3)
+
+        with previous_col:
+            if st.button(
+                "← Previous",
+                disabled=current_ply == 0,
+                width="stretch",
+            ):
+                st.session_state["trainer_ply"] = current_ply - 1
+                st.rerun()
+
+        with restart_col:
+            if st.button("↺ Restart", width="stretch"):
+                st.session_state["trainer_ply"] = 0
+                st.rerun()
+
+        with next_col:
+            if st.button(
+                "Next →",
+                disabled=current_ply >= len(moves),
+                type="primary",
+                width="stretch",
+            ):
+                st.session_state["trainer_ply"] = current_ply + 1
+                st.rerun()
+
+    with info_col:
+        st.markdown("### Move Explorer")
+
+        if current_ply == 0:
+            st.info("Starting position. Begin exploring the opening.")
+        else:
+            last_move = moves[current_ply - 1]
+
+            st.markdown(
+                f"""
+                <div class="trainer-panel">
+                    <div class="trainer-label">LAST PLAYED MOVE</div>
+                    <div class="trainer-opening-name">
+                        {positions[current_ply - 1].san(last_move)}
+                    </div>
+                    <div style="font-size:12px;opacity:.7;">
+                        {"White" if positions[current_ply - 1].turn else "Black"} played this move.
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        st.markdown("#### Opening Move Sequence")
+
+        if not moves:
+            st.caption("No valid moves were found in the stored notation.")
+        else:
+            for index in range(0, len(moves), 2):
+                move_number = index // 2 + 1
+                white_move = positions[index].san(moves[index])
+
+                if index + 1 < len(moves):
+                    black_move = positions[index + 1].san(moves[index + 1])
+                else:
+                    black_move = "—"
+
+                move_col, white_col, black_col = st.columns([0.6, 1, 1])
+
+                with move_col:
+                    st.caption(str(move_number) + ".")
+
+                with white_col:
+                    if st.button(
+                        white_move,
+                        key=f"white_move_{selected_name}_{index}",
+                        type="primary" if current_ply == index + 1 else "secondary",
+                        width="stretch",
+                    ):
+                        st.session_state["trainer_ply"] = index + 1
+                        st.rerun()
+
+                with black_col:
+                    if index + 1 < len(moves):
+                        if st.button(
+                            black_move,
+                            key=f"black_move_{selected_name}_{index}",
+                            type="primary" if current_ply == index + 2 else "secondary",
+                            width="stretch",
+                        ):
+                            st.session_state["trainer_ply"] = index + 2
+                            st.rerun()
+                    else:
+                        st.caption("—")
+
+    # Opening explanation.
+    st.markdown("---")
+    st.markdown("### ♟ Understanding the Opening")
+
+    st.write(selected["explanation"])
+
+    if current_ply == len(moves):
+        st.success("You have reached the end of this opening's recorded move sequence!")
+
+    if errors:
+        st.warning(
+            "The move sequence could not be fully replayed. "
+            f"Check this notation in your chess data: {', '.join(errors)}"
+        )
+
+    with st.expander("View complete move notation"):
+        st.code(str(selected["moves"]), language=None)
 
     st.caption(
-        "Tip: Study the opening moves and understand the ideas behind "
-        "them instead of memorizing moves alone."
+        "Learning tip: Pay attention to center control, piece development, "
+        "king safety, and how each move supports the overall position."
     )
 
 
