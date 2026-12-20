@@ -177,8 +177,10 @@ def tab_openings():
         folder = OPENING_GROUP_FOLDERS.get(normalized) or _slugify(normalized).removesuffix(".png")
 
         cards = []
-        for name, moves, text in openings:
-            img_path = _resolve_asset("openings", folder, _slugify(name))
+        for entry in openings:
+            name, moves, text = entry[:3]
+            filename = entry[3] if len(entry) > 3 and entry[3] else _slugify(name)
+            img_path = _resolve_asset("openings", folder, filename)
             cards.append((name, f"**Starting moves:** `{moves}`", text, img_path))
         render_cards(cards)
 
