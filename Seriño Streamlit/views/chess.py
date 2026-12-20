@@ -102,7 +102,7 @@ def tab_basics():
                     overflow: hidden;
                 ">
                     <img
-                        src="data:image/png;base64,{image_data}"
+                        src="data:image/jpg;base64,{image_data}"
                         style="
                             width: 100%;
                             height: 100%;
