@@ -1,10 +1,10 @@
 """Site assistant: a floating helper available on every page.
 
 It can
-  - take you to any page (and open tools pre-filled with your numbers),
-  - answer quick conversions, BMI checks and arithmetic,
-  - look up chess terms, openings, tactics and Pokémon,
-  - explain how each page works.
+- take you to any page (and open tools pre-filled with your numbers),
+- answer quick conversions, BMI checks and arithmetic,
+- look up chess terms, openings, tactics and Pokémon,
+- explain how each page works.
 
 It is a rule-based assistant that knows this website. It is not a general-purpose AI.
 Personal details of the site owner are never given out in chat; it points to the Profile page instead.
@@ -272,7 +272,8 @@ def _build_chess_index():
         for term, meaning in terms:
             items.append(('term', term, meaning, ''))
     for _, _, openings in cd.OPENING_GROUPS:
-        for name, moves, text in openings:
+        for entry in openings:
+            name, moves, text = entry[:3]
             items.append(('opening', name, text, moves))
     for _, tactics in cd.TACTICS.items():
         for name, text, example in tactics:
@@ -429,14 +430,13 @@ def respond(prompt, ctx, page_key='home'):
     if re.search(r'\b(contact|email|e-mail|phone|reach|message)\b.*\b(developer|owner|creator|author|him|her|them|you)\b|'
                  r'\bhow (can|do) i (contact|reach)\b|\bwho (made|created|built|developed|owns|is behind)\b|'
                  r'\b(developer|creator|owner|author)\b', low):
-        profile = page_by_key('profile')
         return Reply("Everything about the person behind this site, including education and contact details, lives on "
                      'the **Profile** page. I keep personal details out of the chat.',
                      actions=[_open_action('profile', 'Open Profile')], chips=_page_chips(page_key)[:2])
     if re.search(r'\b(privacy|private|store|stored|saved|track|tracking|cookies?|login|log in|sign in|account|password)\b', low):
         return Reply('There is no account or login. What you type into the assistant is kept only for this browser '
-                     'session. Currency rates come from Frankfurter, Pokémon data from PokéAPI, and some chess images '
-                     'from Wikimedia Commons.', chips=['What can you do?'])
+                     'session. Currency rates come from Frankfurter, and Pokémon data comes from PokéAPI.',
+                     chips=['What can you do?'])
     if re.search(r'\b(offline|internet|connection|wifi|wi-fi)\b', low):
         return Reply('The Unit Converter, BMI Calculator and most of the Chess Corner work on their own. The Currency '
                      'Converter and the Pokédex fetch live data, so they need an internet connection.',
