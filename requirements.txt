@@ -2,4 +2,3 @@ streamlit>=1.68
 requests
 Pillow
 pandas
-python-chess
