@@ -128,10 +128,20 @@ def tab_openings():
 
 
 def tab_tactics():
-    st.write('Common and advanced chess tactics, each with an explanation and a practical example.')
+    st.markdown(
+        "Explore important tactical patterns used to win material, "
+        "create threats, and deliver checkmate."
+    )
+
     for category, tactics in TACTICS.items():
-        st.markdown(f'### {category}')
-        render_cards([(name, None, f'{text}\n\n*Example: {example}*') for name, text, example in tactics])
+        st.markdown(f"### {category}")
+
+        for name, definition, example in tactics:
+            with st.expander(name, expanded=False):
+                st.markdown(definition)
+
+                st.markdown("**Example**")
+                st.caption(example)
 
 
 def tab_players():
