@@ -88,6 +88,9 @@ def tab_basics():
 
     with col2:
         hero_image = ASSETS_DIR / "chess" / "chess_hero.jpg"
+        
+st.write("Image path:", hero_image)
+st.write("Image exists:", hero_image.exists())
 
         if hero_image.exists():
             image_data = base64.b64encode(hero_image.read_bytes()).decode()
