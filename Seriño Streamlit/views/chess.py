@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import base64
 import requests
 import streamlit as st
 from PIL import Image
@@ -68,39 +69,92 @@ def render_cards(items, columns=2):
 
 def tab_basics():
     st.subheader('What is Chess?')
+
     col1, col2 = st.columns([1.4, 1], gap='large')
+
     with col1:
         st.write(
             "Chess is a two-player strategy board game played on an 8 × 8 board consisting of 64 squares.\n\n"
             "Each player begins with 16 pieces. The objective is to checkmate the opponent's king.\n\n"
             'Chess develops logical thinking, patience, planning, concentration, and problem-solving skills.'
         )
+
         st.subheader('History')
         st.write(
             'Chess originated from an ancient Indian strategy game called Chaturanga, which developed around '
             'the 6th century.\n\nIt spread through Persia and the Islamic world before reaching Europe. '
             'Over time, its rules developed into the modern game.'
         )
+
     with col2:
-        chess_image('wooden chess board chess pieces', 'A traditional chess set')
+        hero_image = IMAGES_DIR / "chess_hero.png"
+
+        if hero_image.exists():
+            image_data = base64.b64encode(hero_image.read_bytes()).decode()
+
+            st.markdown(
+                f"""
+                <div style="
+                    width: 100%;
+                    height: 390px;
+                    display: flex;
+                    align-items: center;
+                    overflow: hidden;
+                ">
+                    <img
+                        src="data:image/png;base64,{image_data}"
+                        style="
+                            width: 100%;
+                            height: 100%;
+                            object-fit: cover;
+                            object-position: center;
+                            mask-image: linear-gradient(
+                                to right,
+                                transparent 0%,
+                                rgba(0,0,0,0.15) 12%,
+                                rgba(0,0,0,0.65) 35%,
+                                black 65%
+                            );
+                            -webkit-mask-image: linear-gradient(
+                                to right,
+                                transparent 0%,
+                                rgba(0,0,0,0.15) 12%,
+                                rgba(0,0,0,0.65) 35%,
+                                black 65%
+                            );
+                        "
+                    >
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
     st.subheader('The Six Chess Pieces')
+
     for start in range(0, len(PIECES), 3):
         cols = st.columns(3)
+
         for col, (symbol, name, text) in zip(cols, PIECES[start:start + 3]):
             with col:
                 with st.container(border=True):
-                    st.markdown(f"<div style='text-align:center;font-size:56px;line-height:1.1'>{symbol}</div>",
-                                unsafe_allow_html=True)
-                    st.markdown(f"<div style='text-align:center'><b>{name}</b></div>", unsafe_allow_html=True)
+                    st.markdown(
+                        f"<div style='text-align:center;font-size:56px;line-height:1.1'>{symbol}</div>",
+                        unsafe_allow_html=True
+                    )
+                    st.markdown(
+                        f"<div style='text-align:center'><b>{name}</b></div>",
+                        unsafe_allow_html=True
+                    )
                     st.caption(text)
 
     left, right = st.columns(2, gap='large')
+
     with left:
         st.subheader('Basic Rules')
         for rule, explanation in RULES.items():
             with st.expander(rule):
                 st.write(explanation)
+
     with right:
         st.subheader('Three Phases of Chess')
         for name, description in PHASES:
