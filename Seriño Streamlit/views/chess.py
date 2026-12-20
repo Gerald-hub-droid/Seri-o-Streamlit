@@ -11,7 +11,7 @@ from core.ui import setup_page
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = next((p for p in (ROOT / 'images', Path('images')) if p.exists()), ROOT / 'images')
-
+ASSETS_DIR = ROOT / "assets"
 
 from core.chess_data import GLOSSARY, OPENING_GROUPS, PHASES, PIECES, PLAYERS, RULES, TACTICS
 
@@ -87,7 +87,7 @@ def tab_basics():
         )
 
     with col2:
-        hero_image = IMAGES_DIR / "chess_hero.png"
+        hero_image = ASSETS_DIR / "chess" / "chess_hero.jpg"
 
         if hero_image.exists():
             image_data = base64.b64encode(hero_image.read_bytes()).decode()
