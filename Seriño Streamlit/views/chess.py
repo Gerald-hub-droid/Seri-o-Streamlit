@@ -109,15 +109,33 @@ def tab_basics():
                 st.write(description)
 
 
+
 def tab_openings():
     st.write(
         'Chess openings are the first moves of a game. They help players control the center, develop their '
         'pieces, protect their king, and prepare for the middle game.'
     )
+
     for title, caption, openings in OPENING_GROUPS:
         st.markdown(f'### {title}')
         st.caption(caption)
-        render_cards([(name, f'**Starting moves:** `{moves}`', text) for name, moves, text in openings])
+
+        cards = []
+
+        for opening in openings:
+            if not isinstance(opening, (tuple, list)) or len(opening) != 3:
+                st.warning(f'Invalid opening entry: {opening}')
+                continue
+
+            name, moves, description = opening
+
+            cards.append((
+                name,
+                f'**Starting moves:** `{moves}`',
+                description
+            ))
+
+        render_cards(cards, columns=2)
 
 
 def tab_tactics():
