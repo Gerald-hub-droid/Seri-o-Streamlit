@@ -88,46 +88,26 @@ def tab_basics():
 
     with col2:
         hero_image = ASSETS_DIR / "chess" / "chess_hero.jpg"
-        
+
         if hero_image.exists():
             image_data = base64.b64encode(hero_image.read_bytes()).decode()
 
-            st.markdown(
-                f"""
-                <div style="
-                    width: 100%;
-                    height: 390px;
-                    display: flex;
-                    align-items: center;
-                    overflow: hidden;
-                ">
-                    <img
-                        src="data:image/jpg;base64,{image_data}"
-                        style="
-                            width: 100%;
-                            height: 100%;
-                            object-fit: cover;
-                            object-position: center;
-                            mask-image: linear-gradient(
-                                to right,
-                                transparent 0%,
-                                rgba(0,0,0,0.15) 12%,
-                                rgba(0,0,0,0.65) 35%,
-                                black 65%
-                            );
-                            -webkit-mask-image: linear-gradient(
-                                to right,
-                                transparent 0%,
-                                rgba(0,0,0,0.15) 12%,
-                                rgba(0,0,0,0.65) 35%,
-                                black 65%
-                            );
-                        "
-                    >
-                </div>
-                """,
-                unsafe_allow_html=True
+            mask = (
+                "linear-gradient(to right, transparent 0%, "
+                "rgba(0,0,0,0.6) 12%, black 30%)"
             )
+            html = (
+                '<div style="width:100%;height:340px;overflow:hidden;'
+                'border-radius:12px;margin-top:4px;">'
+                f'<img src="data:image/jpeg;base64,{image_data}" '
+                'style="width:100%;height:100%;object-fit:cover;'
+                'object-position:75% 70%;display:block;'
+                f'mask-image:{mask};-webkit-mask-image:{mask};">'
+                '</div>'
+            )
+            st.markdown(html, unsafe_allow_html=True)
+        else:
+            chess_image("chess pieces board")
 
     st.subheader('The Six Chess Pieces')
 
