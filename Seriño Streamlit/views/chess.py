@@ -1,8 +1,9 @@
 """Chess Corner: history, rules, openings, tactics, legends and a searchable glossary."""
 
+import re
+import unicodedata
 from pathlib import Path
 
-import base64
 import requests
 import streamlit as st
 from PIL import Image
@@ -11,7 +12,7 @@ from core.ui import setup_page
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES_DIR = next((p for p in (ROOT / 'images', Path('images')) if p.exists()), ROOT / 'images')
-ASSETS_DIR = ROOT / "assets"
+
 
 from core.chess_data import GLOSSARY, OPENING_GROUPS, PHASES, PIECES, PLAYERS, RULES, TACTICS
 
@@ -19,6 +20,13 @@ from core.chess_data import GLOSSARY, OPENING_GROUPS, PHASES, PIECES, PLAYERS, R
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+def slug(text):
+    """'King's Gambit' -> 'kings_gambit', '1. Open Games' -> '1_open_games' (matches the image file names)."""
+    text = unicodedata.normalize('NFD', text)
+    text = ''.join(c for c in text if unicodedata.category(c) != 'Mn').lower().replace("'", '').replace('’', '')
+    return re.sub(r'[^a-z0-9]+', '_', text).strip('_')
+
 
 @st.cache_data(ttl=86400)
 def get_wikimedia_image(search_term):
@@ -67,115 +75,99 @@ def render_cards(items, columns=2):
 # Tabs
 # ---------------------------------------------------------------------------
 
+def render_openings(group_title, openings):
+    """Two cards per row: board diagram on the left, name / moves / idea on the right."""
+    folder = IMAGES_DIR / 'openings' / slug(group_title)
+    for start in range(0, len(openings), 2):
+        cols = st.columns(2, gap='medium')
+        for col, (name, moves, text) in zip(cols, openings[start:start + 2]):
+            with col:
+                with st.container(border=True):
+                    image = folder / f'{slug(name)}.png'
+                    if image.exists():
+                        left, right = st.columns([1, 1.1], gap='medium')
+                        left.image(str(image), width='stretch')
+                        right.markdown(f'**{name}**')
+                        right.markdown(f'`{moves}`')
+                        right.write(text)
+                    else:
+                        st.markdown(f'**{name}**')
+                        st.markdown(f'**Starting moves:** `{moves}`')
+                        st.write(text)
+
+
 def tab_basics():
     st.subheader('What is Chess?')
-
     col1, col2 = st.columns([1.4, 1], gap='large')
-
     with col1:
         st.write(
             "Chess is a two-player strategy board game played on an 8 × 8 board consisting of 64 squares.\n\n"
             "Each player begins with 16 pieces. The objective is to checkmate the opponent's king.\n\n"
             'Chess develops logical thinking, patience, planning, concentration, and problem-solving skills.'
         )
-
         st.subheader('History')
         st.write(
             'Chess originated from an ancient Indian strategy game called Chaturanga, which developed around '
             'the 6th century.\n\nIt spread through Persia and the Islamic world before reaching Europe. '
             'Over time, its rules developed into the modern game.'
         )
-
     with col2:
-        hero_image = ASSETS_DIR / "chess" / "chess_hero.jpg"
-
-        if hero_image.exists():
-            image_data = base64.b64encode(hero_image.read_bytes()).decode()
-
-            mask = (
-                "linear-gradient(to right, transparent 0%, "
-                "rgba(0,0,0,0.6) 12%, black 30%)"
-            )
-            html = (
-                '<div style="width:100%;height:340px;overflow:hidden;'
-                'border-radius:12px;margin-top:4px;">'
-                f'<img src="data:image/jpeg;base64,{image_data}" '
-                'style="width:100%;height:100%;object-fit:cover;'
-                'object-position:75% 70%;display:block;'
-                f'mask-image:{mask};-webkit-mask-image:{mask};">'
-                '</div>'
-            )
-            st.markdown(html, unsafe_allow_html=True)
+        start_image = IMAGES_DIR / 'starting_position.png'
+        if start_image.exists():
+            st.image(str(start_image), width='stretch')
         else:
-            chess_image("chess pieces board")
+            chess_image('wooden chess board chess pieces', 'A traditional chess set')
 
     st.subheader('The Six Chess Pieces')
-
     for start in range(0, len(PIECES), 3):
         cols = st.columns(3)
-
         for col, (symbol, name, text) in zip(cols, PIECES[start:start + 3]):
             with col:
                 with st.container(border=True):
-                    st.markdown(
-                        f"<div style='text-align:center;font-size:56px;line-height:1.1'>{symbol}</div>",
-                        unsafe_allow_html=True
-                    )
-                    st.markdown(
-                        f"<div style='text-align:center'><b>{name}</b></div>",
-                        unsafe_allow_html=True
-                    )
+                    st.markdown(f"<div style='text-align:center;font-size:56px;line-height:1.1'>{symbol}</div>",
+                                unsafe_allow_html=True)
+                    st.markdown(f"<div style='text-align:center'><b>{name}</b></div>", unsafe_allow_html=True)
                     st.caption(text)
 
-    left, right = st.columns(2, gap='large')
+    st.subheader('Basic Rules')
+    rules = list(RULES.items())
+    for start in range(0, len(rules), 3):
+        cols = st.columns(3, gap='medium')
+        for col, (rule, explanation) in zip(cols, rules[start:start + 3]):
+            with col:
+                with st.container(border=True):
+                    image = IMAGES_DIR / 'basic_rules' / f'{slug(rule)}.png'
+                    if image.exists():
+                        st.image(str(image), width='stretch')
+                    else:
+                        st.markdown(f'**{rule}**')
+                        st.write(explanation)
 
-    with left:
-        st.subheader('Basic Rules')
-        for rule, explanation in RULES.items():
-            with st.expander(rule):
-                st.write(explanation)
-
-    with right:
-        st.subheader('Three Phases of Chess')
-        for name, description in PHASES:
+    st.subheader('Three Phases of Chess')
+    cols = st.columns(3, gap='medium')
+    for col, (name, description) in zip(cols, PHASES):
+        with col:
             with st.container(border=True):
                 st.markdown(f'**{name}**')
                 st.write(description)
 
 
 def tab_openings():
-    st.markdown(
-        "Explore common chess openings, their starting moves, "
-        "and the ideas behind each one."
+    st.write(
+        'Chess openings are the first moves of a game. They help players control the center, develop their '
+        'pieces, protect their king, and prepare for the middle game.'
     )
-
     for title, caption, openings in OPENING_GROUPS:
-        st.markdown(f"### {title}")
+        st.markdown(f'### {title}')
         st.caption(caption)
-
-        for name, moves, description in openings:
-            with st.expander(name, expanded=False):
-                st.markdown("**Starting moves**")
-                st.code(moves, language=None)
-
-                st.markdown(description)
+        render_openings(title, openings)
 
 
 def tab_tactics():
-    st.markdown(
-        "Explore important tactical patterns used to win material, "
-        "create threats, and deliver checkmate."
-    )
-
+    st.write('Common and advanced chess tactics, each with an explanation and a practical example.')
     for category, tactics in TACTICS.items():
-        st.markdown(f"### {category}")
-
-        for name, definition, example in tactics:
-            with st.expander(name, expanded=False):
-                st.markdown(definition)
-
-                st.markdown("**Example**")
-                st.caption(example)
+        st.markdown(f'### {category}')
+        render_cards([(name, None, f'{text}\n\n*Example: {example}*') for name, text, example in tactics])
 
 
 def tab_players():
