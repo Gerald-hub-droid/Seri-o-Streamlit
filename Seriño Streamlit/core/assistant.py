@@ -610,7 +610,7 @@ def render_chat(page_key):
                                           args=(chip,), width='stretch')
 
 
-@st.dialog('💬 Site assistant', width='small')
+@st.dialog('💬 Site assistant', width='medium')
 def assistant_dialog(page_key='home'):
     render_chat(page_key)
 
