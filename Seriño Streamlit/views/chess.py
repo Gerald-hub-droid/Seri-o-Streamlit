@@ -11,7 +11,20 @@ from PIL import Image
 from core.ui import setup_page
 
 ROOT = Path(__file__).resolve().parent.parent
-IMAGES_DIR = next((p for p in (ROOT / 'images', Path('images')) if p.exists()), ROOT / 'images')
+
+
+def find_folder(markers):
+    """Find the folder holding the given files/subfolders; checks images/ and assets/ (and nested chess/ folders)."""
+    candidates = [ROOT / 'images', ROOT / 'assets' / 'images', ROOT / 'assets', ROOT / 'images' / 'chess',
+                  ROOT / 'assets' / 'chess', Path('images'), Path('assets'), Path('assets/images')]
+    for folder in candidates:
+        if folder.is_dir() and any((folder / marker).exists() for marker in markers):
+            return folder
+    return ROOT / 'images'
+
+
+DIAGRAMS_DIR = find_folder(('basic_rules', 'openings', 'starting_position.png'))   # rule / opening / start diagrams
+IMAGES_DIR = find_folder(('magnus_carlsen.jpg', 'hikaru_nakamura.jpg', 'garry_kasparov.jpg'))  # player photos
 
 
 from core.chess_data import GLOSSARY, OPENING_GROUPS, PHASES, PIECES, PLAYERS, RULES, TACTICS
@@ -77,7 +90,7 @@ def render_cards(items, columns=2):
 
 def render_openings(group_title, openings):
     """Two cards per row: board diagram on the left, name / moves / idea on the right."""
-    folder = IMAGES_DIR / 'openings' / slug(group_title)
+    folder = DIAGRAMS_DIR / 'openings' / slug(group_title)
     for start in range(0, len(openings), 2):
         cols = st.columns(2, gap='medium')
         for col, (name, moves, text) in zip(cols, openings[start:start + 2]):
@@ -112,7 +125,7 @@ def tab_basics():
             'Over time, its rules developed into the modern game.'
         )
     with col2:
-        start_image = IMAGES_DIR / 'starting_position.png'
+        start_image = DIAGRAMS_DIR / 'starting_position.png'
         if start_image.exists():
             st.image(str(start_image), width='stretch')
         else:
@@ -136,7 +149,7 @@ def tab_basics():
         for col, (rule, explanation) in zip(cols, rules[start:start + 3]):
             with col:
                 with st.container(border=True):
-                    image = IMAGES_DIR / 'basic_rules' / f'{slug(rule)}.png'
+                    image = DIAGRAMS_DIR / 'basic_rules' / f'{slug(rule)}.png'
                     if image.exists():
                         st.image(str(image), width='stretch')
                     else:
