@@ -82,6 +82,7 @@ PK_CSS = """
 .pk-evo-card .id { color:#94a3b8; font-size:.75rem; margin-top:2px; }
 .pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; margin-top:4px; }
 .pk-arrow { font-size:1.9rem; color:#64748b; }
+.pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:40px 0 8px; }
 """
 
 
@@ -405,10 +406,8 @@ def render_page():
                             disabled=number >= len(pokemon_list), width='stretch')
             cry = (pokemon.get('cries') or {}).get('latest')
             if cry:
-                st.markdown(
-                    "<p style='text-align:center;color:#94a3b8;font-size:.82rem;margin:0;'>🔊 Cry</p>",
-                    unsafe_allow_html=True,
-                )
+                st.markdown('<p class="pk-cry-label">🔊 Cry</p>', unsafe_allow_html=True)
+                
                 _, audio_col, _ = st.columns([1, 3, 1])
                 with audio_col:
                     st.audio(cry)
