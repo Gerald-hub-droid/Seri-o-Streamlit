@@ -14,7 +14,6 @@ st.set_page_config(
 )
 
 
-
 def render_welcome_screen():
 
     st.markdown("""
@@ -74,14 +73,17 @@ def render_welcome_screen():
         }
 
         .st-key-welcome_card div.stButton > button {
+            width: 175px !important;
+            min-height: 44px !important;
+            padding: 0 22px !important;
             background: #2563eb !important;
             color: white !important;
             border: none !important;
-            border-radius: 10px !important;
-            min-height: 48px;
-            font-weight: 700;
+            border-radius: 50px !important;
+            font-size: 0.92rem !important;
+            font-weight: 700 !important;
         }
-
+        
         .st-key-welcome_card div.stButton > button:hover {
             background: #1d4ed8 !important;
         }
@@ -128,7 +130,8 @@ def render_welcome_screen():
 
             <h1 class="welcome-title">
                 Welcome to<br>
-                <span>The Engineer's Hub.</span>
+                <span>The Engineer's</span><br>
+                Hub.
             </h1>
 
             <p class="welcome-description">
@@ -146,7 +149,6 @@ def render_welcome_screen():
             if st.button(
                 "Get Started  →",
                 type="primary",
-                use_container_width=True,
                 key="welcome_get_started",
             ):
                 st.session_state["welcome_completed"] = True
