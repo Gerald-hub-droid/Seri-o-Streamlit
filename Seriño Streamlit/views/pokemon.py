@@ -1,10 +1,10 @@
 """Pokémon Encyclopedia styled like a real Pokédex (data from PokéAPI).
 
 Layout
-  - red Pokédex device bar with search
-  - LEFT : portrait screen (artwork, number, name, types, height, weight, category) + prev/next, shiny, cry
-  - RIGHT: Pokédex entry, details, base stats, type matchups
-  - BELOW: evolution chain with artwork and evolution conditions
+- red Pokédex device bar with search
+- LEFT : portrait screen (artwork, number, name, types, height, weight, category) + prev/next, shiny, cry
+- RIGHT: Pokédex entry, details, base stats, type matchups
+- BELOW: evolution chain with artwork and evolution conditions
 """
 
 import html
@@ -32,7 +32,7 @@ STAT_LABELS = {
 QUICK_PICKS = ['Pikachu', 'Charizard', 'Mewtwo', 'Eevee', 'Gengar', 'Lucario']
 
 PK_CSS = """
-.pk-bar { display:flex; align-items:center; gap:14px; padding:14px 22px; margin-bottom:16px; border-radius:18px;
+.pk-bar { display:flex; align-items:center; gap:14px; padding:16px 24px; margin-bottom:22px; border-radius:18px;
   background:linear-gradient(180deg,#dc2626,#991b1b); border:1px solid #fca5a5; box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
 .pk-lens { flex:0 0 auto; width:46px; height:46px; border-radius:50%; border:4px solid #f8fafc;
   background:radial-gradient(circle at 35% 30%,#bae6fd,#0ea5e9 55%,#075985); box-shadow:0 0 14px rgba(56,189,248,.8); }
@@ -40,34 +40,35 @@ PK_CSS = """
 .pk-dots span { width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.4); }
 .pk-title { margin-left:6px; font-weight:800; font-size:1.35rem; letter-spacing:.18em; color:#fff; }
 .pk-count { margin-left:auto; font-weight:700; font-size:.9rem; color:#fee2e2; text-align:right; }
-.pk-portrait { text-align:center; padding:18px 18px 20px; border-radius:22px; border:2px solid var(--tc);
+.pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:14px; border-radius:22px; border:2px solid var(--tc);
   background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a; }
 .pk-no { text-align:left; font-weight:800; font-size:1.05rem; letter-spacing:.08em; color:#cbd5e1; }
-.pk-art { display:block; margin:4px auto 0; width:100%; max-width:320px; aspect-ratio:1/1; object-fit:contain;
+.pk-art { display:block; margin:8px auto 4px; width:100%; max-width:320px; aspect-ratio:1/1; object-fit:contain;
   filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
-.pk-name { font-size:1.9rem; font-weight:800; color:#fff; margin-top:2px; }
-.pk-genus { color:#cbd5e1; font-size:.92rem; margin-bottom:10px; }
-.pk-vitals { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
-.pk-vitals div { padding:8px 4px; border-radius:12px; background:rgba(2,6,23,.55); border:1px solid rgba(148,163,184,.25); }
+.pk-name { font-size:1.9rem; font-weight:800; color:#fff; margin-top:6px; }
+.pk-genus { color:#cbd5e1; font-size:.92rem; margin-bottom:12px; }
+.pk-vitals { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px; }
+.pk-vitals div { padding:10px 6px; border-radius:12px; background:rgba(2,6,23,.55); border:1px solid rgba(148,163,184,.25); }
 .pk-vitals span { display:block; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; }
 .pk-vitals b { color:#fff; font-size:1.02rem; }
 .pk-panel { background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:16px 18px; margin-bottom:14px; }
-.pk-h { font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:700; margin-bottom:10px; }
-.pk-text { color:#e2e8f0; line-height:1.65; margin:0; }
-.pk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px 18px; }
+  padding:20px 22px; margin-bottom:20px; }
+.pk-panel:last-child { margin-bottom:6px; }
+.pk-h { font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:700; margin-bottom:12px; }
+.pk-text { color:#e2e8f0; line-height:1.7; margin:0; }
+.pk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:16px 22px; }
 .pk-grid .k { font-size:.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.06em; }
-.pk-grid .v { margin-top:2px; font-weight:600; color:#e2e8f0; }
-.pk-match { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0; }
-.pk-match .lbl { width:84px; color:#94a3b8; font-size:.85rem; }
-.pk-evo { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.pk-stage { display:flex; flex-direction:column; gap:10px; }
-.pk-evo-card { width:132px; text-align:center; padding:10px 8px; border-radius:14px; background:#111c33; border:1px solid #1f2d4d; }
+.pk-grid .v { margin-top:4px; font-weight:600; color:#e2e8f0; }
+.pk-match { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0; }
+.pk-match .lbl { width:88px; color:#94a3b8; font-size:.85rem; }
+.pk-evo { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:4px; }
+.pk-stage { display:flex; flex-direction:column; gap:12px; }
+.pk-evo-card { width:136px; text-align:center; padding:12px 10px; border-radius:14px; background:#111c33; border:1px solid #1f2d4d; }
 .pk-evo-card.now { border-color:var(--tc); box-shadow:0 0 0 1px var(--tc); }
-.pk-evo-card img { width:96px; height:96px; object-fit:contain; }
+.pk-evo-card img { width:96px; height:96px; object-fit:contain; margin-bottom:4px; }
 .pk-evo-card .n { font-weight:700; color:#fff; font-size:.92rem; }
-.pk-evo-card .id { color:#94a3b8; font-size:.75rem; }
-.pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; }
+.pk-evo-card .id { color:#94a3b8; font-size:.75rem; margin-top:2px; }
+.pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; margin-top:4px; }
 .pk-arrow { font-size:1.9rem; color:#64748b; }
 """
 
@@ -389,6 +390,7 @@ def render_page():
                             disabled=number >= len(pokemon_list), width='stretch')
             cry = (pokemon.get('cries') or {}).get('latest')
             if cry:
+                st.write('')
                 st.caption('🔊 Cry')
                 st.audio(cry)
 
@@ -401,6 +403,7 @@ def render_page():
 
         evolution_url = species.get('evolution_chain', {}).get('url')
         if evolution_url:
+            st.write('')
             stages = evolution_stages(get_evolution_chain(evolution_url)['chain'])
             st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
             family = [m for stage in stages for m in stage if m['name'] != species['name']]
@@ -420,4 +423,5 @@ def render_page():
 
 render_page()
 
+st.write('')
 st.caption('Pokémon data provided by PokéAPI. Pokémon and related names are trademarks of their respective owners.')
