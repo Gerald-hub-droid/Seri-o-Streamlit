@@ -6,8 +6,6 @@ Full-width ("full-bleed") bands use the viewport width and are centered with the
 content column as the rest of the page.
 """
 
-import html
-
 import streamlit as st
 
 from core.site import PAGES, page_by_key, page_by_title
@@ -38,8 +36,10 @@ html, body, .stApp, [data-testid="stMain"], section.stMain { overflow-x: hidden 
 
 /* ---- navigation bar (just below the header) ---- */
 .st-key-topnav { margin-left: calc(50% - 50vw); width: 100vw !important; max-width: none !important; background: #0d1830; border-bottom: 1px solid #1f2d4d;
-  padding: 6px max(12px, calc(50vw - 590px + 12px)) !important; margin-top: -16px; }
-[data-testid="stLayoutWrapper"]:has(> .st-key-topnav) { position: sticky; top: 0; z-index: 900; }
+  padding: 6px max(12px, calc(50vw - 590px + 12px)) !important; margin-top: 0 !important; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-topnav) { position: sticky; top: 0; z-index: 900; margin-bottom: 0 !important; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:has(> [data-testid="stLayoutWrapper"] > .st-key-topnav) {
+  gap: 0 !important; }
 .st-key-topnav [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0 !important; align-items: center; }
 .st-key-topnav [data-testid="stColumn"], .st-key-topnav [data-testid="column"] { min-width: 0 !important; position: relative; }
 /* angled divider after the first three items */
@@ -78,15 +78,11 @@ div[data-testid="stPopoverBody"] { border-radius: 14px; }
   .st-key-topnav a[data-testid="stPageLink-NavLink"] p, .st-key-topnav [data-testid="stPopover"] button p { white-space: nowrap; }
   .sf-inner { padding: 0 84px 0 16px; }
 }
-/* LOWER TOP NAVIGATION BAR */
-[data-testid="stHorizontalBlock"] {
-    margin-top: 15px !important;
-}
 """
 
 
 def render_header():
-    st.html(f'<style>{CHROME_CSS}</style>')
+    st.markdown(f'<style>{CHROME_CSS}</style>', unsafe_allow_html=True)
     st.markdown(
         '<div class="site-header"><div class="sh-inner"><div class="sh-logo">⚙️</div><div>'
         "<div class=\"sh-title\">The Engineer's Hub</div>"
