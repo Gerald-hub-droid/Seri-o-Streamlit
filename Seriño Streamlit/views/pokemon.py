@@ -54,7 +54,7 @@ PK_CSS = """
 .pk-vitals span { display:block; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; }
 .pk-vitals b { color:#fff; font-size:1.02rem; }
 .pk-panel { background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:26px 22px 20px; margin-bottom:var(--space-md); }
+  padding:28px 22px 20px; margin-bottom:var(--space-md); }
 .pk-panel:last-child { margin-bottom:0; }
 .pk-h { font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:700;
   padding-top:4px; margin-bottom:12px; }
@@ -73,12 +73,6 @@ PK_CSS = """
 .pk-evo-card .id { color:#94a3b8; font-size:.75rem; margin-top:2px; }
 .pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; margin-top:4px; }
 .pk-arrow { font-size:1.9rem; color:#64748b; }
-[data-testid="stElementContainer"]:has(audio) {
-  display:flex; justify-content:center;
-}
-[data-testid="stElementContainer"]:has(audio) audio {
-  width:100%; max-width:340px; margin:0 auto;
-}
 """
 
 
@@ -343,6 +337,7 @@ def random_pokemon(count):
 
 setup_page('pokemon', 'Pokémon Encyclopedia', '', '⚡', header=False)
 
+
 def render_page():
     try:
         pokemon_list = get_pokemon_list()
@@ -405,7 +400,9 @@ def render_page():
                     "<p style='text-align:center;color:#94a3b8;font-size:.82rem;margin:0;'>🔊 Cry</p>",
                     unsafe_allow_html=True,
                 )
-                st.audio(cry)
+                _, audio_col, _ = st.columns([1, 3, 1])
+                with audio_col:
+                    st.audio(cry)
 
         with right:
             st.markdown(
