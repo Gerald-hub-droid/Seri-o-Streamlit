@@ -409,6 +409,7 @@ def render_page():
                 st.markdown('<p class="pk-cry-label">🔊 Cry</p>', unsafe_allow_html=True)
                 
                 _, audio_col, _ = st.columns([1, 3, 1])
+                audio_col.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
                 with audio_col:
                     st.audio(cry)
 
