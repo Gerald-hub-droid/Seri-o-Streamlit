@@ -15,7 +15,7 @@ st.set_page_config(
     page_title="The Engineer's Hub",
     page_icon="⚙️",
     layout="wide",
-    initial_sidebar_ate="expanded",
+    initial_sidebar_state="expanded",
 )
 
 
