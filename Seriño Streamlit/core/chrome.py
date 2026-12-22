@@ -79,7 +79,7 @@ div[data-testid="stPopoverBody"] { border-radius: 14px; }
   .sf-inner { padding: 0 84px 0 16px; }
 }
 /* LOWER TOP NAVIGATION BAR */
-[data-testid="stNavigation"] {
+[data-testid="stHorizontalBlock"] {
     margin-top: 15px !important;
 }
 """
