@@ -7,6 +7,7 @@ import streamlit as st
 from PIL import Image
 
 from core import profile_data as p
+from core.auth import perform_logout
 from core.ui import key_value_rows, setup_page
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -92,3 +93,13 @@ with right:
                     unsafe_allow_html=True)
         st.write('')
         st.caption(f'© 2026 {p.NAME}. All rights reserved.')
+
+st.divider()
+with st.container(border=True):
+    left_acct, right_acct = st.columns([3, 1], vertical_alignment='center')
+    with left_acct:
+        st.subheader('Account & Session')
+        st.caption('End your current session on this device and return to the welcome screen.')
+    with right_acct:
+        if st.button('↪ Log Out', key='profile_logout_button', width='stretch'):
+            perform_logout()
