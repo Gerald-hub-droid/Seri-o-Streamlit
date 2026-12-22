@@ -718,21 +718,16 @@ st.markdown("""
 # LOGOUT BUTTON
 # ============================================================
 
-logout_space, logout_column = st.columns([8, 1])
+if st.button(
+    "↪ Log Out",
+    key="logout_button"
+):
+    render_loading_screen("SECURING YOUR SESSION")
 
-with logout_column:
-    if st.button(
-        "↪ Log Out",
-        key="logout_button",
-        use_container_width=True
-    ):
-        render_loading_screen("SECURING YOUR SESSION")
+    time.sleep(3)
 
-        time.sleep(3)
-
-        st.session_state["welcome_completed"] = False
-        st.rerun()
-
+    st.session_state["welcome_completed"] = False
+    st.rerun()
 
 # ============================================================
 # MAIN APPLICATION CONTENT
