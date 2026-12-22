@@ -48,16 +48,20 @@ def render_welcome_screen():
         }
 
         .welcome-title {
-            color: #f8fafc;
+            color: #60a5fa;
             font-size: clamp(2.2rem, 4vw, 3.7rem);
             font-weight: 800;
-            line-height: 1.12;
-            letter-spacing: -.04em;
-            margin-bottom: 20px;
+            line-height: 1.2;
+            letter-spacing: -0.04em;
         }
-
-        .welcome-title span {
+        
+        .welcome-title strong {
             color: #60a5fa;
+            font-weight: 800;
+        }
+        
+        .welcome-title em {
+            font-style: italic;
         }
 
         .welcome-description {
@@ -89,19 +93,12 @@ def render_welcome_screen():
         }
 
         .st-key-welcome_card img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
             border-radius: 14px;
-            mask-image: linear-gradient(
-                to right,
-                transparent 0%,
-                rgba(0,0,0,.5) 15%,
-                black 45%
-            );
-            -webkit-mask-image: linear-gradient(
-                to right,
-                transparent 0%,
-                rgba(0,0,0,.5) 15%,
-                black 45%
-            );
+            mask-image: none !important;
+            -webkit-mask-image: none !important;
         }
 
         @media(max-width: 750px) {
@@ -129,9 +126,8 @@ def render_welcome_screen():
             </div>
 
             <h1 class="welcome-title">
-                Welcome to<br>
-                <span>The Engineer's</span><br>
-                Hub.
+                <strong>Welcome to</strong><br>
+                <strong><em>The Engineer's Hub.</em></strong>
             </h1>
 
             <p class="welcome-description">
