@@ -23,118 +23,122 @@ st.set_page_config(
 # ENGINEERING LOADING SCREEN
 # ============================================================
 
+
 def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
 
     placeholder = st.empty()
 
-    with placeholder.container():
-
-        loading_html = """
+    with placeholder:
+        st.html(f"""
         <style>
-            .engineering-loader {
-                min-height: 75vh;
+            .engineering-loader {{
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100vh;
+                z-index: 999999;
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
                 align-items: center;
-                background: linear-gradient(135deg, #09172b, #102a49);
-                border: 1px solid rgba(96,165,250,.2);
-                border-radius: 22px;
+                background:
+                    radial-gradient(circle at center,
+                    #102a49 0%,
+                    #09172b 55%,
+                    #050d19 100%);
                 color: #e0f2fe;
                 text-align: center;
                 font-family: Arial, sans-serif;
-            }
+            }}
 
-            .loader-visual {
-                width: 125px;
-                height: 125px;
+            .loader-visual {{
+                width: 140px;
+                height: 140px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 position: relative;
-            }
+            }}
 
-            .loader-gear {
-                font-size: 75px;
+            .loader-gear {{
+                font-size: 85px;
                 color: #67e8f9;
                 text-shadow:
-                    0 0 15px rgba(103,232,249,.8),
-                    0 0 35px rgba(14,165,233,.7);
+                    0 0 20px rgba(103,232,249,.8),
+                    0 0 50px rgba(14,165,233,.7);
                 animation: loader-spin 3s linear infinite;
-            }
+            }}
 
-            .loader-ring {
+            .loader-ring {{
                 position: absolute;
                 inset: 0;
                 border: 3px solid rgba(96,165,250,.15);
                 border-top: 3px solid #67e8f9;
                 border-radius: 50%;
                 animation: loader-spin 1.5s linear infinite;
-            }
+            }}
 
-            .loader-ring-inner {
+            .loader-ring-inner {{
                 position: absolute;
-                inset: 12px;
-                border: 1px dashed rgba(103,232,249,.4);
+                inset: 13px;
+                border: 1px dashed rgba(103,232,249,.5);
                 border-radius: 50%;
                 animation: loader-spin-reverse 5s linear infinite;
-            }
+            }}
 
-            .loader-message {
+            .loader-message {{
                 margin-top: 35px;
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: 750;
-                letter-spacing: 3px;
+                letter-spacing: 4px;
                 color: #7dd3fc;
-            }
+            }}
 
-            .loader-subtitle {
+            .loader-subtitle {{
                 color: #91a3bb;
-                font-size: 11px;
-                margin-top: 10px;
+                font-size: 12px;
+                margin-top: 12px;
                 letter-spacing: 1px;
-            }
+            }}
 
-            .loader-track {
-                width: 220px;
+            .loader-track {{
+                width: 250px;
                 height: 4px;
                 background: rgba(96,165,250,.15);
                 border-radius: 20px;
                 overflow: hidden;
-                margin-top: 25px;
-            }
+                margin-top: 30px;
+            }}
 
-            .loader-progress {
+            .loader-progress {{
                 height: 100%;
                 width: 40%;
                 background: #38bdf8;
-                box-shadow: 0 0 15px #38bdf8;
+                box-shadow: 0 0 18px #38bdf8;
                 animation: loader-progress 1.5s ease-in-out infinite;
-            }
+            }}
 
-            @keyframes loader-spin {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
+            .loader-footer {{
+                position: absolute;
+                bottom: 35px;
+                color: rgba(125,211,252,.45);
+                font-size: 10px;
+                letter-spacing: 3px;
+            }}
 
-            @keyframes loader-spin-reverse {
-                from {
-                    transform: rotate(360deg);
-                }
-                to {
-                    transform: rotate(0deg);
-                }
-            }
+            @keyframes loader-spin {{
+                to {{ transform: rotate(360deg); }}
+            }}
 
-            @keyframes loader-progress {
-                0% {
-                    transform: translateX(-110%);
-                }
-                100% {
-                    transform: translateX(360%);
-                }
-            }
+            @keyframes loader-spin-reverse {{
+                from {{ transform: rotate(360deg); }}
+                to {{ transform: rotate(0deg); }}
+            }}
+
+            @keyframes loader-progress {{
+                0% {{ transform: translateX(-110%); }}
+                100% {{ transform: translateX(360%); }}
+            }}
         </style>
 
         <div class="engineering-loader">
@@ -146,7 +150,7 @@ def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
             </div>
 
             <div class="loader-message">
-                LOADING_MESSAGE
+                {message}
             </div>
 
             <div class="loader-subtitle">
@@ -157,14 +161,15 @@ def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
                 <div class="loader-progress"></div>
             </div>
 
-        </div>
-        """
+            <div class="loader-footer">
+                THE ENGINEER'S HUB • ENGINEERING SYSTEMS
+            </div>
 
-        st.html(
-            loading_html.replace("LOADING_MESSAGE", message)
-        )
+        </div>
+        """)
 
     return placeholder
+
 
 
 # ============================================================
