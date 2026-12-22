@@ -436,6 +436,7 @@ def render_page():
             if family:
                 st.markdown(gap(PANEL_GAP_PX), unsafe_allow_html=True)
                 st.caption('Jump to another member of this family')
+                st.markdown(gap(GAP_PX), unsafe_allow_html=True)
                 cols = st.columns(min(len(family), 6))
                 for index, member in enumerate(family[:12]):
                     cols[index % len(cols)].button(
