@@ -1,4 +1,3 @@
-
 import time
 import streamlit as st
 
@@ -169,7 +168,6 @@ def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
         """)
 
     return placeholder
-
 
 
 # ============================================================
@@ -531,7 +529,6 @@ def render_welcome_screen():
     </style>
     """, unsafe_allow_html=True)
 
-
     # ========================================================
     # WELCOME CARD CONTENT
     # ========================================================
@@ -575,7 +572,7 @@ def render_welcome_screen():
                 key="welcome_get_started",
             ):
 
-                loader = render_loading_screen(
+                render_loading_screen(
                     "PREPARING YOUR WORKSPACE"
                 )
 
@@ -583,7 +580,6 @@ def render_welcome_screen():
 
                 st.session_state["welcome_completed"] = True
                 st.rerun()
-
 
         # RIGHT SIDE
 
@@ -650,7 +646,7 @@ navigation = st.navigation(
 
 if "app_initialized" not in st.session_state:
 
-    loader = render_loading_screen(
+    render_loading_screen(
         "STARTING ENGINEERING SYSTEMS"
     )
 
@@ -677,62 +673,7 @@ if not st.session_state.get(
 # MAIN APPLICATION
 # ============================================================
 
-
 render_chrome(navigation)
-
-
-# ============================================================
-# FIXED LOGOUT BUTTON STYLING
-# ============================================================
-
-
-st.markdown("""
-<style>
-    .st-key-logout_button {
-        position: fixed !important;
-        top: 18px !important;
-        right: 28px !important;
-        z-index: 99999 !important;
-        width: 125px !important;
-    }
-    .st-key-logout_button button {
-        background: rgba(9, 23, 43, .95) !important;
-        color: #94a3b8 !important;
-        border: 1px solid rgba(148,163,184,.3) !important;
-        border-radius: 9px !important;
-        font-size: .85rem !important;
-        font-weight: 650 !important;
-        padding: 7px 17px !important;
-        transition: all .2s ease;
-    }
-
-    .st-key-logout_button button:hover {
-        background: rgba(239,68,68,.12) !important;
-        color: #f87171 !important;
-        border-color: #f87171 !important;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-# ============================================================
-# LOGOUT BUTTON
-# ============================================================
-
-if st.button(
-    "↪ Log Out",
-    key="logout_button"
-):
-    render_loading_screen("SECURING YOUR SESSION")
-
-    time.sleep(3)
-
-    st.session_state["welcome_completed"] = False
-    st.rerun()
-
-# ============================================================
-# MAIN APPLICATION CONTENT
-# ============================================================
-
 render_assistant_button(navigation)
 
 navigation.run()
