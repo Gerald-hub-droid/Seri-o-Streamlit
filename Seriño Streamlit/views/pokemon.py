@@ -451,4 +451,5 @@ def render_page():
 
 render_page()
 
+st.markdown(gap(PANEL_GAP_PX * 2), unsafe_allow_html=True)
 st.caption('Pokémon data provided by PokéAPI. Pokémon and related names are trademarks of their respective owners.')
