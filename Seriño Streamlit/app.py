@@ -1,4 +1,6 @@
 
+import base64
+import io
 import streamlit as st
 
 from core.assistant import render_assistant_button
@@ -154,10 +156,12 @@ def render_welcome_screen():
                 st.rerun()
 
         with right:
-            if hero_image.exists():
-                st.image(str(hero_image), use_container_width=True)
-            else:
-                st.info("Place engineering_welcome.png inside assets.")
+            image_bytes = base64.b64decode(WELCOME_IMAGE_B64)
+        
+            st.image(
+                io.BytesIO(image_bytes),
+                use_container_width=True
+            )
 
 
 
