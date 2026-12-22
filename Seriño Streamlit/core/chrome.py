@@ -1,13 +1,14 @@
 """Site chrome drawn on every page: header, navigation bar with angled dividers, and footer.
 
 Layout (top to bottom):
-    header band  ->  navigation bar (Home | Tools v | Interests v ............ Profile)  ->  page  ->  angled footer
+    header band  ->  navigation bar (Home | Tools v | Interests v ............ Profile v)  ->  page  ->  angled footer
 Full-width ("full-bleed") bands use the viewport width and are centered with the same 1180px
 content column as the rest of the page.
 """
 
 import streamlit as st
 
+from core.auth import perform_logout
 from core.site import PAGES, page_by_key, page_by_title
 
 # (label, material icon, page keys) for the two dropdown menus
@@ -52,11 +53,11 @@ html, body, .stApp, [data-testid="stMain"], section.stMain { overflow-x: hidden 
 .st-key-topnav a[data-testid="stPageLink-NavLink"]:hover, .st-key-topnav [data-testid="stPopover"] button:hover {
   background: rgba(var(--accent-rgb, 59,130,246), 0.16) !important; color: #fff !important; }
 .st-key-topnav a[aria-current="page"], .st-key-nav_tools_on [data-testid="stPopover"] button,
-.st-key-nav_interests_on [data-testid="stPopover"] button {
+.st-key-nav_interests_on [data-testid="stPopover"] button, .st-key-nav_profile_on [data-testid="stPopover"] button {
   background: rgba(var(--accent-rgb, 59,130,246), 0.26) !important; color: #fff !important; }
-.st-key-nav_profile a[data-testid="stPageLink-NavLink"] { border: 1px solid #3a5586 !important; }
-.st-key-nav_profile a[aria-current="page"] { border-color: var(--accent, #10b981) !important; }
-div[data-testid="stPopoverBody"] { border-radius: 14px; }
+.st-key-nav_profile [data-testid="stPopover"] button { border: 1px solid #3a5586 !important; }
+.st-key-nav_profile_on [data-testid="stPopover"] button { border-color: var(--accent, #10b981) !important; }
+div[data-testid="stPopoverBody"] { border-radius: 14px; min-width: 190px; }
 
 /* ---- angled footer ---- */
 .site-footer { margin-left: calc(50% - 50vw); width: 100vw; margin-top: 48px; padding: 64px 0 30px; background: #080e1f;
@@ -94,6 +95,7 @@ def render_header():
 def render_nav(current_page):
     current = page_by_title(getattr(current_page, 'title', '')) or PAGES[0]
     home, profile = page_by_key('home'), page_by_key('profile')
+    profile_active = current['key'] == 'profile'
 
     with st.container(key='topnav'):
         cols = st.columns([0.9, 1.15, 1.35, 3.6, 1.3], vertical_alignment='center')
@@ -112,8 +114,24 @@ def render_nav(current_page):
                             st.page_link(page['path'], label=page['title'], icon=page['icon'], width='stretch')
 
         with cols[4]:
+            profile_key = 'nav_profile_on' if profile_active else 'nav_profile_off'
             with st.container(key='nav_profile'):
-                st.page_link(profile['path'], label='Profile', icon=':material/person:', width='stretch')
+                with st.container(key=profile_key):
+                    with st.popover('Profile', icon=':material/person:', width='stretch'):
+                        st.page_link(
+                            profile['path'],
+                            label='View Profile',
+                            icon=profile['icon'],
+                            width='stretch',
+                        )
+                        st.divider()
+                        if st.button(
+                            'Log Out',
+                            icon=':material/logout:',
+                            width='stretch',
+                            key='nav_logout_button',
+                        ):
+                            perform_logout()
 
 
 def render_footer():
