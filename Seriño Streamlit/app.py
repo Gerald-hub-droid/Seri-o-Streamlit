@@ -17,8 +17,10 @@ st.set_page_config(
 )
 
 
+
 def render_welcome_screen():
-    """Show a standalone welcome screen before the main application."""
+    """Display a simple, welcoming, professional opening screen."""
+
     st.html("""
     <style>
         header[data-testid="stHeader"],
@@ -30,178 +32,143 @@ def render_welcome_screen():
         }
 
         .block-container {
-            max-width: 1180px !important;
-            padding-top: 7vh !important;
-            padding-bottom: 4rem !important;
+            max-width: 1100px !important;
+            padding-top: 9vh !important;
+            padding-bottom: 3rem !important;
         }
 
-        .welcome-shell {
+        .welcome-card {
             position: relative;
             overflow: hidden;
-            min-height: 590px;
+            min-height: 510px;
             display: flex;
             align-items: center;
-            border: 1px solid rgba(125,170,255,.22);
-            border-radius: 28px;
-            padding: clamp(34px,7vw,88px);
+            padding: clamp(35px, 7vw, 78px);
+            border: 1px solid rgba(148, 163, 184, .16);
+            border-radius: 22px;
             background:
-                radial-gradient(circle at 82% 24%,rgba(14,165,233,.24),transparent 28%),
-                radial-gradient(circle at 78% 82%,rgba(37,99,235,.22),transparent 34%),
-                linear-gradient(125deg,#071326 0%,#0b1d39 52%,#102b50 100%);
-            box-shadow: 0 28px 90px rgba(0,0,0,.32);
-        }
-
-        .welcome-shell:before,
-        .welcome-shell:after {
-            content:"";
-            position:absolute;
-            border:1px solid rgba(125,190,255,.13);
-            border-radius:50%;
-            pointer-events:none;
-        }
-
-        .welcome-shell:before {
-            width:470px;
-            height:470px;
-            right:-110px;
-            top:45px;
-        }
-
-        .welcome-shell:after {
-            width:340px;
-            height:340px;
-            right:-45px;
-            top:110px;
+                radial-gradient(
+                    circle at 90% 15%,
+                    rgba(59, 130, 246, .13),
+                    transparent 34%
+                ),
+                linear-gradient(135deg, #0b1729, #10233d);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .20);
         }
 
         .welcome-content {
-            position:relative;
-            z-index:1;
-            max-width:680px;
+            position: relative;
+            z-index: 2;
+            max-width: 680px;
         }
 
-        .welcome-kicker {
-            color:#67e8f9;
-            font-size:.78rem;
-            font-weight:800;
-            letter-spacing:.2em;
-            text-transform:uppercase;
-            margin-bottom:22px;
+        .welcome-label {
+            display: inline-block;
+            color: #7dd3fc;
+            font-size: .76rem;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            margin-bottom: 25px;
         }
 
         .welcome-title {
-            color:#f8fafc;
-            font-size:clamp(2.7rem,6vw,5rem);
-            font-weight:850;
-            letter-spacing:-.055em;
-            line-height:1.02;
-            margin:0 0 22px;
+            color: #f8fafc;
+            font-size: clamp(2.5rem, 5.5vw, 4.3rem);
+            font-weight: 800;
+            letter-spacing: -.045em;
+            line-height: 1.12;
+            margin: 0 0 20px;
         }
 
         .welcome-title span {
-            color:#67e8f9;
+            color: #60a5fa;
         }
 
         .welcome-description {
-            color:#c4d2e7;
-            font-size:clamp(1rem,1.5vw,1.18rem);
-            line-height:1.8;
-            max-width:590px;
-            margin:0 0 28px;
+            color: #bdcadd;
+            font-size: clamp(1rem, 1.4vw, 1.12rem);
+            line-height: 1.85;
+            max-width: 570px;
+            margin: 0;
         }
 
-        .welcome-orbit {
-            position:absolute;
-            right:8%;
-            top:50%;
-            transform:translateY(-50%);
-            width:245px;
-            height:245px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            border:1px solid rgba(103,232,249,.22);
-            border-radius:50%;
-            color:rgba(207,250,254,.95);
-            font-size:8rem;
-            text-shadow:0 0 38px rgba(34,211,238,.35);
-            background:radial-gradient(circle,rgba(14,165,233,.12),transparent 68%);
-            pointer-events:none;
+        .welcome-divider {
+            width: 58px;
+            height: 3px;
+            border-radius: 5px;
+            background: #60a5fa;
+            margin: 27px 0;
         }
 
-        .welcome-footnote {
-            color:#8297b6;
-            font-size:.82rem;
-            text-align:center;
-            margin-top:24px;
-            letter-spacing:.04em;
+        .welcome-note {
+            color: #8294ad;
+            font-size: .86rem;
+            margin-top: 22px;
         }
 
         div.stButton > button[kind="primary"] {
-            min-height:3.25rem;
-            padding:0 2rem;
-            border:0;
-            border-radius:12px;
-            color:#061426;
-            font-weight:800;
-            background:linear-gradient(100deg,#67e8f9,#60a5fa);
-            box-shadow:0 10px 28px rgba(14,165,233,.22);
+            min-height: 3.1rem;
+            border: none;
+            border-radius: 9px;
+            padding: 0 2rem;
+            background: #3b82f6;
+            color: white;
+            font-weight: 700;
+            transition: background .2s ease;
         }
 
         div.stButton > button[kind="primary"]:hover {
-            border:0;
-            color:#061426;
-            filter:brightness(1.08);
+            background: #2563eb;
+            border: none;
+            color: white;
         }
 
-        @media(max-width:760px) {
+        @media (max-width: 700px) {
             .block-container {
-                padding:3vh 16px 2rem !important;
+                padding: 5vh 16px 2rem !important;
             }
 
-            .welcome-shell {
-                min-height:560px;
-                padding:38px 28px;
-                align-items:flex-start;
-            }
-
-            .welcome-orbit {
-                width:145px;
-                height:145px;
-                font-size:4.8rem;
-                right:-10px;
-                top:auto;
-                bottom:22px;
-                transform:none;
-                opacity:.65;
+            .welcome-card {
+                min-height: 450px;
+                padding: 35px 27px;
             }
         }
     </style>
     """)
 
     st.markdown(
-        '''
-        <section class="welcome-shell">
+        """
+        <section class="welcome-card">
             <div class="welcome-content">
-                <div class="welcome-kicker">Explore · Learn · Create</div>
+                <div class="welcome-label">
+                    THE ENGINEER'S HUB
+                </div>
+
                 <h1 class="welcome-title">
-                    The Engineer's<br><span>Hub.</span>
+                    Welcome to<br>
+                    <span>The Engineer's Hub.</span>
                 </h1>
+
                 <p class="welcome-description">
-                    Your space for engineering tools, practical calculations,
-                    technical learning, and personal discoveries — all in one place.
+                    A space to learn, explore, and work with engineering
+                    tools and knowledge. Discover useful resources,
+                    perform calculations, and make every learning
+                    experience more productive.
+                </p>
+
+                <div class="welcome-divider"></div>
+
+                <p class="welcome-note">
+                    Learn something new. Explore something useful. Keep building.
                 </p>
             </div>
-            <div class="welcome-orbit" aria-hidden="true">⚙</div>
         </section>
-        <div class="welcome-footnote">
-            A PERSONAL ENGINEERING AND LEARNING SPACE
-        </div>
-        ''',
+        """,
         unsafe_allow_html=True,
     )
 
-    _, center, _ = st.columns([1.2, 1, 1.2])
+    _, center, _ = st.columns([1.4, 1, 1.4])
 
     with center:
         if st.button(
