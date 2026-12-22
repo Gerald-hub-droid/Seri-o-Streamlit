@@ -690,7 +690,7 @@ st.markdown("""
 <style>
     .st-key-logout_button {
         position: fixed !important;
-        top: 75px !important;
+        top: 18px !important;
         right: 28px !important;
         z-index: 99999 !important;
         width: 125px !important;
