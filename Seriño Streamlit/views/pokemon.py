@@ -33,6 +33,7 @@ QUICK_PICKS = ['Pikachu', 'Charizard', 'Mewtwo', 'Eevee', 'Gengar', 'Lucario']
 
 GAP_PX = 24  # change this one value to adjust every gap in the left column
 
+PANEL_GAP_PX = 24  # space between stacked panels, including the evolution chain
 
 def gap(px=GAP_PX):
     return f'<div style="height:{px}px"></div>'
@@ -55,7 +56,7 @@ PK_CSS = """
 }
 .pk-panel {
   background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:28px 22px 20px; margin-bottom:var(--space-md);
+  padding:28px 22px 20px; margin-bottom:24px;
 }
 .pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
   background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a; }
@@ -429,6 +430,7 @@ def render_page():
         evolution_url = species.get('evolution_chain', {}).get('url')
         if evolution_url:
             stages = evolution_stages(get_evolution_chain(evolution_url)['chain'])
+            st.markdown(gap(PANEL_GAP_PX), unsafe_allow_html=True)
             st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
             family = [m for stage in stages for m in stage if m['name'] != species['name']]
             if family:
