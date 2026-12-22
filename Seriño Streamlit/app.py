@@ -381,30 +381,32 @@ def render_welcome_screen():
                 st.rerun()
 
         with right:
-            st.markdown("""
+            st.html("""
             <div class="welcome-visual">
                 <div class="welcome-orbit">
+
                     <div class="orbit-ring ring-one"></div>
                     <div class="orbit-ring ring-two"></div>
                     <div class="orbit-ring ring-three"></div>
-        
+
                     <div class="orbit-dot dot-one"></div>
                     <div class="orbit-dot dot-two"></div>
                     <div class="orbit-dot dot-three"></div>
-        
+
                     <div class="circuit-line circuit-one"></div>
                     <div class="circuit-line circuit-two"></div>
-        
+
                     <div class="visual-label label-top">
                         ENGINEERING SYSTEMS
                     </div>
-        
+
                     <div class="visual-label label-bottom">
                         DESIGN • INNOVATION • TECHNOLOGY
                     </div>
+
                 </div>
             </div>
-            """, unsafe_allow_html=True)
+            """)
 
 # Register existing application pages
 sections = {}
