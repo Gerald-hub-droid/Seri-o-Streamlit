@@ -688,6 +688,13 @@ render_chrome(navigation)
 
 st.markdown("""
 <style>
+    .st-key-logout_button {
+        position: fixed !important;
+        top: 75px !important;
+        right: 28px !important;
+        z-index: 99999 !important;
+        width: 125px !important;
+    }
     .st-key-logout_button button {
         background: rgba(9, 23, 43, .95) !important;
         color: #94a3b8 !important;
