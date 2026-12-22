@@ -78,6 +78,10 @@ div[data-testid="stPopoverBody"] { border-radius: 14px; }
   .st-key-topnav a[data-testid="stPageLink-NavLink"] p, .st-key-topnav [data-testid="stPopover"] button p { white-space: nowrap; }
   .sf-inner { padding: 0 84px 0 16px; }
 }
+/* LOWER TOP NAVIGATION BAR */
+[data-testid="stNavigation"] {
+    margin-top: 15px !important;
+}
 """
 
 
