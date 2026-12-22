@@ -40,7 +40,16 @@ PK_CSS = """
 .pk-dots span { width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.4); }
 .pk-title { margin-left:6px; font-weight:800; font-size:1.35rem; letter-spacing:.18em; color:#fff; }
 .pk-count { margin-left:auto; font-weight:700; font-size:.9rem; color:#fee2e2; text-align:right; }
-.pk-search-wrap { margin-bottom:var(--space-md); }
+.pk-search-wrap { margin-bottom: 28px; }
+.pk-panel {
+  background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
+  padding:20px 22px; margin-bottom:20px;
+}
+.pk-panel:last-child { margin-bottom:0; }
+/* Push the right column panels down so their top borders align lower than the search bar */
+[data-testid="stHorizontalBlock"]:has(.pk-panel) > [data-testid="stColumn"]:last-child {
+  margin-top: 28px;
+}
 .pk-search-wrap div[data-baseweb="input"] > div { border-radius:12px; }
 .pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
   background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a; }
