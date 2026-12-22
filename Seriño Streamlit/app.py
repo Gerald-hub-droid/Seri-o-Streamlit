@@ -15,7 +15,7 @@ st.set_page_config(
     page_title="The Engineer's Hub",
     page_icon="⚙️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_ate="expanded",
 )
 
 
@@ -677,30 +677,63 @@ if not st.session_state.get(
 # MAIN APPLICATION
 # ============================================================
 
-# Logout button
-
-logout_col, _ = st.columns([1, 8])
-
-with logout_col:
-
-    if st.button(
-        "↪ Log Out",
-        key="logout_button"
-    ):
-
-        loader = render_loading_screen(
-            "SECURING YOUR SESSION"
-        )
-
-        time.sleep(1.5)
-
-        st.session_state["welcome_completed"] = False
-        st.rerun()
-
-
-# Render existing application components
 
 render_chrome(navigation)
+
+
+# ============================================================
+# FIXED LOGOUT BUTTON STYLING
+# ============================================================
+
+
+st.markdown("""
+<style>
+    .st-key-logout_button {
+        position: fixed !important;
+        top: 18px !important;
+        right: 28px !important;
+        z-index: 99999 !important;
+        width: 125px !important;
+    }
+
+    .st-key-logout_button button {
+        background: rgba(9, 23, 43, .95) !important;
+        color: #94a3b8 !important;
+        border: 1px solid rgba(148,163,184,.3) !important;
+        border-radius: 9px !important;
+        font-size: .85rem !important;
+        font-weight: 650 !important;
+        padding: 7px 17px !important;
+        transition: all .2s ease;
+    }
+
+    .st-key-logout_button button:hover {
+        background: rgba(239,68,68,.12) !important;
+        color: #f87171 !important;
+        border-color: #f87171 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# LOGOUT BUTTON
+# ============================================================
+
+if st.button(
+    "↪ Log Out",
+    key="logout_button"
+):
+    render_loading_screen("SECURING YOUR SESSION")
+
+    time.sleep(3)
+
+    st.session_state["welcome_completed"] = False
+    st.rerun()
+
+
+# ============================================================
+# MAIN APPLICATION CONTENT
+# ============================================================
 
 render_assistant_button(navigation)
 
