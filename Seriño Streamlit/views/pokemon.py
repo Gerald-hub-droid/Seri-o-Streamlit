@@ -434,6 +434,7 @@ def render_page():
             st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
             family = [m for stage in stages for m in stage if m['name'] != species['name']]
             if family:
+                st.markdown(gap(PANEL_GAP_PX), unsafe_allow_html=True)
                 st.caption('Jump to another member of this family')
                 cols = st.columns(min(len(family), 6))
                 for index, member in enumerate(family[:12]):
