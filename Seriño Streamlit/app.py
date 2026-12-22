@@ -381,10 +381,10 @@ def render_welcome_screen():
                 st.rerun()
 
         with right:
-
             st.markdown("""
             <div class="welcome-visual">
                 <div class="welcome-orbit">
+
                     <div class="orbit-ring ring-one"></div>
                     <div class="orbit-ring ring-two"></div>
                     <div class="orbit-ring ring-three"></div>
@@ -403,6 +403,7 @@ def render_welcome_screen():
                     <div class="visual-label label-bottom">
                         DESIGN • INNOVATION • TECHNOLOGY
                     </div>
+
                 </div>
             </div>
             """, unsafe_allow_html=True)
