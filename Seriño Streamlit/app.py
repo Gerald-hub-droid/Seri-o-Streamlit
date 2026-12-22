@@ -7,7 +7,6 @@ from core.assistant import render_assistant_button
 from core.chrome import render_chrome, render_footer
 from core.site import PAGES
 
-
 st.set_page_config(
     page_title="The Engineer's Hub",
     page_icon="⚙️",
@@ -113,11 +112,6 @@ def render_welcome_screen():
         }
     </style>
     """, unsafe_allow_html=True)
-
-    from pathlib import Path
-
-    ROOT = Path(__file__).resolve().parent
-    hero_image = ROOT / "assets" / "engineering_welcome.png"
 
     with st.container(key="welcome_card"):
 
