@@ -17,7 +17,6 @@ st.set_page_config(
 )
 
 
-
 def render_welcome_screen():
     """Display a simple, welcoming, professional opening screen."""
 
@@ -149,18 +148,17 @@ def render_welcome_screen():
                     Welcome to<br>
                     <span>The Engineer's Hub.</span>
                 </h1>
-
+                
                 <p class="welcome-description">
-                    A space to learn, explore, and work with engineering
-                    tools and knowledge. Discover useful resources,
-                    perform calculations, and make every learning
-                    experience more productive.
+                    Your space to learn, explore, and grow.
+                    Discover engineering resources, use practical tools,
+                    and develop your knowledge through every experience.
                 </p>
-
+                
                 <div class="welcome-divider"></div>
-
+                
                 <p class="welcome-note">
-                    Learn something new. Explore something useful. Keep building.
+                    Explore your potential. Build your knowledge. Shape your future.
                 </p>
             </div>
         </section>
