@@ -31,6 +31,11 @@ STAT_LABELS = {
 }
 QUICK_PICKS = ['Pikachu', 'Charizard', 'Mewtwo', 'Eevee', 'Gengar', 'Lucario']
 
+GAP_PX = 24  # change this one value to adjust every gap in the left column
+
+def gap(px=GAP_PX):
+    return f'<div style="height:{px}px"></div>'
+    
 PK_CSS = """
 .pk-bar { display:flex; align-items:center; gap:14px; padding:16px 24px; margin-bottom:var(--space-md); border-radius:18px;
   background:linear-gradient(180deg,#dc2626,#991b1b); border:1px solid #fca5a5; box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
@@ -82,7 +87,7 @@ PK_CSS = """
 .pk-evo-card .id { color:#94a3b8; font-size:.75rem; margin-top:2px; }
 .pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; margin-top:4px; }
 .pk-arrow { font-size:1.9rem; color:#64748b; }
-.pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:40px 0 8px; }
+.pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:0; }
 """
 
 
@@ -398,18 +403,21 @@ def render_page():
         with left:
             shiny = st.toggle('✨ Shiny', key='pk_shiny')
             st.markdown(portrait_html(pokemon, species, types, shiny), unsafe_allow_html=True)
+
+            st.markdown(gap(), unsafe_allow_html=True)
             number = species['id']
             prev_col, next_col = st.columns(2)
             prev_col.button('◀ Previous', key='pk_prev', on_click=set_query, args=(number - 1,),
                             disabled=number <= 1, width='stretch')
             next_col.button('Next ▶', key='pk_next', on_click=set_query, args=(number + 1,),
                             disabled=number >= len(pokemon_list), width='stretch')
+
             cry = (pokemon.get('cries') or {}).get('latest')
             if cry:
+                st.markdown(gap(), unsafe_allow_html=True)
                 st.markdown('<p class="pk-cry-label">🔊 Cry</p>', unsafe_allow_html=True)
-                
+                st.markdown(gap(), unsafe_allow_html=True)
                 _, audio_col, _ = st.columns([1, 3, 1])
-                audio_col.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
                 with audio_col:
                     st.audio(cry)
 
