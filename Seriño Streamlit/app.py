@@ -14,176 +14,150 @@ st.set_page_config(
 )
 
 
+
 def render_welcome_screen():
-    """Display the welcome screen before entering the main application."""
 
-    st.html(
-        """
-        <style>
-            [data-testid="stSidebar"],
-            [data-testid="stSidebarCollapsedControl"],
-            [data-testid="stHeader"],
-            [data-testid="stToolbar"],
-            [data-testid="stDecoration"],
-            #MainMenu,
-            footer {
-                display: none !important;
+    st.markdown("""
+    <style>
+        [data-testid="stSidebar"],
+        [data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        #MainMenu, footer {
+            display: none !important;
+        }
+
+        .block-container {
+            max-width: 1200px !important;
+            padding-top: 7vh !important;
+        }
+
+        .st-key-welcome_card {
+            background: linear-gradient(120deg, #09172b, #102a49);
+            border: 1px solid rgba(96,165,250,.25);
+            border-radius: 22px;
+            padding: 38px !important;
+            box-shadow: 0 20px 55px rgba(0,0,0,.25);
+        }
+
+        .welcome-label {
+            color: #7dd3fc;
+            font-size: .78rem;
+            font-weight: 750;
+            letter-spacing: .15em;
+            margin-bottom: 22px;
+        }
+
+        .welcome-title {
+            color: #f8fafc;
+            font-size: clamp(2.2rem, 4vw, 3.7rem);
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: -.04em;
+            margin-bottom: 20px;
+        }
+
+        .welcome-title span {
+            color: #60a5fa;
+        }
+
+        .welcome-description {
+            color: #c4d0e0;
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+
+        .welcome-note {
+            color: #91a3bb;
+            font-size: .85rem;
+            margin-top: 18px;
+        }
+
+        .st-key-welcome_card div.stButton > button {
+            background: #2563eb !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 10px !important;
+            min-height: 48px;
+            font-weight: 700;
+        }
+
+        .st-key-welcome_card div.stButton > button:hover {
+            background: #1d4ed8 !important;
+        }
+
+        .st-key-welcome_card img {
+            border-radius: 14px;
+            mask-image: linear-gradient(
+                to right,
+                transparent 0%,
+                rgba(0,0,0,.5) 15%,
+                black 45%
+            );
+            -webkit-mask-image: linear-gradient(
+                to right,
+                transparent 0%,
+                rgba(0,0,0,.5) 15%,
+                black 45%
+            );
+        }
+
+        @media(max-width: 750px) {
+            .st-key-welcome_card {
+                padding: 22px !important;
             }
+        }
+    </style>
+    """, unsafe_allow_html=True)
 
-            .block-container {
-                max-width: 1120px !important;
-                padding-top: 8vh !important;
-                padding-bottom: 3rem !important;
-            }
+    from pathlib import Path
 
-            .welcome-card {
-                box-sizing: border-box;
-                width: 100%;
-                min-height: 490px;
-                display: flex;
-                align-items: center;
-                padding: clamp(30px, 6vw, 76px);
-                overflow: hidden;
-                border: 1px solid rgba(148, 163, 184, 0.16);
-                border-radius: 22px;
-                background:
-                    radial-gradient(
-                        circle at 92% 8%,
-                        rgba(59, 130, 246, 0.14),
-                        transparent 34%
-                    ),
-                    linear-gradient(
-                        135deg,
-                        #0b1729 0%,
-                        #10233d 100%
-                    );
-                box-shadow: 0 22px 65px rgba(0, 0, 0, 0.22);
-            }
+    ROOT = Path(__file__).resolve().parent
+    hero_image = ROOT / "assets" / "engineering_welcome.png"
 
-            .welcome-content {
-                width: 100%;
-                max-width: 700px;
-            }
+    with st.container(key="welcome_card"):
 
-            .welcome-label {
-                margin: 0 0 24px;
-                color: #7dd3fc;
-                font-size: 0.76rem;
-                font-weight: 750;
-                letter-spacing: 0.16em;
-                text-transform: uppercase;
-            }
+        left, right = st.columns([1.15, 1], gap="large")
 
-            .welcome-title {
-                margin: 0 0 22px;
-                color: #f8fafc;
-                font-size: clamp(2.45rem, 5.5vw, 4.35rem);
-                font-weight: 800;
-                letter-spacing: -0.045em;
-                line-height: 1.12;
-            }
+        with left:
 
-            .welcome-title span {
-                color: #60a5fa;
-            }
-
-            .welcome-description {
-                max-width: 590px;
-                margin: 0;
-                color: #c4d0e0;
-                font-size: clamp(1rem, 1.4vw, 1.12rem);
-                line-height: 1.85;
-            }
-
-            .welcome-divider {
-                width: 54px;
-                height: 3px;
-                margin: 27px 0 20px;
-                border-radius: 5px;
-                background: #60a5fa;
-            }
-
-            .welcome-note {
-                margin: 0;
-                color: #91a3bb;
-                font-size: 0.88rem;
-                line-height: 1.6;
-            }
-
-            div.stButton > button[kind="primary"] {
-                min-height: 3.15rem;
-                border: 0;
-                border-radius: 10px;
-                background: #3b82f6;
-                color: #ffffff;
-                font-weight: 700;
-                transition: background 0.18s ease;
-            }
-
-            div.stButton > button[kind="primary"]:hover {
-                border: 0;
-                background: #2563eb;
-                color: #ffffff;
-            }
-
-            @media (max-width: 700px) {
-                .block-container {
-                    padding: 5vh 1rem 2rem !important;
-                }
-
-                .welcome-card {
-                    min-height: 440px;
-                    padding: 34px 26px;
-                }
-
-                .welcome-title {
-                    font-size: clamp(2.25rem, 10vw, 3.25rem);
-                }
-            }
-        </style>
-
-        <section class="welcome-card">
-            <div class="welcome-content">
-
-                <p class="welcome-label">
-                    THE ENGINEER'S HUB
-                </p>
-
-                <h1 class="welcome-title">
-                    Welcome to<br>
-                    <span>The Engineer's Hub.</span>
-                </h1>
-
-                <p class="welcome-description">
-                    Your space to learn, explore, and grow.
-                    Discover engineering resources, use practical tools,
-                    and develop your knowledge through every experience.
-                </p>
-
-                <div class="welcome-divider"></div>
-
-                <p class="welcome-note">
-                    Explore your potential. Build your knowledge.
-                    Shape your future.
-                </p>
-
+            st.markdown("""
+            <div class="welcome-label">
+                THE ENGINEER'S HUB
             </div>
-        </section>
-        """
-    )
 
-    # Get Started button
-    _, button_column, _ = st.columns([1.25, 1, 1.25])
+            <h1 class="welcome-title">
+                Welcome to<br>
+                <span>The Engineer's Hub.</span>
+            </h1>
 
-    with button_column:
-        if st.button(
-            "Get Started  →",
-            type="primary",
-            use_container_width=True,
-            key="welcome_get_started",
-        ):
-            st.session_state["welcome_completed"] = True
-            st.rerun()
+            <p class="welcome-description">
+                Your space to learn, explore, and grow.
+                Discover engineering resources, use practical tools,
+                and develop your knowledge through every experience.
+            </p>
+
+            <p class="welcome-note">
+                Explore your potential. Build your knowledge.
+                Shape your future.
+            </p>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                "Get Started  →",
+                type="primary",
+                use_container_width=True,
+                key="welcome_get_started",
+            ):
+                st.session_state["welcome_completed"] = True
+                st.rerun()
+
+        with right:
+            if hero_image.exists():
+                st.image(str(hero_image), use_container_width=True)
+            else:
+                st.info("Place engineering_welcome.png inside assets.")
+
 
 
 # Register existing application pages
