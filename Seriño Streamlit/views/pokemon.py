@@ -33,9 +33,11 @@ QUICK_PICKS = ['Pikachu', 'Charizard', 'Mewtwo', 'Eevee', 'Gengar', 'Lucario']
 
 GAP_PX = 24  # change this one value to adjust every gap in the left column
 
+
 def gap(px=GAP_PX):
     return f'<div style="height:{px}px"></div>'
-    
+
+
 PK_CSS = """
 .pk-bar { display:flex; align-items:center; gap:14px; padding:16px 24px; margin-bottom:var(--space-md); border-radius:18px;
   background:linear-gradient(180deg,#dc2626,#991b1b); border:1px solid #fca5a5; box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
@@ -46,16 +48,15 @@ PK_CSS = """
 .pk-title { margin-left:6px; font-weight:800; font-size:1.35rem; letter-spacing:.18em; color:#fff; }
 .pk-count { margin-left:auto; font-weight:700; font-size:.9rem; color:#fee2e2; text-align:right; }
 .pk-search-wrap { margin-bottom: 28px; }
-.pk-panel {
-  background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:20px 22px; margin-bottom:20px;
-}
-.pk-panel:last-child { margin-bottom:0; }
+.pk-search-wrap div[data-baseweb="input"] > div { border-radius:12px; }
 /* Push the right column panels down so their top borders align lower than the search bar */
 [data-testid="stHorizontalBlock"]:has(.pk-panel) > [data-testid="stColumn"]:last-child {
   margin-top: 28px;
 }
-.pk-search-wrap div[data-baseweb="input"] > div { border-radius:12px; }
+.pk-panel {
+  background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
+  padding:28px 22px 20px; margin-bottom:var(--space-md);
+}
 .pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
   background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a; }
 .pk-no { text-align:left; font-weight:800; font-size:1.05rem; letter-spacing:.08em; color:#cbd5e1; }
@@ -67,9 +68,6 @@ PK_CSS = """
 .pk-vitals div { padding:10px 6px; border-radius:12px; background:rgba(2,6,23,.55); border:1px solid rgba(148,163,184,.25); }
 .pk-vitals span { display:block; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; }
 .pk-vitals b { color:#fff; font-size:1.02rem; }
-.pk-panel { background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:28px 22px 20px; margin-bottom:var(--space-md); }
-.pk-panel:last-child { margin-bottom:0; }
 .pk-h { font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:700;
   padding-top:4px; margin-bottom:12px; }
 .pk-text { color:#e2e8f0; line-height:1.7; margin:0; }
