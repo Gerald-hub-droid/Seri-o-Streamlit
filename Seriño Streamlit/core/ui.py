@@ -35,13 +35,16 @@ html, body, .stApp { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI',
 
 /* ---- hero band: full width, angled bottom edge, tinted with the page accent ---- */
 .hero-band {
-    margin-left: calc(50% - 50vw); width: 100vw; margin-top: -32px; margin-bottom: 10px; padding: 34px 0 70px;
+    margin-left: calc(50% - 50vw); width: 100vw; margin-top: -24px; margin-bottom: 10px; padding: 24px 0 54px;
     background:
         linear-gradient(120deg, rgba(var(--accent-rgb), 0.62), rgba(var(--accent2-rgb), 0.26)),
         #0f172a;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
 }
-.hb-inner { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 18px; }
+.hb-inner {
+    max-width: 1180px; min-height: 148px; margin: 0 auto; padding: 22px 24px 12px;
+    display: flex; align-items: center; gap: 18px;
+}
 .hb-icon {
     flex: 0 0 auto; width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
     font-size: 30px; background: rgba(2, 6, 23, 0.35); border: 1px solid rgba(255, 255, 255, 0.28);
