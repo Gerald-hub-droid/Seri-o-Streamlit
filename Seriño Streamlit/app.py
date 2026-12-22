@@ -17,7 +17,7 @@ st.set_page_config(
 def render_welcome_screen():
     """Display the welcome screen before entering the main application."""
 
-    st.markdown(
+    st.html(
         """
         <style>
             [data-testid="stSidebar"],
@@ -169,8 +169,7 @@ def render_welcome_screen():
 
             </div>
         </section>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # Get Started button
