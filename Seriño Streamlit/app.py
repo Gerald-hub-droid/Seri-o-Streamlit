@@ -1,10 +1,15 @@
 
+import time
 import streamlit as st
 
 from core.assistant import render_assistant_button
 from core.chrome import render_chrome, render_footer
 from core.site import PAGES
 
+
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
 
 st.set_page_config(
     page_title="The Engineer's Hub",
@@ -14,11 +19,165 @@ st.set_page_config(
 )
 
 
+# ============================================================
+# ENGINEERING LOADING SCREEN
+# ============================================================
+
+def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
+
+    placeholder = st.empty()
+
+    with placeholder.container():
+
+        loading_html = """
+        <style>
+            .engineering-loader {
+                min-height: 75vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                background: linear-gradient(135deg, #09172b, #102a49);
+                border: 1px solid rgba(96,165,250,.2);
+                border-radius: 22px;
+                color: #e0f2fe;
+                text-align: center;
+                font-family: Arial, sans-serif;
+            }
+
+            .loader-visual {
+                width: 125px;
+                height: 125px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+            }
+
+            .loader-gear {
+                font-size: 75px;
+                color: #67e8f9;
+                text-shadow:
+                    0 0 15px rgba(103,232,249,.8),
+                    0 0 35px rgba(14,165,233,.7);
+                animation: loader-spin 3s linear infinite;
+            }
+
+            .loader-ring {
+                position: absolute;
+                inset: 0;
+                border: 3px solid rgba(96,165,250,.15);
+                border-top: 3px solid #67e8f9;
+                border-radius: 50%;
+                animation: loader-spin 1.5s linear infinite;
+            }
+
+            .loader-ring-inner {
+                position: absolute;
+                inset: 12px;
+                border: 1px dashed rgba(103,232,249,.4);
+                border-radius: 50%;
+                animation: loader-spin-reverse 5s linear infinite;
+            }
+
+            .loader-message {
+                margin-top: 35px;
+                font-size: 12px;
+                font-weight: 750;
+                letter-spacing: 3px;
+                color: #7dd3fc;
+            }
+
+            .loader-subtitle {
+                color: #91a3bb;
+                font-size: 11px;
+                margin-top: 10px;
+                letter-spacing: 1px;
+            }
+
+            .loader-track {
+                width: 220px;
+                height: 4px;
+                background: rgba(96,165,250,.15);
+                border-radius: 20px;
+                overflow: hidden;
+                margin-top: 25px;
+            }
+
+            .loader-progress {
+                height: 100%;
+                width: 40%;
+                background: #38bdf8;
+                box-shadow: 0 0 15px #38bdf8;
+                animation: loader-progress 1.5s ease-in-out infinite;
+            }
+
+            @keyframes loader-spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            @keyframes loader-spin-reverse {
+                from {
+                    transform: rotate(360deg);
+                }
+                to {
+                    transform: rotate(0deg);
+                }
+            }
+
+            @keyframes loader-progress {
+                0% {
+                    transform: translateX(-110%);
+                }
+                100% {
+                    transform: translateX(360%);
+                }
+            }
+        </style>
+
+        <div class="engineering-loader">
+
+            <div class="loader-visual">
+                <div class="loader-ring"></div>
+                <div class="loader-ring-inner"></div>
+                <div class="loader-gear">⚙</div>
+            </div>
+
+            <div class="loader-message">
+                LOADING_MESSAGE
+            </div>
+
+            <div class="loader-subtitle">
+                Preparing your engineering workspace
+            </div>
+
+            <div class="loader-track">
+                <div class="loader-progress"></div>
+            </div>
+
+        </div>
+        """
+
+        st.html(
+            loading_html.replace("LOADING_MESSAGE", message)
+        )
+
+    return placeholder
+
+
+# ============================================================
+# WELCOME SCREEN
+# ============================================================
+
 def render_welcome_screen():
 
     st.markdown("""
     <style>
-        /* Hide Streamlit interface elements on welcome screen */
+
+        /* Hide Streamlit interface elements */
+
         [data-testid="stSidebar"],
         [data-testid="stHeader"],
         [data-testid="stToolbar"],
@@ -35,6 +194,7 @@ def render_welcome_screen():
         }
 
         /* Main welcome card */
+
         .st-key-welcome_card {
             background: linear-gradient(
                 120deg,
@@ -48,6 +208,8 @@ def render_welcome_screen():
             overflow: hidden;
         }
 
+        /* Welcome label */
+
         .welcome-label {
             color: #7dd3fc;
             font-size: .78rem;
@@ -57,6 +219,7 @@ def render_welcome_screen():
         }
 
         /* Welcome heading */
+
         .welcome-title {
             color: #f8fafc;
             font-size: clamp(2.2rem, 4vw, 3.7rem);
@@ -75,6 +238,8 @@ def render_welcome_screen():
             font-style: italic;
         }
 
+        /* Description */
+
         .welcome-description {
             color: #c4d0e0;
             font-size: 1.05rem;
@@ -90,6 +255,7 @@ def render_welcome_screen():
         }
 
         /* Get Started button */
+
         .st-key-welcome_card div.stButton > button {
             width: 175px !important;
             min-height: 44px !important;
@@ -109,7 +275,8 @@ def render_welcome_screen():
             box-shadow: 0 8px 22px rgba(37,99,235,.3);
         }
 
-        /* Engineering visual container */
+        /* Engineering visual */
+
         .welcome-visual {
             min-height: 390px;
             width: 100%;
@@ -121,6 +288,7 @@ def render_welcome_screen():
         }
 
         /* Main mechanical orbit */
+
         .welcome-orbit {
             position: relative;
             width: 350px;
@@ -142,7 +310,8 @@ def render_welcome_screen():
                 inset 0 0 50px rgba(37,99,235,.08);
         }
 
-        /* Outer technical rings */
+        /* Technical rings */
+
         .welcome-orbit .orbit-ring {
             position: absolute;
             border: 1px solid rgba(96,165,250,.22);
@@ -171,6 +340,7 @@ def render_welcome_screen():
         }
 
         /* Main gear */
+
         .welcome-orbit::before {
             content: "⚙";
             position: absolute;
@@ -184,6 +354,7 @@ def render_welcome_screen():
         }
 
         /* Secondary gear */
+
         .welcome-orbit::after {
             content: "⚙";
             position: absolute;
@@ -196,7 +367,8 @@ def render_welcome_screen():
             animation: gear-spin-reverse 18s linear infinite;
         }
 
-        /* Small floating technical elements */
+        /* Orbit dots */
+
         .orbit-dot {
             position: absolute;
             width: 9px;
@@ -226,6 +398,7 @@ def render_welcome_screen():
         }
 
         /* Circuit lines */
+
         .circuit-line {
             position: absolute;
             height: 1px;
@@ -252,13 +425,15 @@ def render_welcome_screen():
             transform: rotate(-25deg);
         }
 
-        /* Small technical labels */
+        /* Visual labels */
+
         .visual-label {
             position: absolute;
             color: rgba(125,211,252,.7);
             font-size: 9px;
             font-weight: 700;
             letter-spacing: 2px;
+            white-space: nowrap;
         }
 
         .label-top {
@@ -274,6 +449,7 @@ def render_welcome_screen():
         }
 
         /* Animations */
+
         @keyframes gear-spin {
             from {
                 transform: rotate(0deg);
@@ -310,8 +486,10 @@ def render_welcome_screen():
             }
         }
 
-        /* Responsive layout */
+        /* Responsive design */
+
         @media(max-width: 750px) {
+
             .block-container {
                 padding-top: 3vh !important;
             }
@@ -334,19 +512,33 @@ def render_welcome_screen():
             }
         }
 
+        /* Reduced motion accessibility */
+
         @media(prefers-reduced-motion: reduce) {
+
             .welcome-orbit *,
             .welcome-orbit::before,
             .welcome-orbit::after {
                 animation: none !important;
             }
         }
+
     </style>
     """, unsafe_allow_html=True)
 
+
+    # ========================================================
+    # WELCOME CARD CONTENT
+    # ========================================================
+
     with st.container(key="welcome_card"):
 
-        left, right = st.columns([1.15, 1], gap="large")
+        left, right = st.columns(
+            [1.15, 1],
+            gap="large"
+        )
+
+        # LEFT SIDE
 
         with left:
 
@@ -377,10 +569,21 @@ def render_welcome_screen():
                 type="primary",
                 key="welcome_get_started",
             ):
+
+                loader = render_loading_screen(
+                    "PREPARING YOUR WORKSPACE"
+                )
+
+                time.sleep(2)
+
                 st.session_state["welcome_completed"] = True
                 st.rerun()
 
+
+        # RIGHT SIDE
+
         with right:
+
             st.html("""
             <div class="welcome-visual">
                 <div class="welcome-orbit">
@@ -408,11 +611,19 @@ def render_welcome_screen():
             </div>
             """)
 
-# Register existing application pages
+
+# ============================================================
+# REGISTER APPLICATION PAGES
+# ============================================================
+
 sections = {}
 
 for page in PAGES:
-    sections.setdefault(page["section"], []).append(
+
+    sections.setdefault(
+        page["section"],
+        []
+    ).append(
         st.Page(
             page["path"],
             title=page["title"],
@@ -421,17 +632,73 @@ for page in PAGES:
         )
     )
 
-navigation = st.navigation(sections, position="hidden")
+
+navigation = st.navigation(
+    sections,
+    position="hidden"
+)
 
 
-# Display welcome screen before the main application
-if not st.session_state.get("welcome_completed", False):
+# ============================================================
+# FIRST-TIME APPLICATION STARTUP
+# ============================================================
+
+if "app_initialized" not in st.session_state:
+
+    loader = render_loading_screen(
+        "STARTING ENGINEERING SYSTEMS"
+    )
+
+    time.sleep(2)
+
+    st.session_state["app_initialized"] = True
+    st.rerun()
+
+
+# ============================================================
+# WELCOME SCREEN CONTROL
+# ============================================================
+
+if not st.session_state.get(
+    "welcome_completed",
+    False
+):
+
     render_welcome_screen()
     st.stop()
 
 
-# Existing application
+# ============================================================
+# MAIN APPLICATION
+# ============================================================
+
+# Logout button
+
+logout_col, _ = st.columns([1, 8])
+
+with logout_col:
+
+    if st.button(
+        "↪ Log Out",
+        key="logout_button"
+    ):
+
+        loader = render_loading_screen(
+            "SECURING YOUR SESSION"
+        )
+
+        time.sleep(1.5)
+
+        st.session_state["welcome_completed"] = False
+        st.rerun()
+
+
+# Render existing application components
+
 render_chrome(navigation)
+
 render_assistant_button(navigation)
+
 navigation.run()
+
 render_footer()
