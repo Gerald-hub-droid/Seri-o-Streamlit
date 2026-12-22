@@ -43,11 +43,6 @@ html, body, .stApp { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI',
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:not(:has(> [data-testid="stLayoutWrapper"] > .st-key-topnav)) {
     gap: var(--space-md);
 }
-[data-testid="stElementContainer"],
-[data-testid="stCaptionContainer"] {
-    margin-top: 0;
-    margin-bottom: 0;
-}
 
 /* ---- hero band: full width, angled bottom edge, tinted with the page accent ---- */
 .hero-band {
