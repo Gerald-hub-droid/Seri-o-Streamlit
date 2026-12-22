@@ -48,7 +48,7 @@ def render_welcome_screen():
         }
 
         .welcome-title {
-            color: #60a5fa;
+            color: #f8fafc;
             font-size: clamp(2.2rem, 4vw, 3.7rem);
             font-weight: 800;
             line-height: 1.2;
@@ -56,23 +56,26 @@ def render_welcome_screen():
         }
         
         .welcome-title strong {
-            color: #60a5fa;
+            color: #f8fafc;
             font-weight: 800;
         }
         
         .welcome-title em {
+            color: #60a5fa;
             font-style: italic;
+            font-weight: 800;
         }
-
+        
         .welcome-description {
             color: #c4d0e0;
             font-size: 1.05rem;
             line-height: 1.8;
         }
-
+        
         .welcome-note {
             color: #91a3bb;
-            font-size: .85rem;
+            font-size: 0.78rem;
+            font-style: italic;
             margin-top: 18px;
         }
 
@@ -127,18 +130,18 @@ def render_welcome_screen():
 
             <h1 class="welcome-title">
                 <strong>Welcome to</strong><br>
-                <strong><em>The Engineer's Hub.</em></strong>
+                <strong><em>The Engineer's</em></strong><br>
+                <strong>Hub.</strong>
             </h1>
-
+            
             <p class="welcome-description">
                 Your space to learn, explore, and grow.
                 Discover engineering resources, use practical tools,
                 and develop your knowledge through every experience.
             </p>
-
+            
             <p class="welcome-note">
-                Explore your potential. Build your knowledge.
-                Shape your future.
+                Explore your potential. Build your knowledge. Shape your future.
             </p>
             """, unsafe_allow_html=True)
 
