@@ -1,3 +1,4 @@
+
 """Site chrome drawn on every page: header, navigation bar, and footer."""
 
 import streamlit as st
@@ -12,9 +13,9 @@ from core.site import PAGES, page_by_key, page_by_title
 
 DROPDOWNS = [
     ('Tools', ':material/build:', ['unit', 'currency', 'bmi']),
+    ('Engineering', ':material/science:', ['periodic_table']),
     ('Interests', ':material/interests:', ['chess', 'pokemon']),
 ]
-
 
 
 # ============================================================
@@ -223,7 +224,7 @@ section.stMain {
    CLEAN NAVIGATION BUTTONS
    ============================================================ */
 
-/* Home, Tools, Interests, Profile and Log Out */
+/* Home, Tools, Engineering, Interests, Profile and Log Out */
 
 .st-key-topnav a[data-testid="stPageLink-NavLink"],
 .st-key-topnav [data-testid="stPopover"] button,
@@ -258,6 +259,7 @@ section.stMain {
 
 .st-key-topnav a[aria-current="page"],
 .st-key-nav_tools_on [data-testid="stPopover"] button,
+.st-key-nav_engineering_on [data-testid="stPopover"] button,
 .st-key-nav_interests_on [data-testid="stPopover"] button,
 .st-key-nav_profile_on [data-testid="stPopover"] button {
     background: rgba(59, 130, 246, 0.22) !important;
@@ -354,8 +356,10 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
         min-width: max-content !important;
     }
 
-    .st-key-topnav [data-testid="stColumn"]:nth-child(4),
-    .st-key-topnav [data-testid="column"]:nth-child(4) {
+    /* Hide only the spacer column, not the Interests dropdown. */
+
+    .st-key-topnav [data-testid="stColumn"]:nth-child(5),
+    .st-key-topnav [data-testid="column"]:nth-child(5) {
         display: none !important;
     }
 
@@ -383,6 +387,7 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
 }
 
 """
+
 
 # ============================================================
 # HEADER
@@ -415,7 +420,6 @@ def render_header():
 # NAVIGATION
 # ============================================================
 
-
 def render_nav(current_page):
 
     current = (
@@ -426,12 +430,13 @@ def render_nav(current_page):
     home = page_by_key('home')
     profile = page_by_key('profile')
 
-    profile_active = current['key'] == 'profile'
-
     with st.container(key='topnav'):
 
+        # Six columns:
+        # Home | Tools | Engineering | Interests | Spacer | Profile/Logout
+
         cols = st.columns(
-            [0.8, 1.1, 1.2, 2.8, 2.1],
+            [0.8, 1.05, 1.25, 1.1, 1.8, 1.8],
             vertical_alignment='center',
         )
 
@@ -445,9 +450,9 @@ def render_nav(current_page):
                     width='stretch',
                 )
 
-        # TOOLS AND INTERESTS
+        # TOOLS, ENGINEERING AND INTERESTS
         for col, (label, icon, keys) in zip(
-            cols[1:3],
+            cols[1:4],
             DROPDOWNS,
         ):
             active = current['key'] in keys
@@ -464,31 +469,38 @@ def render_nav(current_page):
                         for key in keys:
                             page = page_by_key(key)
 
-                            st.page_link(
-                                page['path'],
-                                label=page['title'],
-                                icon=page['icon'],
-                                width='stretch',
-                            )
+                            if page:
+                                st.page_link(
+                                    page['path'],
+                                    label=page['title'],
+                                    icon=page['icon'],
+                                    width='stretch',
+                                )
+
+        # SPACER
+        with cols[4]:
+            st.empty()
 
         # PROFILE AND LOG OUT
-        
-        with cols[4]:
-        
+        with cols[5]:
+
             profile_col, logout_col = st.columns(
                 [1, 1.15],
                 vertical_alignment="center",
                 gap="small",
             )
-        
+
             with profile_col:
-                st.page_link(
-                    profile['path'],
-                    label='Profile',
-                    icon=':material/person:',
-                    width='stretch',
-                )
-        
+                with st.container(
+                    key=f"nav_profile_{'on' if current['key'] == 'profile' else 'off'}"
+                ):
+                    st.page_link(
+                        profile['path'],
+                        label='Profile',
+                        icon=':material/person:',
+                        width='stretch',
+                    )
+
             with logout_col:
                 if st.button(
                     'Log Out',
@@ -497,6 +509,7 @@ def render_nav(current_page):
                     width='stretch',
                 ):
                     perform_logout()
+
 
 # ============================================================
 # FOOTER
