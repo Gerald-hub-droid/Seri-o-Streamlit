@@ -6,6 +6,7 @@ consistent design system.
 """
 
 import html
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -166,6 +167,48 @@ def setup_page(theme, title, subtitle='', icon='', pills=(), header=True):
         f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}</div></div></div>',
         unsafe_allow_html=True,
     )
+
+
+def show_loading_screen(
+    message='Loading workspace...',
+    subtext='Syncing modules & session state',
+    duration=1.35,
+    steps=('Initializing interface...', 'Loading workspace modules...', 'Almost ready...'),
+):
+    """Render a full-screen loading overlay with multi-step progress before continuing."""
+    placeholder = st.empty()
+    step_list = list(steps) if steps else [message]
+    per_step = max(duration / len(step_list), 0.15)
+
+    for idx, label in enumerate(step_list, start=1):
+        pct = int((idx / len(step_list)) * 100)
+        placeholder.markdown(
+            f"""
+            <div style="
+                position:fixed;inset:0;z-index:99999;
+                display:flex;flex-direction:column;align-items:center;justify-content:center;
+                background:rgba(2,6,23,0.94);backdrop-filter:blur(8px);
+                color:#f8fafc;font-family:'Inter',system-ui,sans-serif;gap:14px;
+            ">
+                <div style="
+                    width:48px;height:48px;border-radius:50%;
+                    border:4px solid rgba(148,163,184,0.25);
+                    border-top-color:var(--accent, #3b82f6);
+                    animation:hubSpin 0.85s linear infinite;
+                "></div>
+                <div style="font-size:1.15rem;font-weight:700;letter-spacing:0.02em;">{html.escape(label)}</div>
+                <div style="font-size:0.9rem;color:#94a3b8;">{html.escape(subtext)}</div>
+                <div style="width:260px;height:7px;border-radius:999px;background:#1e293b;overflow:hidden;margin-top:4px;">
+                    <div style="width:{pct}%;height:100%;background:linear-gradient(90deg,var(--accent,#3b82f6),var(--accent2,#06b6d4));transition:width 0.25s ease;"></div>
+                </div>
+            </div>
+            <style>@keyframes hubSpin {{ to {{ transform: rotate(360deg); }} }}</style>
+            """,
+            unsafe_allow_html=True,
+        )
+        time.sleep(per_step)
+
+    return placeholder
 
 
 def result_card(label, value, unit='', note=''):
