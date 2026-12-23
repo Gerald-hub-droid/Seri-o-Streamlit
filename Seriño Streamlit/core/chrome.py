@@ -57,7 +57,7 @@ html, body, .stApp, [data-testid="stMain"], section.stMain { overflow-x: hidden 
   background: rgba(var(--accent-rgb, 59,130,246), 0.26) !important; color: #fff !important; }
 .st-key-nav_profile [data-testid="stPopover"] button { border: 1px solid #3a5586 !important; }
 .st-key-nav_profile_on [data-testid="stPopover"] button { border-color: var(--accent, #10b981) !important; }
-div[data-testid="stPopoverBody"] { border-radius: 14px; min-width: 190px; }
+div[data-testid="stPopoverBody"] { border-radius: 14px; min-width: 210px; max-width: 260px; overflow: visible; }
 
 /* ---- angled footer ---- */
 .site-footer { margin-left: calc(50% - 50vw); width: 100vw; margin-top: 48px; padding: 64px 0 30px; background: #080e1f;
@@ -118,18 +118,12 @@ def render_nav(current_page):
             with st.container(key='nav_profile'):
                 with st.container(key=profile_key):
                     with st.popover('Profile', icon=':material/person:', width='stretch'):
-                        if st.button(
-                            'View Profile',
-                            icon=':material/person:',
+                        st.page_link(
+                            profile['path'],
+                            label='View Profile',
+                            icon=profile['icon'],
                             width='stretch',
-                            key='nav_view_profile_button',
-                        ):
-                            st.session_state['pending_loader'] = {
-                                'message': 'LOADING PROFILE',
-                                'subtitle': 'Opening developer profile & session controls',
-                                'duration': 1.8,
-                            }
-                            st.switch_page(profile['path'])
+                        )
                         st.divider()
                         if st.button(
                             'Log Out',
