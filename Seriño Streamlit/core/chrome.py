@@ -352,7 +352,7 @@ def render_nav(current_page):
     with st.container(key='topnav'):
 
         cols = st.columns(
-            [0.9, 1.15, 1.35, 3.6, 1.3],
+            [0.8, 1.1, 1.2, 2.8, 2.1],
             vertical_alignment='center',
         )
 
@@ -392,33 +392,32 @@ def render_nav(current_page):
                                 width='stretch',
                             )
 
-        # PROFILE AND LOG OUT
+# PROFILE AND LOG OUT
 
-        with cols[4]:
+with cols[4]:
 
-            profile_col, logout_col = st.columns(
-                [1.15, 0.85],
-                vertical_alignment="center",
-                gap="small",
-            )
+    profile_col, logout_col = st.columns(
+        [1, 1.15],
+        vertical_alignment="center",
+        gap="small",
+    )
 
-            with profile_col:
-                st.page_link(
-                    profile['path'],
-                    label='Profile',
-                    icon=':material/person:',
-                    width='stretch',
-                )
+    with profile_col:
+        st.page_link(
+            profile['path'],
+            label='Profile',
+            icon=':material/person:',
+            width='stretch',
+        )
 
-            with logout_col:
-                if st.button(
-                    'Log Out',
-                    icon=':material/logout:',
-                    key='nav_logout_button',
-                    width='stretch',
-                ):
-                    perform_logout()
-
+    with logout_col:
+        if st.button(
+            'Log Out',
+            icon=':material/logout:',
+            key='nav_logout_button',
+            width='stretch',
+        ):
+            perform_logout()
 
 # ============================================================
 # FOOTER
