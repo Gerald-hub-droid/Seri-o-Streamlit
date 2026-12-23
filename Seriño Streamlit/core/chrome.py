@@ -336,6 +336,7 @@ def render_header():
 # NAVIGATION
 # ============================================================
 
+
 def render_nav(current_page):
 
     current = (
@@ -356,11 +357,8 @@ def render_nav(current_page):
         )
 
         # HOME
-
         with cols[0]:
-
             with st.container(key='nav_home'):
-
                 st.page_link(
                     home['path'],
                     label='Home',
@@ -369,28 +367,22 @@ def render_nav(current_page):
                 )
 
         # TOOLS AND INTERESTS
-
         for col, (label, icon, keys) in zip(
             cols[1:3],
             DROPDOWNS,
         ):
-
             active = current['key'] in keys
 
             with col:
-
                 with st.container(
                     key=f"nav_{label.lower()}_{'on' if active else 'off'}"
                 ):
-
                     with st.popover(
                         label,
                         icon=icon,
                         width='stretch',
                     ):
-
                         for key in keys:
-
                             page = page_by_key(key)
 
                             st.page_link(
@@ -401,52 +393,23 @@ def render_nav(current_page):
                             )
 
         # PROFILE
-
-
-        # PROFILE
-
         with cols[4]:
-
-            profile_key = (
-                'nav_profile_on'
-                if profile_active
-                else 'nav_profile_off'
-            )
-
             with st.container(key='nav_profile'):
 
-                with st.container(key=profile_key):
+                st.page_link(
+                    profile['path'],
+                    label='Profile',
+                    icon=':material/person:',
+                    width='stretch',
+                )
 
-                    with st.popover(
-                        'Profile',
-                        icon=':material/person:',
-                        width='stretch',
-                    ):
-
-                        st.page_link(
-                            profile['path'],
-                            label='View Profile',
-                            icon=profile['icon'],
-                            width='stretch',
-                        )
-
-                        st.divider()
-
-                        st.caption('Account & Session')
-
-                        if st.button(
-                            'Log Out',
-                            icon=':material/logout:',
-                            width='stretch',
-                            key='nav_logout_button',
-                        ):
-                            st.session_state['logout_requested'] = True
-                            st.rerun()
-
-        # HANDLE LOGOUT OUTSIDE THE POPOVER
-
-        if st.session_state.pop('logout_requested', False):
-            perform_logout()
+                if st.button(
+                    'Log Out',
+                    icon=':material/logout:',
+                    width='stretch',
+                    key='nav_logout_button',
+                ):
+                    perform_logout()
 
 
 
