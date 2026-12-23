@@ -443,7 +443,6 @@ if "app_initialized" not in st.session_state:
 pending_loader = st.session_state.pop("pending_loader", None)
 
 if isinstance(pending_loader, dict):
-
     render_loading_screen(
         pending_loader.get(
             "message",
