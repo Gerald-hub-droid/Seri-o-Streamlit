@@ -474,12 +474,14 @@ def setup_page(
 # ============================================================
 
 
+
 def render_loading_screen(
     message="INITIALIZING ENGINEER'S HUB",
     subtitle="Preparing your engineering workspace",
     duration=0.0,
 ):
-    """Display an animated full-screen loader over the existing Streamlit page."""
+    """Display an animated full-screen engineering loader."""
+
     placeholder = st.empty()
 
     with placeholder:
@@ -496,12 +498,13 @@ def render_loading_screen(
                     flex-direction: column;
                     justify-content: center;
                     align-items: center;
-                    background: radial-gradient(
-                        circle at center,
-                        #102a49 0%,
-                        #09172b 55%,
-                        #050d19 100%
-                    );
+                    background:
+                        radial-gradient(
+                            circle at center,
+                            #102a49 0%,
+                            #09172b 55%,
+                            #050d19 100%
+                        );
                     color: #e0f2fe;
                     text-align: center;
                     font-family: Arial, sans-serif;
@@ -519,8 +522,9 @@ def render_loading_screen(
                 .loader-gear {{
                     font-size: 85px;
                     color: #67e8f9;
-                    text-shadow: 0 0 20px rgba(103,232,249,.8),
-                                 0 0 50px rgba(14,165,233,.7);
+                    text-shadow:
+                        0 0 20px rgba(103,232,249,.8),
+                        0 0 50px rgba(14,165,233,.7);
                     animation: loader-spin 3s linear infinite;
                 }}
 
@@ -597,14 +601,20 @@ def render_loading_screen(
             </style>
 
             <div class="engineering-loader">
+
                 <div class="loader-visual">
                     <div class="loader-ring"></div>
                     <div class="loader-ring-inner"></div>
                     <div class="loader-gear">⚙</div>
                 </div>
 
-                <div class="loader-message">{html.escape(message)}</div>
-                <div class="loader-subtitle">{html.escape(subtitle)}</div>
+                <div class="loader-message">
+                    {html.escape(str(message))}
+                </div>
+
+                <div class="loader-subtitle">
+                    {html.escape(str(subtitle))}
+                </div>
 
                 <div class="loader-track">
                     <div class="loader-progress"></div>
@@ -613,6 +623,7 @@ def render_loading_screen(
                 <div class="loader-footer">
                     THE ENGINEER'S HUB • ENGINEERING SYSTEMS
                 </div>
+
             </div>
             """,
             unsafe_allow_html=True,
@@ -622,6 +633,8 @@ def render_loading_screen(
         time.sleep(duration)
 
     placeholder.empty()
+
+    return placeholder
 
 # ============================================================
 # RESULT CARD
