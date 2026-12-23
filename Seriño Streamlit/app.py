@@ -508,11 +508,11 @@ if "app_initialized" not in st.session_state:
 # ============================================================
 
 pending_loader = st.session_state.pop("pending_loader", None)
-if pending_loader:
+if isinstance(pending_loader, dict):
     render_loading_screen(
         pending_loader.get("message", "LOADING WORKSPACE"),
         subtitle=pending_loader.get("subtitle", "Preparing your engineering workspace"),
-        duration=pending_loader.get("duration", 1.8),
+        duration=float(pending_loader.get("duration", 0.6)),
     )
 
 
