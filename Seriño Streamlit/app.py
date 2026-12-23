@@ -1,3 +1,4 @@
+import time
 import streamlit as st
 
 from core.assistant import render_assistant_button
@@ -27,8 +28,6 @@ def render_welcome_screen():
     st.markdown("""
     <style>
 
-        /* Hide Streamlit interface elements */
-
         [data-testid="stSidebar"],
         [data-testid="stHeader"],
         [data-testid="stToolbar"],
@@ -44,22 +43,14 @@ def render_welcome_screen():
             padding-bottom: 5vh !important;
         }
 
-        /* Main welcome card */
-
         .st-key-welcome_card {
-            background: linear-gradient(
-                120deg,
-                #09172b,
-                #102a49
-            );
+            background: linear-gradient(120deg, #09172b, #102a49);
             border: 1px solid rgba(96,165,250,.25);
             border-radius: 22px;
             padding: 38px !important;
             box-shadow: 0 20px 55px rgba(0,0,0,.25);
             overflow: hidden;
         }
-
-        /* Welcome label */
 
         .welcome-label {
             color: #7dd3fc;
@@ -68,8 +59,6 @@ def render_welcome_screen():
             letter-spacing: .15em;
             margin-bottom: 22px;
         }
-
-        /* Welcome heading */
 
         .welcome-title {
             color: #f8fafc;
@@ -89,8 +78,6 @@ def render_welcome_screen():
             font-style: italic;
         }
 
-        /* Description */
-
         .welcome-description {
             color: #c4d0e0;
             font-size: 1.05rem;
@@ -104,8 +91,6 @@ def render_welcome_screen():
             font-style: italic;
             margin-top: 18px;
         }
-
-        /* Get Started button */
 
         .st-key-welcome_card div.stButton > button {
             width: 175px !important;
@@ -126,8 +111,6 @@ def render_welcome_screen():
             box-shadow: 0 8px 22px rgba(37,99,235,.3);
         }
 
-        /* Engineering visual */
-
         .welcome-visual {
             min-height: 390px;
             width: 100%;
@@ -137,8 +120,6 @@ def render_welcome_screen():
             position: relative;
             overflow: hidden;
         }
-
-        /* Main mechanical orbit */
 
         .welcome-orbit {
             position: relative;
@@ -160,8 +141,6 @@ def render_welcome_screen():
                 0 0 70px rgba(14,165,233,.12),
                 inset 0 0 50px rgba(37,99,235,.08);
         }
-
-        /* Technical rings */
 
         .welcome-orbit .orbit-ring {
             position: absolute;
@@ -190,8 +169,6 @@ def render_welcome_screen():
             border-color: rgba(96,165,250,.12);
         }
 
-        /* Main gear */
-
         .welcome-orbit::before {
             content: "⚙";
             position: absolute;
@@ -204,8 +181,6 @@ def render_welcome_screen():
             animation: gear-spin 25s linear infinite;
         }
 
-        /* Secondary gear */
-
         .welcome-orbit::after {
             content: "⚙";
             position: absolute;
@@ -217,8 +192,6 @@ def render_welcome_screen():
             text-shadow: 0 0 25px rgba(96,165,250,.65);
             animation: gear-spin-reverse 18s linear infinite;
         }
-
-        /* Orbit dots */
 
         .orbit-dot {
             position: absolute;
@@ -248,8 +221,6 @@ def render_welcome_screen():
             height: 7px;
         }
 
-        /* Circuit lines */
-
         .circuit-line {
             position: absolute;
             height: 1px;
@@ -276,8 +247,6 @@ def render_welcome_screen():
             transform: rotate(-25deg);
         }
 
-        /* Visual labels */
-
         .visual-label {
             position: absolute;
             color: rgba(125,211,252,.7);
@@ -299,45 +268,25 @@ def render_welcome_screen():
             transform: translateX(-50%);
         }
 
-        /* Animations */
-
         @keyframes gear-spin {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
 
         @keyframes gear-spin-reverse {
-            from {
-                transform: rotate(360deg);
-            }
-            to {
-                transform: rotate(0deg);
-            }
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
         }
 
         @keyframes ring-spin {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
 
         @keyframes ring-spin-reverse {
-            from {
-                transform: rotate(360deg);
-            }
-            to {
-                transform: rotate(0deg);
-            }
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
         }
-
-        /* Responsive design */
 
         @media(max-width: 750px) {
 
@@ -363,10 +312,7 @@ def render_welcome_screen():
             }
         }
 
-        /* Reduced motion accessibility */
-
         @media(prefers-reduced-motion: reduce) {
-
             .welcome-orbit *,
             .welcome-orbit::before,
             .welcome-orbit::after {
@@ -377,18 +323,9 @@ def render_welcome_screen():
     </style>
     """, unsafe_allow_html=True)
 
-    # ========================================================
-    # WELCOME CARD CONTENT
-    # ========================================================
-
     with st.container(key="welcome_card"):
 
-        left, right = st.columns(
-            [1.15, 1],
-            gap="large"
-        )
-
-        # LEFT SIDE
+        left, right = st.columns([1.15, 1], gap="large")
 
         with left:
 
@@ -419,6 +356,7 @@ def render_welcome_screen():
                 type="primary",
                 key="welcome_get_started",
             ):
+
                 render_loading_screen(
                     "PREPARING YOUR WORKSPACE",
                     subtitle="Loading modules and layout preferences",
@@ -427,8 +365,6 @@ def render_welcome_screen():
 
                 st.session_state["welcome_completed"] = True
                 st.rerun()
-
-        # RIGHT SIDE
 
         with right:
 
@@ -468,10 +404,7 @@ sections = {}
 
 for page in PAGES:
 
-    sections.setdefault(
-        page["section"],
-        []
-    ).append(
+    sections.setdefault(page["section"], []).append(
         st.Page(
             page["path"],
             title=page["title"],
@@ -504,15 +437,25 @@ if "app_initialized" not in st.session_state:
 
 
 # ============================================================
-# ONE-SHOT LOADER (LOGOUT / NAVIGATION)
+# ONE-SHOT LOADER
 # ============================================================
 
 pending_loader = st.session_state.pop("pending_loader", None)
+
 if isinstance(pending_loader, dict):
+
     render_loading_screen(
-        pending_loader.get("message", "LOADING WORKSPACE"),
-        subtitle=pending_loader.get("subtitle", "Preparing your engineering workspace"),
-        duration=float(pending_loader.get("duration", 0.6)),
+        pending_loader.get(
+            "message",
+            "LOADING WORKSPACE"
+        ),
+        subtitle=pending_loader.get(
+            "subtitle",
+            "Preparing your engineering workspace"
+        ),
+        duration=float(
+            pending_loader.get("duration", 0.6)
+        ),
     )
 
 
@@ -520,10 +463,7 @@ if isinstance(pending_loader, dict):
 # WELCOME SCREEN CONTROL
 # ============================================================
 
-if not st.session_state.get(
-    "welcome_completed",
-    False
-):
+if not st.session_state.get("welcome_completed", False):
 
     render_welcome_screen()
     st.stop()
@@ -534,6 +474,7 @@ if not st.session_state.get(
 # ============================================================
 
 render_chrome(navigation)
+
 render_assistant_button(navigation)
 
 navigation.run()
