@@ -16,6 +16,7 @@ DROPDOWNS = [
 ]
 
 
+
 # ============================================================
 # SHARED CHROME CSS
 # ============================================================
@@ -52,6 +53,7 @@ section.stMain {
     padding-left: 24px !important;
     padding-right: 24px !important;
     max-width: 1180px !important;
+    box-sizing: border-box !important;
 }
 
 
@@ -102,20 +104,34 @@ section.stMain {
 
 
 /* ============================================================
-   NAVIGATION BAR
+   FULL-WIDTH NAVIGATION BAR
    ============================================================ */
 
 .st-key-topnav {
-    margin-left: calc(50% - 50vw);
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+
     width: 100vw !important;
-    max-width: none !important;
+    min-width: 100vw !important;
+    max-width: 100vw !important;
+
+    box-sizing: border-box !important;
 
     background: #0d1830;
     border-bottom: 1px solid #1f2d4d;
 
-    padding: 6px max(12px, calc(50vw - 590px + 12px)) !important;
+    padding: 6px max(24px, calc((100vw - 1180px) / 2)) !important;
 
     margin-top: 15px !important;
+    margin-left: 0 !important;
+}
+
+/* Ensure navigation content fills its available width */
+
+.st-key-topnav > div {
+    width: 100% !important;
+    max-width: 100% !important;
 }
 
 /* Sticky navigation */
@@ -136,9 +152,13 @@ section.stMain {
     gap: 0 !important;
 }
 
-/* Navigation columns */
+
+/* ============================================================
+   NAVIGATION COLUMNS
+   ============================================================ */
 
 .st-key-topnav [data-testid="stHorizontalBlock"] {
+    width: 100% !important;
     flex-wrap: nowrap !important;
     gap: 0 !important;
     align-items: center;
@@ -169,7 +189,7 @@ section.stMain {
 
 
 /* ============================================================
-   CLEAN PROFESSIONAL NAVIGATION BUTTONS
+   CLEAN NAVIGATION BUTTONS
    ============================================================ */
 
 /* Home, Tools, Interests, Profile and Log Out */
@@ -181,8 +201,6 @@ section.stMain {
     background: transparent !important;
     border: none !important;
     border-radius: 6px !important;
-
-    clip-path: none !important;
 
     padding: 9px 13px !important;
 
@@ -292,6 +310,10 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
 
     .st-key-topnav {
         padding: 4px 6px !important;
+    }
+
+    .st-key-topnav [data-testid="stHorizontalBlock"] {
+        overflow-x: auto !important;
     }
 
     .st-key-topnav [data-testid="stColumn"],
