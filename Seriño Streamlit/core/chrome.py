@@ -150,15 +150,18 @@ section.stMain {
     position: relative;
 }
 
-/* Angled separators between navigation sections */
 
-.st-key-topnav [data-testid="stColumn"]:not(:last-child)::after,
-.st-key-topnav [data-testid="column"]:not(:last-child)::after {
+/* ============================================================
+   ANGLED NAVIGATION DIVIDERS
+   ============================================================ */
+
+.st-key-topnav [data-testid="stColumn"]:nth-child(-n+2)::after,
+.st-key-topnav [data-testid="column"]:nth-child(-n+2)::after {
     content: '';
     position: absolute;
     right: 0;
     top: 50%;
-    height: 26px;
+    height: 24px;
     border-right: 1px solid #3a5586;
     transform: translateY(-50%) rotate(20deg);
     pointer-events: none;
@@ -166,81 +169,57 @@ section.stMain {
 
 
 /* ============================================================
-   ANGLED NAVIGATION BUTTONS
+   CLEAN PROFESSIONAL NAVIGATION BUTTONS
    ============================================================ */
 
 /* Home, Tools, Interests, Profile and Log Out */
 
 .st-key-topnav a[data-testid="stPageLink-NavLink"],
-.st-key-topnav [data-testid="stPopover"] > button,
+.st-key-topnav [data-testid="stPopover"] button,
 .st-key-topnav .st-key-nav_logout_button button {
 
     background: transparent !important;
-    border: 1px solid #3a5586 !important;
-    border-radius: 0 !important;
+    border: none !important;
+    border-radius: 6px !important;
 
-    clip-path: polygon(
-        9px 0,
-        calc(100% - 9px) 0,
-        100% 50%,
-        calc(100% - 9px) 100%,
-        9px 100%,
-        0 50%
-    );
+    clip-path: none !important;
 
-    padding: 8px 17px !important;
+    padding: 9px 13px !important;
+
     color: #cbd5e1 !important;
     font-weight: 600 !important;
+
     justify-content: center !important;
     box-shadow: none !important;
+
     min-height: 0 !important;
     white-space: nowrap !important;
 }
 
-/* Navigation hover */
+/* Hover state */
 
 .st-key-topnav a[data-testid="stPageLink-NavLink"]:hover,
-.st-key-topnav [data-testid="stPopover"] > button:hover,
+.st-key-topnav [data-testid="stPopover"] button:hover,
 .st-key-topnav .st-key-nav_logout_button button:hover {
-    background: rgba(59, 130, 246, 0.16) !important;
+    background: rgba(59, 130, 246, 0.14) !important;
     color: #ffffff !important;
 }
 
 /* Active navigation */
 
 .st-key-topnav a[aria-current="page"],
-.st-key-nav_tools_on [data-testid="stPopover"] > button,
-.st-key-nav_interests_on [data-testid="stPopover"] > button,
-.st-key-nav_profile_on [data-testid="stPopover"] > button {
-    background: rgba(59, 130, 246, 0.26) !important;
+.st-key-nav_tools_on [data-testid="stPopover"] button,
+.st-key-nav_interests_on [data-testid="stPopover"] button,
+.st-key-nav_profile_on [data-testid="stPopover"] button {
+    background: rgba(59, 130, 246, 0.22) !important;
     color: #ffffff !important;
 }
 
-/* Active Profile */
-
-.st-key-nav_profile_on [data-testid="stPopover"] > button {
-    border-color: var(--accent, #10b981) !important;
-}
-
-
-/* ============================================================
-   LOG OUT BUTTON
-   ============================================================ */
-
-.st-key-topnav .st-key-nav_logout_button {
-    position: relative;
-    min-width: max-content !important;
-}
-
-.st-key-topnav .st-key-nav_logout_button button {
-    width: 100% !important;
-}
-
-/* Log out hover */
+/* Log Out hover */
 
 .st-key-topnav .st-key-nav_logout_button button:hover {
-    background: rgba(239, 68, 68, 0.16) !important;
-    color: #ffffff !important;
+    background: rgba(239, 68, 68, 0.14) !important;
+    color: #fca5a5 !important;
 }
 
 
@@ -249,7 +228,7 @@ section.stMain {
    ============================================================ */
 
 div[data-testid="stPopoverBody"] {
-    border: 1px solid #3a5586 !important;
+    border: 1px solid #263b60 !important;
     border-radius: 12px !important;
     min-width: 210px;
     max-width: 260px;
@@ -333,9 +312,9 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
     }
 
     .st-key-topnav a[data-testid="stPageLink-NavLink"],
-    .st-key-topnav [data-testid="stPopover"] > button,
+    .st-key-topnav [data-testid="stPopover"] button,
     .st-key-topnav .st-key-nav_logout_button button {
-        padding: 8px 10px !important;
+        padding: 8px 8px !important;
         font-size: .82rem;
         white-space: nowrap;
     }
