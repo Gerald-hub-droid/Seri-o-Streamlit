@@ -12,7 +12,7 @@ def perform_logout() -> None:
     st.session_state["pending_loader"] = {
         "message": "SIGNING OUT OF ENGINEER'S HUB",
         "subtitle": "Ending session & returning to welcome screen",
-        "duration": 2.0,
+        "duration": 0.75,
     }
     st.toast("You have been logged out.")
     st.rerun()
