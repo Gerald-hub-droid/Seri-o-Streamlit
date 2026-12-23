@@ -474,13 +474,12 @@ def setup_page(
 # ============================================================
 
 
-
 def render_loading_screen(
     message="INITIALIZING ENGINEER'S HUB",
     subtitle="Preparing your engineering workspace",
     duration=0.0,
 ):
-    """Display an animated full-screen engineering loader."""
+    """Display the full-screen animated engineering loader."""
 
     placeholder = st.empty()
 
@@ -586,46 +585,57 @@ def render_loading_screen(
                 }}
 
                 @keyframes loader-spin {{
-                    to {{ transform: rotate(360deg); }}
+                    from {{
+                        transform: rotate(0deg);
+                    }}
+                    to {{
+                        transform: rotate(360deg);
+                    }}
                 }}
 
                 @keyframes loader-spin-reverse {{
-                    from {{ transform: rotate(360deg); }}
-                    to {{ transform: rotate(0deg); }}
+                    from {{
+                        transform: rotate(360deg);
+                    }}
+                    to {{
+                        transform: rotate(0deg);
+                    }}
                 }}
 
                 @keyframes loader-progress {{
-                    0% {{ transform: translateX(-110%); }}
-                    100% {{ transform: translateX(360%); }}
+                    0% {{
+                        transform: translateX(-110%);
+                    }}
+                    100% {{
+                        transform: translateX(360%);
+                    }}
                 }}
             </style>
 
-        st.markdown(
-            f"""
             <div class="engineering-loader">
-        
+
                 <div class="loader-visual">
                     <div class="loader-ring"></div>
                     <div class="loader-ring-inner"></div>
                     <div class="loader-gear">⚙</div>
                 </div>
-        
+
                 <div class="loader-message">
                     {html.escape(str(message))}
                 </div>
-        
+
                 <div class="loader-subtitle">
                     {html.escape(str(subtitle))}
                 </div>
-        
+
                 <div class="loader-track">
                     <div class="loader-progress"></div>
                 </div>
-        
+
                 <div class="loader-footer">
                     THE ENGINEER'S HUB • ENGINEERING SYSTEMS
                 </div>
-        
+
             </div>
             """,
             unsafe_allow_html=True,
@@ -637,6 +647,7 @@ def render_loading_screen(
     placeholder.empty()
 
     return placeholder
+
 
 # ============================================================
 # RESULT CARD
