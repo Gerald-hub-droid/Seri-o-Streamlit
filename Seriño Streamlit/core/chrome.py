@@ -127,7 +127,7 @@ def render_nav(current_page):
                             st.session_state['pending_loader'] = {
                                 'message': 'LOADING PROFILE',
                                 'subtitle': 'Opening developer profile & session controls',
-                                'duration': 1.5,
+                                'duration': 1.8,
                             }
                             st.switch_page(profile['path'])
                         st.divider()
