@@ -356,6 +356,32 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
     background: rgba(59, 130, 246, 0.16) !important;
     color: #ffffff !important;
 }
+/* Tools and Interests dropdown buttons */
+.st-key-topnav [data-testid="stPopover"] > button {
+    width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+}
+
+/* Dropdown hover */
+.st-key-topnav [data-testid="stPopover"] > button:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #ffffff !important;
+}
+
+/* Dropdown menu appearance */
+.st-key-topnav [data-testid="stPopoverBody"] {
+    border: 1px solid #3a5586 !important;
+    border-radius: 10px !important;
+    background: #0d1830 !important;
+    min-width: 210px;
+}
 """
 
 
