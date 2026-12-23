@@ -22,7 +22,9 @@ DROPDOWNS = [
 
 CHROME_CSS = """
 
-/* Hide Streamlit's default interface */
+/* ============================================================
+   HIDE STREAMLIT DEFAULT INTERFACE
+   ============================================================ */
 
 header[data-testid="stHeader"],
 [data-testid="stSidebar"],
@@ -113,7 +115,6 @@ section.stMain {
 
     padding: 6px max(12px, calc(50vw - 590px + 12px)) !important;
 
-    /* Lower navigation slightly */
     margin-top: 15px !important;
 }
 
@@ -149,70 +150,119 @@ section.stMain {
     position: relative;
 }
 
-/* Angled dividers */
+/* Angled separators between navigation sections */
 
-.st-key-topnav [data-testid="stColumn"]:nth-child(-n+2)::after,
-.st-key-topnav [data-testid="column"]:nth-child(-n+2)::after {
+.st-key-topnav [data-testid="stColumn"]:not(:last-child)::after,
+.st-key-topnav [data-testid="column"]:not(:last-child)::after {
     content: '';
     position: absolute;
     right: 0;
     top: 50%;
-    height: 24px;
+    height: 26px;
     border-right: 1px solid #3a5586;
     transform: translateY(-50%) rotate(20deg);
     pointer-events: none;
 }
 
-/* Navigation links and dropdown buttons */
+
+/* ============================================================
+   ANGLED NAVIGATION BUTTONS
+   ============================================================ */
+
+/* Home, Tools, Interests, Profile and Log Out */
 
 .st-key-topnav a[data-testid="stPageLink-NavLink"],
-.st-key-topnav [data-testid="stPopover"] button {
+.st-key-topnav [data-testid="stPopover"] > button,
+.st-key-topnav .st-key-nav_logout_button button {
+
     background: transparent !important;
-    border: none !important;
-    border-radius: 8px;
-    padding: 8px 14px !important;
+    border: 1px solid #3a5586 !important;
+    border-radius: 0 !important;
+
+    clip-path: polygon(
+        9px 0,
+        calc(100% - 9px) 0,
+        100% 50%,
+        calc(100% - 9px) 100%,
+        9px 100%,
+        0 50%
+    );
+
+    padding: 8px 17px !important;
     color: #cbd5e1 !important;
-    font-weight: 600;
-    justify-content: center;
+    font-weight: 600 !important;
+    justify-content: center !important;
     box-shadow: none !important;
-    min-height: 0;
+    min-height: 0 !important;
+    white-space: nowrap !important;
 }
 
-/* Hover state */
+/* Navigation hover */
 
 .st-key-topnav a[data-testid="stPageLink-NavLink"]:hover,
-.st-key-topnav [data-testid="stPopover"] button:hover {
-    background: rgba(var(--accent-rgb, 59,130,246), 0.16) !important;
-    color: #fff !important;
+.st-key-topnav [data-testid="stPopover"] > button:hover,
+.st-key-topnav .st-key-nav_logout_button button:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #ffffff !important;
 }
 
 /* Active navigation */
 
 .st-key-topnav a[aria-current="page"],
-.st-key-nav_tools_on [data-testid="stPopover"] button,
-.st-key-nav_interests_on [data-testid="stPopover"] button,
-.st-key-nav_profile_on [data-testid="stPopover"] button {
-    background: rgba(var(--accent-rgb, 59,130,246), 0.26) !important;
-    color: #fff !important;
+.st-key-nav_tools_on [data-testid="stPopover"] > button,
+.st-key-nav_interests_on [data-testid="stPopover"] > button,
+.st-key-nav_profile_on [data-testid="stPopover"] > button {
+    background: rgba(59, 130, 246, 0.26) !important;
+    color: #ffffff !important;
 }
 
-/* Profile button */
+/* Active Profile */
 
-.st-key-nav_profile [data-testid="stPopover"] button {
-    border: 1px solid #3a5586 !important;
-}
-
-.st-key-nav_profile_on [data-testid="stPopover"] button {
+.st-key-nav_profile_on [data-testid="stPopover"] > button {
     border-color: var(--accent, #10b981) !important;
 }
 
-/* Dropdown appearance */
+
+/* ============================================================
+   LOG OUT BUTTON
+   ============================================================ */
+
+.st-key-topnav .st-key-nav_logout_button {
+    position: relative;
+    min-width: max-content !important;
+}
+
+.st-key-topnav .st-key-nav_logout_button button {
+    width: 100% !important;
+}
+
+/* Log out hover */
+
+.st-key-topnav .st-key-nav_logout_button button:hover {
+    background: rgba(239, 68, 68, 0.16) !important;
+    color: #ffffff !important;
+}
+
+
+/* ============================================================
+   DROPDOWN MENUS
+   ============================================================ */
 
 div[data-testid="stPopoverBody"] {
-    border-radius: 14px;
+    border: 1px solid #3a5586 !important;
+    border-radius: 12px !important;
     min-width: 210px;
     max-width: 260px;
     overflow: visible;
+}
+
+
+/* ============================================================
+   HIDE PROFILE DROPDOWN WHILE SIGNING OUT
+   ============================================================ */
+
+body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
+    display: none !important;
 }
 
 
@@ -279,12 +329,13 @@ div[data-testid="stPopoverBody"] {
 
     .st-key-topnav [data-testid="stColumn"]::after,
     .st-key-topnav [data-testid="column"]::after {
-        display: none;
+        display: none !important;
     }
 
     .st-key-topnav a[data-testid="stPageLink-NavLink"],
-    .st-key-topnav [data-testid="stPopover"] button {
-        padding: 8px 8px !important;
+    .st-key-topnav [data-testid="stPopover"] > button,
+    .st-key-topnav .st-key-nav_logout_button button {
+        padding: 8px 10px !important;
         font-size: .82rem;
         white-space: nowrap;
     }
@@ -298,92 +349,8 @@ div[data-testid="stPopoverBody"] {
         padding: 0 84px 0 16px;
     }
 }
-/* Hide profile dropdown while signing out */
-body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
-    display: none !important;
-}
-/* Angled Log Out button border */
-.st-key-topnav .st-key-nav_logout_button {
-    position: relative;
-    padding-left: 12px;
-    padding-right: 12px;
-}
 
-.st-key-topnav .st-key-nav_logout_button button {
-    position: relative;
-    border: none !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    color: #cbd5e1 !important;
-    box-shadow: none !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-}
-
-/* Angled border on the right */
-.st-key-topnav .st-key-nav_logout_button::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    top: 50%;
-    height: 26px;
-    border-right: 1px solid #3a5586;
-    transform: translateY(-50%) rotate(20deg);
-    pointer-events: none;
-}
-
-.st-key-topnav .st-key-nav_logout_button button:hover {
-    background: rgba(59, 130, 246, 0.16) !important;
-    color: #ffffff !important;
-}
-/* Unified navigation button appearance */
-.st-key-topnav [data-testid="stPageLink"] a,
-.st-key-topnav [data-testid="stPopover"] > button,
-.st-key-topnav .st-key-nav_logout_button button {
-    border: none !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: #cbd5e1 !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-}
-
-/* Hover appearance */
-.st-key-topnav [data-testid="stPageLink"] a:hover,
-.st-key-topnav [data-testid="stPopover"] > button:hover,
-.st-key-topnav .st-key-nav_logout_button button:hover {
-    background: rgba(59, 130, 246, 0.16) !important;
-    color: #ffffff !important;
-}
-/* Tools and Interests dropdown buttons */
-.st-key-topnav [data-testid="stPopover"] > button {
-    width: 100% !important;
-    border: none !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    color: #cbd5e1 !important;
-    box-shadow: none !important;
-    font-weight: 600 !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
-}
-
-/* Dropdown hover */
-.st-key-topnav [data-testid="stPopover"] > button:hover {
-    background: rgba(59, 130, 246, 0.16) !important;
-    color: #ffffff !important;
-}
-
-/* Dropdown menu appearance */
-.st-key-topnav [data-testid="stPopoverBody"] {
-    border: 1px solid #3a5586 !important;
-    border-radius: 10px !important;
-    background: #0d1830 !important;
-    min-width: 210px;
-}
 """
-
 
 # ============================================================
 # HEADER
