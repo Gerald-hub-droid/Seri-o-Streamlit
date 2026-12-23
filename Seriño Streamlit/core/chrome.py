@@ -134,14 +134,45 @@ section.stMain {
     max-width: 100% !important;
 }
 
-/* Sticky navigation */
+
+/* ============================================================
+   FULL-WIDTH STICKY NAVIGATION
+   ============================================================ */
 
 [data-testid="stLayoutWrapper"]:has(> .st-key-topnav) {
-    position: sticky;
-    top: 0;
-    z-index: 900;
-    margin-bottom: 0 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 9999 !important;
+
+    width: 100vw !important;
+    max-width: 100vw !important;
+
+    margin-left: calc(50% - 50vw) !important;
+    background: #0d1830 !important;
+
+    border-bottom: 1px solid #1f2d4d;
 }
+
+/* Navigation background and contents */
+
+.st-key-topnav {
+    position: relative !important;
+    left: auto !important;
+    transform: none !important;
+
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+
+    box-sizing: border-box !important;
+    margin: 0 !important;
+
+    background: transparent !important;
+    border: none !important;
+
+    padding: 6px max(24px, calc((100vw - 1180px) / 2)) !important;
+}
+
 
 /* Compact navigation spacing */
 
