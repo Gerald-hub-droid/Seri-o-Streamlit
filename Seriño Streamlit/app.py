@@ -669,3 +669,19 @@ if "app_initialized" not in st.session_state:
 if not st.session_state.get(
     "welcome_completed",
     False
+):
+
+    render_welcome_screen()
+    st.stop()
+
+
+# ============================================================
+# MAIN APPLICATION
+# ============================================================
+
+render_chrome(navigation)
+render_assistant_button(navigation)
+
+navigation.run()
+
+render_footer()
