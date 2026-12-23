@@ -2,20 +2,15 @@
 
 import streamlit as st
 
-from core.ui import show_loading_screen
+from core.ui import render_loading_screen
 
 
 def perform_logout() -> None:
     """Clear session/query state and return to the welcome screen."""
-    show_loading_screen(
-        message="Signing out...",
-        subtext="Ending session & returning to welcome screen",
-        duration=1.35,
-        steps=(
-            "Closing active session...",
-            "Clearing workspace & query state...",
-            "Returning to welcome screen...",
-        ),
+    render_loading_screen(
+        "SIGNING OUT OF ENGINEER'S HUB",
+        subtitle="Ending session & returning to welcome screen",
+        duration=2.5,
     )
     st.session_state.clear()
     st.query_params.clear()
