@@ -392,10 +392,17 @@ def render_nav(current_page):
                                 width='stretch',
                             )
 
-        # PROFILE
-        with cols[4]:
-            with st.container(key='nav_profile'):
+        # PROFILE AND LOG OUT
 
+        with cols[4]:
+
+            profile_col, logout_col = st.columns(
+                [1.15, 0.85],
+                vertical_alignment="center",
+                gap="small",
+            )
+
+            with profile_col:
                 st.page_link(
                     profile['path'],
                     label='Profile',
@@ -403,14 +410,14 @@ def render_nav(current_page):
                     width='stretch',
                 )
 
+            with logout_col:
                 if st.button(
                     'Log Out',
                     icon=':material/logout:',
-                    width='stretch',
                     key='nav_logout_button',
+                    width='stretch',
                 ):
                     perform_logout()
-
 
 
 # ============================================================
