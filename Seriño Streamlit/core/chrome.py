@@ -207,15 +207,15 @@ section.stMain {
    ANGLED NAVIGATION DIVIDERS
    ============================================================ */
 
-.st-key-topnav [data-testid="stColumn"]:nth-child(-n+2)::after,
-.st-key-topnav [data-testid="column"]:nth-child(-n+2)::after {
+.st-key-topnav [data-testid="stColumn"]:nth-child(-n+4)::after,
+.st-key-topnav [data-testid="column"]:nth-child(-n+4)::after {
     content: '';
     position: absolute;
     right: 0;
     top: 50%;
-    height: 24px;
+    height: 26px;
     border-right: 1px solid #3a5586;
-    transform: translateY(-50%) rotate(20deg);
+    transform: translateY(-50%) skew(-20deg);
     pointer-events: none;
 }
 
