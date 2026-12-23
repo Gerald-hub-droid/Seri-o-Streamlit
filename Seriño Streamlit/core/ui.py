@@ -478,28 +478,40 @@ def render_loading_screen(
     subtitle='Preparing your engineering workspace',
     duration=0.0,
 ):
-    """Display the shared full-screen engineering gear loader."""
+    """Display an animated full-screen engineering loading screen."""
 
-    placeholder = st.empty()
+    import streamlit.components.v1 as components
 
-    with placeholder:
-
-        st.html(f"""
+    components.html(
+        f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
         <style>
 
-            .engineering-loader {{
-                position: fixed !important;
-                inset: 0 !important;
-                width: 100vw !important;
-                height: 100vh !important;
-                min-height: 100dvh !important;
-                z-index: 2147483647 !important;
+            * {{
+                box-sizing: border-box;
+            }}
 
+            html, body {{
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                font-family: Arial, sans-serif;
+                background: #050d19;
+            }}
+
+            .engineering-loader {{
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100vh;
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
                 align-items: center;
-
                 background:
                     radial-gradient(
                         circle at center,
@@ -507,28 +519,26 @@ def render_loading_screen(
                         #09172b 55%,
                         #050d19 100%
                     );
-
                 color: #e0f2fe;
                 text-align: center;
-                font-family: Arial, sans-serif;
             }}
 
             .loader-visual {{
-                width: 140px;
-                height: 140px;
+                width: 150px;
+                height: 150px;
                 display: flex;
-                align-items: center;
                 justify-content: center;
+                align-items: center;
                 position: relative;
             }}
 
             .loader-gear {{
-                font-size: 85px;
+                font-size: 90px;
                 color: #67e8f9;
                 text-shadow:
                     0 0 20px rgba(103,232,249,.8),
                     0 0 50px rgba(14,165,233,.7);
-                animation: loader-spin 3s linear infinite;
+                animation: gearRotation 3s linear infinite;
             }}
 
             .loader-ring {{
@@ -537,7 +547,7 @@ def render_loading_screen(
                 border: 3px solid rgba(96,165,250,.15);
                 border-top: 3px solid #67e8f9;
                 border-radius: 50%;
-                animation: loader-spin 1.5s linear infinite;
+                animation: ringRotation 1.5s linear infinite;
             }}
 
             .loader-ring-inner {{
@@ -545,7 +555,7 @@ def render_loading_screen(
                 inset: 13px;
                 border: 1px dashed rgba(103,232,249,.5);
                 border-radius: 50%;
-                animation: loader-spin-reverse 5s linear infinite;
+                animation: reverseRotation 5s linear infinite;
             }}
 
             .loader-message {{
@@ -577,7 +587,7 @@ def render_loading_screen(
                 width: 40%;
                 background: #38bdf8;
                 box-shadow: 0 0 18px #38bdf8;
-                animation: loader-progress 1.5s ease-in-out infinite;
+                animation: progressMovement 1.5s ease-in-out infinite;
             }}
 
             .loader-footer {{
@@ -588,73 +598,66 @@ def render_loading_screen(
                 letter-spacing: 3px;
             }}
 
-            @keyframes loader-spin {{
-                to {{
-                    transform: rotate(360deg);
-                }}
+            @keyframes gearRotation {{
+                from {{ transform: rotate(0deg); }}
+                to {{ transform: rotate(360deg); }}
             }}
 
-            @keyframes loader-spin-reverse {{
-                from {{
-                    transform: rotate(360deg);
-                }}
-                to {{
-                    transform: rotate(0deg);
-                }}
+            @keyframes ringRotation {{
+                from {{ transform: rotate(0deg); }}
+                to {{ transform: rotate(360deg); }}
             }}
 
-            @keyframes loader-progress {{
-                0% {{
-                    transform: translateX(-110%);
-                }}
-                100% {{
-                    transform: translateX(360%);
-                }}
+            @keyframes reverseRotation {{
+                from {{ transform: rotate(360deg); }}
+                to {{ transform: rotate(0deg); }}
             }}
 
-            @media(prefers-reduced-motion: reduce) {{
-                .loader-gear,
-                .loader-ring,
-                .loader-ring-inner,
-                .loader-progress {{
-                    animation: none !important;
-                }}
+            @keyframes progressMovement {{
+                0% {{ transform: translateX(-110%); }}
+                100% {{ transform: translateX(360%); }}
             }}
 
         </style>
+        </head>
 
-        <div class="engineering-loader">
+        <body>
 
-            <div class="loader-visual">
-                <div class="loader-ring"></div>
-                <div class="loader-ring-inner"></div>
-                <div class="loader-gear">⚙</div>
+            <div class="engineering-loader">
+
+                <div class="loader-visual">
+                    <div class="loader-ring"></div>
+                    <div class="loader-ring-inner"></div>
+                    <div class="loader-gear">⚙</div>
+                </div>
+
+                <div class="loader-message">
+                    {html.escape(str(message))}
+                </div>
+
+                <div class="loader-subtitle">
+                    {html.escape(str(subtitle))}
+                </div>
+
+                <div class="loader-track">
+                    <div class="loader-progress"></div>
+                </div>
+
+                <div class="loader-footer">
+                    THE ENGINEER'S HUB • ENGINEERING SYSTEMS
+                </div>
+
             </div>
 
-            <div class="loader-message">
-                {html.escape(str(message))}
-            </div>
-
-            <div class="loader-subtitle">
-                {html.escape(str(subtitle))}
-            </div>
-
-            <div class="loader-track">
-                <div class="loader-progress"></div>
-            </div>
-
-            <div class="loader-footer">
-                THE ENGINEER'S HUB • ENGINEERING SYSTEMS
-            </div>
-
-        </div>
-        """)
+        </body>
+        </html>
+        """,
+        height=800,
+        scrolling=False,
+    )
 
     if duration > 0:
         time.sleep(duration)
-
-    return placeholder
-
 
 # ============================================================
 # RESULT CARD
