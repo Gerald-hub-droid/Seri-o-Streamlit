@@ -336,6 +336,26 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
     background: rgba(59, 130, 246, 0.16) !important;
     color: #ffffff !important;
 }
+/* Unified navigation button appearance */
+.st-key-topnav [data-testid="stPageLink"] a,
+.st-key-topnav [data-testid="stPopover"] > button,
+.st-key-topnav .st-key-nav_logout_button button {
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #cbd5e1 !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+
+/* Hover appearance */
+.st-key-topnav [data-testid="stPageLink"] a:hover,
+.st-key-topnav [data-testid="stPopover"] > button:hover,
+.st-key-topnav .st-key-nav_logout_button button:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #ffffff !important;
+}
 """
 
 
