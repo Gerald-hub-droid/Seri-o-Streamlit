@@ -298,7 +298,10 @@ div[data-testid="stPopoverBody"] {
         padding: 0 84px 0 16px;
     }
 }
-
+/* Hide profile dropdown while signing out */
+body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
+    display: none !important;
+}
 """
 
 
