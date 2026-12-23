@@ -118,12 +118,18 @@ def render_nav(current_page):
             with st.container(key='nav_profile'):
                 with st.container(key=profile_key):
                     with st.popover('Profile', icon=':material/person:', width='stretch'):
-                        st.page_link(
-                            profile['path'],
-                            label='View Profile',
-                            icon=profile['icon'],
+                        if st.button(
+                            'View Profile',
+                            icon=':material/person:',
                             width='stretch',
-                        )
+                            key='nav_view_profile_button',
+                        ):
+                            st.session_state['pending_loader'] = {
+                                'message': 'LOADING PROFILE',
+                                'subtitle': 'Opening developer profile & session controls',
+                                'duration': 1.5,
+                            }
+                            st.switch_page(profile['path'])
                         st.divider()
                         if st.button(
                             'Log Out',
