@@ -504,6 +504,19 @@ if "app_initialized" not in st.session_state:
 
 
 # ============================================================
+# ONE-SHOT LOADER (LOGOUT / NAVIGATION)
+# ============================================================
+
+pending_loader = st.session_state.pop("pending_loader", None)
+if pending_loader:
+    render_loading_screen(
+        pending_loader.get("message", "LOADING WORKSPACE"),
+        subtitle=pending_loader.get("subtitle", "Preparing your engineering workspace"),
+        duration=pending_loader.get("duration", 1.8),
+    )
+
+
+# ============================================================
 # WELCOME SCREEN CONTROL
 # ============================================================
 
@@ -514,19 +527,6 @@ if not st.session_state.get(
 
     render_welcome_screen()
     st.stop()
-
-
-# ============================================================
-# ONE-SHOT NAVIGATION LOADER
-# ============================================================
-
-pending_loader = st.session_state.pop("pending_loader", None)
-if pending_loader:
-    render_loading_screen(
-        pending_loader.get("message", "LOADING WORKSPACE"),
-        subtitle=pending_loader.get("subtitle", "Preparing your engineering workspace"),
-        duration=pending_loader.get("duration", 1.8),
-    )
 
 
 # ============================================================
