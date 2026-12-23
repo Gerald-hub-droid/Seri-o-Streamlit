@@ -402,6 +402,9 @@ def render_nav(current_page):
 
         # PROFILE
 
+
+        # PROFILE
+
         with cols[4]:
 
             profile_key = (
@@ -429,14 +432,22 @@ def render_nav(current_page):
 
                         st.divider()
 
+                        st.caption('Account & Session')
+
                         if st.button(
                             'Log Out',
                             icon=':material/logout:',
                             width='stretch',
                             key='nav_logout_button',
                         ):
+                            st.session_state['logout_requested'] = True
+                            st.rerun()
 
-                            perform_logout()
+        # HANDLE LOGOUT OUTSIDE THE POPOVER
+
+        if st.session_state.pop('logout_requested', False):
+            perform_logout()
+
 
 
 # ============================================================
