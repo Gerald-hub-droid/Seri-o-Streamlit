@@ -600,30 +600,32 @@ def render_loading_screen(
                 }}
             </style>
 
+        st.markdown(
+            f"""
             <div class="engineering-loader">
-
+        
                 <div class="loader-visual">
                     <div class="loader-ring"></div>
                     <div class="loader-ring-inner"></div>
                     <div class="loader-gear">⚙</div>
                 </div>
-
+        
                 <div class="loader-message">
                     {html.escape(str(message))}
                 </div>
-
+        
                 <div class="loader-subtitle">
                     {html.escape(str(subtitle))}
                 </div>
-
+        
                 <div class="loader-track">
                     <div class="loader-progress"></div>
                 </div>
-
+        
                 <div class="loader-footer">
                     THE ENGINEER'S HUB • ENGINEERING SYSTEMS
                 </div>
-
+        
             </div>
             """,
             unsafe_allow_html=True,
