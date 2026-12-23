@@ -23,8 +23,11 @@ st.set_page_config(
 # ============================================================
 
 
-def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
-
+def render_loading_screen(
+    message="INITIALIZING ENGINEER'S HUB",
+    subtitle="Preparing your engineering workspace",
+    duration=0.0,
+):
     placeholder = st.empty()
 
     with placeholder:
@@ -153,7 +156,7 @@ def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
             </div>
 
             <div class="loader-subtitle">
-                Preparing your engineering workspace
+                {subtitle}
             </div>
 
             <div class="loader-track">
@@ -166,6 +169,9 @@ def render_loading_screen(message="INITIALIZING ENGINEER'S HUB"):
 
         </div>
         """)
+
+    if duration > 0:
+        time.sleep(duration)
 
     return placeholder
 
@@ -573,10 +579,10 @@ def render_welcome_screen():
             ):
 
                 render_loading_screen(
-                    "PREPARING YOUR WORKSPACE"
+                    "PREPARING YOUR WORKSPACE",
+                    subtitle="Loading modules and layout preferences",
+                    duration=3.5,
                 )
-
-                time.sleep(2)
 
                 st.session_state["welcome_completed"] = True
                 st.rerun()
@@ -647,10 +653,10 @@ navigation = st.navigation(
 if "app_initialized" not in st.session_state:
 
     render_loading_screen(
-        "STARTING ENGINEERING SYSTEMS"
+        "STARTING ENGINEERING SYSTEMS",
+        subtitle="Initializing workspace and tools",
+        duration=3.5,
     )
-
-    time.sleep(2)
 
     st.session_state["app_initialized"] = True
     st.rerun()
@@ -663,19 +669,3 @@ if "app_initialized" not in st.session_state:
 if not st.session_state.get(
     "welcome_completed",
     False
-):
-
-    render_welcome_screen()
-    st.stop()
-
-
-# ============================================================
-# MAIN APPLICATION
-# ============================================================
-
-render_chrome(navigation)
-render_assistant_button(navigation)
-
-navigation.run()
-
-render_footer()
