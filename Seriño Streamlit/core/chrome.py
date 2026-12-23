@@ -302,6 +302,40 @@ div[data-testid="stPopoverBody"] {
 body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
     display: none !important;
 }
+/* Angled Log Out button border */
+.st-key-topnav .st-key-nav_logout_button {
+    position: relative;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.st-key-topnav .st-key-nav_logout_button button {
+    position: relative;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+
+/* Angled border on the right */
+.st-key-topnav .st-key-nav_logout_button::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    height: 26px;
+    border-right: 1px solid #3a5586;
+    transform: translateY(-50%) rotate(20deg);
+    pointer-events: none;
+}
+
+.st-key-topnav .st-key-nav_logout_button button:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #ffffff !important;
+}
 """
 
 
