@@ -1,31 +1,33 @@
+
 """Shared session and authentication helpers."""
 
 import streamlit as st
 
 
 def perform_logout() -> None:
-    """Clear session/query state and return to the welcome screen."""
+    """Clear the session and return to the welcome screen."""
 
+    # Preserve startup state
     preserved_initialized = st.session_state.get(
-        "app_initialized",
-        True,
+        "app_initialized", True
     )
 
-    # Clear all existing session data.
+    # Clear all existing session data
     for key in list(st.session_state.keys()):
         if key != "pending_loader":
             del st.session_state[key]
 
-    # Clear URL query parameters.
+    # Clear URL parameters
     st.query_params.clear()
 
-    # Preserve application initialization.
+    # Reset welcome state
     st.session_state["app_initialized"] = preserved_initialized
-
-    # Return the user to the welcome screen.
     st.session_state["welcome_completed"] = False
 
-    # Schedule the logout loading screen.
+    # Prevent the Profile popover from reopening
+    st.session_state["logout_requested"] = False
+
+    # Prepare the logout loader
     st.session_state["pending_loader"] = {
         "message": "SIGNING OUT OF ENGINEER'S HUB",
         "subtitle": "Ending session & returning to welcome screen",
