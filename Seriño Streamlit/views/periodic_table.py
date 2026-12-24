@@ -159,6 +159,7 @@ def _element_label(element: dict) -> str:
     if len(name) > 10:
         name = name[:9] + "…"
     return (
+        f"{element['number']}\n"
         f"{element['symbol']}\n"
         f"{name}\n"
         f"{element['mass']}"
@@ -184,27 +185,31 @@ def _base_periodic_table_css() -> str:
         "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:6px;}",
         ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
-        "{gap:4px !important;margin-bottom:4px !important;}",
-        "div[class*='st-key-pt_btn_']{position:relative;width:100%;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;}",
+        "{gap:4px !important;margin-bottom:4px !important;align-items:flex-start !important;}",
+        "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:86px !important;height:86px !important;width:100% !important;padding:22px 2px 4px 2px !important;"
-        "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
-        "transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
+        "position:relative;min-height:88px !important;height:88px !important;width:100% !important;"
+        "padding:20px 2px 4px 2px !important;border-radius:6px !important;"
+        "display:flex !important;flex-direction:column !important;align-items:center !important;"
+        "justify-content:center !important;white-space:pre-line !important;overflow:hidden !important;"
+        "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button::before{"
+        "content:'';position:absolute;top:3px;left:50%;transform:translateX(-50%);"
+        "min-width:24px;height:14px;border-radius:4px;"
+        "background:rgba(255,255,255,0.78);border:1px solid rgba(15,23,42,0.22);pointer-events:none;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
-        "white-space:pre-line !important;line-height:1.15 !important;font-size:8.3px !important;"
-        "font-weight:700 !important;margin:0 !important;}",
+        "white-space:pre-line !important;line-height:1.15 !important;font-size:8.2px !important;"
+        "font-weight:700 !important;margin:0 !important;text-align:center !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
+        "font-family:'Georgia','Times New Roman',ui-serif,serif !important;"
+        "font-size:8.8px !important;font-weight:900 !important;letter-spacing:0.03em !important;"
+        "color:#0F172A !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
         "{transform:translateY(-2px) scale(1.02);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        ".pt-z-box{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;"
-        "min-width:22px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.82);"
-        "border:1px solid rgba(15,23,42,0.22);color:#0F172A;text-align:center;"
-        "font-family:'JetBrains Mono','Fira Code','Cascadia Mono',ui-monospace,SFMono-Regular,Menlo,monospace;"
-        "font-size:8.4px;font-weight:800;line-height:1.15;letter-spacing:0.02em;}",
-        ".pt-z-box-dim{opacity:0.28;}",
-        ".pt-fblock-arrow{position:relative;min-height:86px;height:86px;border-radius:6px;"
+        ".pt-fblock-arrow{position:relative;min-height:88px;height:88px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
@@ -278,15 +283,12 @@ def _periodic_table_css(selected_number: int):
 
 def _render_element_button(element: dict, visible_numbers: set[int]):
     number = int(element["number"])
-    is_visible = number in visible_numbers
-    dim_cls = "" if is_visible else " pt-z-box-dim"
     with st.container(key=f"pt_btn_{number}"):
-        st.html(f'<div class="pt-z-box{dim_cls}">{number}</div>')
         if st.button(
             _element_label(element),
             key=f"element_select_{number}",
             use_container_width=True,
-            disabled=not is_visible,
+            disabled=number not in visible_numbers,
             help=f"#{number} {element['name']} ({element['symbol']}) · {element['mass']} u",
         ):
             st.session_state.pt_selected = number
@@ -325,7 +327,7 @@ def render_poster_chart(
         """
     )
 
-    group_columns = st.columns(18, gap="small")
+    group_columns = st.columns(18, gap="small", vertical_alignment="top")
     for group, column in enumerate(group_columns, start=1):
         with column:
             st.markdown(
@@ -343,7 +345,7 @@ def render_poster_chart(
                 or 89 <= int(element["number"]) <= 103
             )
         }
-        columns = st.columns(18, gap="small")
+        columns = st.columns(18, gap="small", vertical_alignment="top")
         for group, column in enumerate(columns, start=1):
             element = period_elements.get(group)
             with column:
@@ -373,7 +375,7 @@ def render_poster_chart(
         '</div>',
         unsafe_allow_html=True,
     )
-    lanthanide_columns = st.columns(18, gap="small")
+    lanthanide_columns = st.columns(18, gap="small", vertical_alignment="top")
     for number in range(57, 72):
         element = ELEMENTS_BY_NUM.get(number)
         if element:
@@ -387,7 +389,7 @@ def render_poster_chart(
         '</div>',
         unsafe_allow_html=True,
     )
-    actinide_columns = st.columns(18, gap="small")
+    actinide_columns = st.columns(18, gap="small", vertical_alignment="top")
     for number in range(89, 104):
         element = ELEMENTS_BY_NUM.get(number)
         if element:
