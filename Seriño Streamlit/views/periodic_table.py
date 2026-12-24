@@ -1,4 +1,4 @@
-"""Basic Periodic Table of Elements."""
+"""Periodic Table of Elements inspired by the reference chart."""
 
 import html
 import streamlit as st
@@ -14,269 +14,436 @@ from core.ui import setup_page
 setup_page(
     'periodic_table',
     'Periodic Table of Elements',
-    'A simple reference to all 118 chemical elements.',
+    'Interactive reference with IUPAC/CAS group labels, state-colored names, and f-block rows.',
     '⚛️',
 )
 
 
 # ============================================================
-# CATEGORY COLORS
+# PALETTES & GROUP LABELS
 # ============================================================
 
-CATEGORY_COLORS = {
-    'Alkali metal': '#E57373',
-    'Alkaline earth metal': '#FFB74D',
-    'Transition metal': '#FFD54F',
-    'Post-transition metal': '#64B5F6',
-    'Metalloid': '#4DB6AC',
-    'Nonmetal': '#81C784',
-    'Halogen': '#9575CD',
-    'Noble gas': '#BA68C8',
-    'Lanthanide': '#F06292',
-    'Actinide': '#EC407A',
+GROUP_LABELS = {
+    1: 'IA',
+    2: 'IIA',
+    3: 'IIIB',
+    4: 'IVB',
+    5: 'VB',
+    6: 'VIB',
+    7: 'VIIB',
+    8: 'VIIIB',
+    9: 'VIIIB',
+    10: 'VIIIB',
+    11: 'IB',
+    12: 'IIB',
+    13: 'IIIA',
+    14: 'IVA',
+    15: 'VA',
+    16: 'VIA',
+    17: 'VIIA',
+    18: 'VIIIA',
 }
 
-DEFAULT_COLOR = '#90A4AE'
+# Soft pastel fills modeled on the reference chart
+CATEGORY_BG = {
+    'Alkali metal': '#f3a4a8',
+    'Alkaline earth metal': '#f7d58b',
+    'Transition metal': '#9fd2e6',
+    'Post-transition metal': '#c5b8e8',
+    'Metalloid': '#e4b393',
+    'Nonmetal': '#a5df9d',
+    'Reactive nonmetal': '#a5df9d',
+    'Halogen': '#a5df9d',
+    'Noble gas': '#f3b7d8',
+    'Lanthanide': '#89d4cb',
+    'Actinide': '#97d39c',
+}
+
+CATEGORY_BORDER = {
+    'Alkali metal': '#d9777e',
+    'Alkaline earth metal': '#d8af56',
+    'Transition metal': '#69a9c4',
+    'Post-transition metal': '#9684cc',
+    'Metalloid': '#c48a63',
+    'Nonmetal': '#6bb862',
+    'Reactive nonmetal': '#6bb862',
+    'Halogen': '#6bb862',
+    'Noble gas': '#d682b2',
+    'Lanthanide': '#55aca2',
+    'Actinide': '#62ad68',
+}
+
+DEFAULT_BG = '#cbd5e1'
+DEFAULT_BORDER = '#94a3b8'
+
+STATE_COLORS = {
+    'gas': '#c62828',
+    'liquid': '#1565c0',
+    'solid': '#111827',
+    'unknown': '#374151',
+}
+
+LEGEND_ITEMS = [
+    ('Alkali metals', CATEGORY_BG['Alkali metal'], CATEGORY_BORDER['Alkali metal']),
+    ('Alkaline earth metals', CATEGORY_BG['Alkaline earth metal'], CATEGORY_BORDER['Alkaline earth metal']),
+    ('Transition metals', CATEGORY_BG['Transition metal'], CATEGORY_BORDER['Transition metal']),
+    ('Post-transition metals', CATEGORY_BG['Post-transition metal'], CATEGORY_BORDER['Post-transition metal']),
+    ('Metalloids', CATEGORY_BG['Metalloid'], CATEGORY_BORDER['Metalloid']),
+    ('Reactive nonmetals', CATEGORY_BG['Reactive nonmetal'], CATEGORY_BORDER['Reactive nonmetal']),
+    ('Noble gases', CATEGORY_BG['Noble gas'], CATEGORY_BORDER['Noble gas']),
+    ('Lanthanides', CATEGORY_BG['Lanthanide'], CATEGORY_BORDER['Lanthanide']),
+    ('Actinides', CATEGORY_BG['Actinide'], CATEGORY_BORDER['Actinide']),
+    ('Unknown chemical properties', DEFAULT_BG, DEFAULT_BORDER),
+]
 
 
-# ============================================================
-# PERIODIC TABLE HTML
-# ============================================================
+def _shells_text(element: dict) -> str:
+    shells = element.get('shells') or element.get('electron_shells')
+    if isinstance(shells, (list, tuple)) and shells:
+        return '-'.join(str(x) for x in shells)
+    return str(element.get('shells_text') or '')
 
-def render_periodic_table():
 
-    tiles = []
+def _state_color(element: dict) -> str:
+    raw = str(element.get('state') or 'solid').strip().lower()
+    if 'gas' in raw:
+        return STATE_COLORS['gas']
+    if 'liq' in raw:
+        return STATE_COLORS['liquid']
+    if 'unk' in raw:
+        return STATE_COLORS['unknown']
+    return STATE_COLORS['solid']
 
-    for element in ELEMENTS:
 
-        number = element['number']
-        symbol = html.escape(str(element['symbol']))
-        name = html.escape(str(element['name']))
-        mass = html.escape(str(element['mass']))
-
-        category = element.get('category', 'Unknown')
-        color = CATEGORY_COLORS.get(category, DEFAULT_COLOR)
-
-        # Use the original dataset's row and column positions.
-        row = element.get('row', element.get('period', 1))
-        column = element.get('column', 1)
-
-        tiles.append(
-            f"""
-            <div class="element"
-                 style="
-                    grid-column: {column};
-                    grid-row: {row};
-                    background: {color}22;
-                    border-color: {color};
-                 ">
-
-                <span class="atomic-number">{number}</span>
-
-                <span class="symbol" style="color:{color};">
-                    {symbol}
-                </span>
-
-                <span class="element-name">{name}</span>
-
-                <span class="atomic-mass">{mass}</span>
-
-            </div>
-            """
-        )
-
-table_html = """
-<style>
-    .periodic-wrapper {
-        width: 100%;
-        overflow-x: auto;
-    }
-
-    .periodic-table {
-        display: grid;
-        grid-template-columns: 32px repeat(18, minmax(0, 1fr));
-        grid-template-rows: 25px repeat(9, 105px);
-        gap: 5px;
-        width: 100%;
-        min-width: 850px;
-        box-sizing: border-box;
-    }
-
-    .axis-label {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #AEB9C8;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .element {
-        border: 1px solid;
-        border-radius: 7px;
-        padding: 5px 3px;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        text-align: center;
-        box-sizing: border-box;
-        overflow: hidden;
-    }
-
-    .atomic-number {
-        align-self: flex-start;
-        font-size: 10px;
-        color: #AEB9C8;
-    }
-
-    .symbol {
-        font-size: clamp(15px, 1.6vw, 23px);
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .element-name {
-        font-size: clamp(7px, 0.7vw, 10px);
-        color: var(--text-color);
-        overflow-wrap: anywhere;
-    }
-
-    .atomic-mass {
-        font-size: 9px;
-        color: #AEB9C8;
-    }
-
-    .periodic-legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 18px;
-        margin-top: 18px;
-        padding: 15px;
-        border-top: 1px solid #66708555;
-    }
-
-    .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 12px;
-        color: var(--text-color);
-    }
-
-    .legend-color {
-        width: 11px;
-        height: 11px;
-        border-radius: 3px;
-        flex-shrink: 0;
-    }
-
-    @media (max-width: 900px) {
-        .periodic-table {
-            grid-template-rows: 22px repeat(9, 75px);
-            gap: 3px;
-        }
-
-        .element {
-            padding: 3px 1px;
-        }
-
-        .element-name {
-            display: none;
-        }
-
-        .atomic-mass {
-            font-size: 7px;
-        }
-    }
-</style>
-
-<div class="periodic-wrapper">
-<div class="periodic-table">
-
-    <div class="axis-label" style="grid-column:1;grid-row:1;">
-        P
-    </div>
-"""
-
-# Group labels: 1–18
-for group in range(1, 19):
-    table_html += f"""
-    <div class="axis-label"
-         style="grid-column:{group + 1};grid-row:1;">
-        {group}
-    </div>
-    """
-
-# Period labels: 1–7
-for period in range(1, 8):
-    table_html += f"""
-    <div class="axis-label"
-         style="grid-column:1;grid-row:{period + 1};">
-        {period}
-    </div>
-    """
-
-# Shift element columns to accommodate the period labels.
-for element in ELEMENTS:
-    number = element['number']
-    symbol = html.escape(str(element['symbol']))
+def _tile_html(element: dict, col: int, row: int, selected: bool = False) -> str:
+    num = element['number']
+    sym = html.escape(str(element['symbol']))
     name = html.escape(str(element['name']))
     mass = html.escape(str(element['mass']))
+    shells = html.escape(_shells_text(element))
+    cat = element.get('category', 'Unknown')
+    bg = CATEGORY_BG.get(cat, DEFAULT_BG)
+    border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
+    name_color = _state_color(element)
+    sel_cls = ' is-selected' if selected else ''
 
-    category = element.get('category', 'Unknown')
-    color = CATEGORY_COLORS.get(category, DEFAULT_COLOR)
+    shells_html = f'<span class="pt-shells">{shells}</span>' if shells else ''
+    return (
+        f'<div class="pt-tile{sel_cls}" style="grid-column:{col};grid-row:{row};'
+        f'background:{bg};border-color:{border};">'
+        f'<span class="pt-num">{num}</span>'
+        f'<span class="pt-sym">{sym}</span>'
+        f'<span class="pt-name" style="color:{name_color};">{name}</span>'
+        f'<span class="pt-mass">{mass}</span>'
+        f'{shells_html}'
+        f'</div>'
+    )
 
-    row = element.get('row', element.get('period', 1))
-    column = element.get('column', 1)
 
-    table_html += f"""
-    <div class="element"
-         style="
-            grid-column:{column + 1};
-            grid-row:{row + 1};
-            background:{color}22;
-            border-color:{color};
-         ">
-        <span class="atomic-number">{number}</span>
-        <span class="symbol" style="color:{color};">{symbol}</span>
-        <span class="element-name">{name}</span>
-        <span class="atomic-mass">{mass}</span>
-    </div>
-    """
+def render_reference_chart(selected_number: int) -> None:
+    parts = [
+        """
+        <style>
+        .pt-poster-wrap {
+            background: #ffffff;
+            color: #111827;
+            border-radius: 14px;
+            padding: 20px 18px 22px;
+            box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
+            overflow-x: auto;
+        }
+        .pt-poster-title {
+            text-align: center;
+            font-size: clamp(1.5rem, 3.2vw, 2.55rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+            margin: 0 0 14px;
+        }
+        .pt-chart-grid {
+            display: grid;
+            grid-template-columns: repeat(18, minmax(54px, 1fr));
+            gap: 3px;
+            min-width: 1020px;
+        }
+        .pt-grp-hdr {
+            text-align: center;
+            line-height: 1.15;
+            padding: 2px 0 4px;
+            color: #111827;
+        }
+        .pt-grp-num { display: block; font-size: 11px; font-weight: 800; }
+        .pt-grp-cas { display: block; font-size: 9.5px; font-weight: 700; color: #334155; }
 
-table_html += """
-</div>
-</div>
+        .pt-tile {
+            border: 1px solid;
+            border-radius: 2px;
+            padding: 3px 3px 4px;
+            min-height: 78px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: border-box;
+        }
+        .pt-tile.is-selected {
+            outline: 3px solid #0f172a;
+            outline-offset: -1px;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #2563eb;
+            z-index: 2;
+        }
+        .pt-num {
+            width: 100%;
+            text-align: center;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+        .pt-sym {
+            font-size: 21px;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.02;
+            letter-spacing: -0.03em;
+        }
+        .pt-name {
+            font-size: 8.2px;
+            font-weight: 700;
+            line-height: 1.08;
+            text-align: center;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .pt-mass {
+            font-size: 7.6px;
+            font-weight: 600;
+            color: #1f2937;
+            line-height: 1.05;
+        }
+        .pt-shells {
+            font-size: 7px;
+            font-weight: 600;
+            color: #334155;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+        }
 
-<div class="periodic-legend">
-"""
+        .pt-series-stub {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            color: #1e293b;
+            text-align: center;
+            padding: 2px;
+        }
 
-for category, color in CATEGORY_COLORS.items():
-    table_html += f"""
-    <div class="legend-item">
-        <span class="legend-color" style="background:{color};"></span>
-        {html.escape(category)}
-    </div>
-    """
+        .pt-key-box {
+            grid-column: 3 / 13;
+            grid-row: 2 / 4;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px;
+            background: #ffffff;
+        }
+        .pt-key-left {
+            text-align: right;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.9;
+        }
+        .pt-key-right {
+            text-align: left;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.9;
+        }
+        .pt-key-sample {
+            width: 82px;
+            border: 1.5px solid #64748b;
+            background: #f1f5f9;
+            border-radius: 3px;
+            padding: 5px 4px;
+            text-align: center;
+        }
+        .pt-key-sample .s-num { font-size: 9px; font-weight: 700; }
+        .pt-key-sample .s-sym { font-size: 24px; font-weight: 900; line-height: 1.05; }
+        .pt-key-sample .s-name { font-size: 9.5px; font-weight: 700; }
+        .pt-key-sample .s-mass { font-size: 8.5px; color: #334155; }
+        .pt-key-sample .s-sh { font-size: 8px; color: #475569; }
 
-table_html += "</div>"
+        .pt-legend-panel {
+            grid-column: 3 / 18;
+            grid-row: 4 / 6;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 7px;
+            padding: 4px 12px;
+            font-size: 9.5px;
+            color: #111827;
+        }
+        .pt-legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .pt-state-tag { font-weight: 800; letter-spacing: 0.03em; }
+        .pt-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+        }
+        .pt-chip i {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 1px solid;
+            border-radius: 2px;
+        }
 
-st.html(table_html)
+        .pt-fblock-spacer {
+            grid-column: 1 / -1;
+            height: 14px;
+        }
+        </style>
+        <div class="pt-poster-wrap">
+            <h2 class="pt-poster-title">Periodic Table of the Elements</h2>
+            <div class="pt-chart-grid">
+        """
+    ]
+
+    # Group headers (row 1)
+    for g in range(1, 19):
+        cas = GROUP_LABELS[g]
+        parts.append(
+            f'<div class="pt-grp-hdr" style="grid-column:{g};grid-row:1;">'
+            f'<span class="pt-grp-num">{g}</span>'
+            f'<span class="pt-grp-cas">{cas}</span>'
+            f'</div>'
+        )
+
+    # Embedded key box (cols 3..12, rows 2..3)
+    parts.append(
+        """
+        <div class="pt-key-box">
+            <div class="pt-key-left">
+                Atomic Number &rarr;<br>
+                Name &rarr;<br>
+                Electrons per shell &rarr;
+            </div>
+            <div class="pt-key-sample">
+                <div class="s-num">1</div>
+                <div class="s-sym">H</div>
+                <div class="s-name">Hydrogen</div>
+                <div class="s-mass">1.008</div>
+                <div class="s-sh">1</div>
+            </div>
+            <div class="pt-key-right">
+                &larr; Symbol<br>
+                &larr; Atomic Weight
+            </div>
+        </div>
+        """
+    )
+
+    # Embedded legend (cols 3..17, rows 4..5)
+    chips_html = ''.join(
+        f'<span class="pt-chip"><i style="background:{bg};border-color:{bd};"></i>{html.escape(label)}</span>'
+        for label, bg, bd in LEGEND_ITEMS
+    )
+    parts.append(
+        f"""
+        <div class="pt-legend-panel">
+            <div class="pt-legend-row">
+                <strong>State of matter (color of name):</strong>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['gas']};">GAS</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['liquid']};">LIQUID</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['solid']};">SOLID</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['unknown']};">UNKNOWN</span>
+            </div>
+            <div class="pt-legend-row">
+                <strong>Subcategory (color of background):</strong>
+                {chips_html}
+            </div>
+        </div>
+        """
+    )
+
+    # Stubs in group 3 for periods 6 & 7
+    parts.append(
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>Lanthanides</div>'
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:8;">89–103<br>Actinides</div>'
+    )
+
+    by_num = {e['number']: e for e in ELEMENTS}
+
+    # Main table elements (periods 1-7, excluding f-block 57-71 and 89-103)
+    for e in ELEMENTS:
+        num = e['number']
+        if (57 <= num <= 71) or (89 <= num <= 103):
+            continue
+        row = int(e.get('row', e.get('period', 1))) + 1  # +1 for group header row
+        col = int(e.get('column', 1))
+        parts.append(_tile_html(e, col, row, selected=(num == selected_number)))
+
+    # Spacer before f-block
+    parts.append('<div class="pt-fblock-spacer"></div>')
+
+    # Lanthanides (57-71) -> cols 3..17, row 10
+    for idx, num in enumerate(range(57, 72)):
+        e = by_num.get(num)
+        if e:
+            parts.append(_tile_html(e, 3 + idx, 10, selected=(num == selected_number)))
+
+    # Actinides (89-103) -> cols 3..17, row 11
+    for idx, num in enumerate(range(89, 104)):
+        e = by_num.get(num)
+        if e:
+            parts.append(_tile_html(e, 3 + idx, 11, selected=(num == selected_number)))
+
+    parts.append('</div></div>')
+    st.html(''.join(parts))
 
 
 # ============================================================
 # PAGE CONTENT
 # ============================================================
 
-st.subheader('Periodic Table')
+element_options = {
+    f"{e['number']} — {e['name']} ({e['symbol']})": e
+    for e in ELEMENTS
+}
+labels = list(element_options.keys())
+default_idx = 25 if len(labels) > 25 else 0
 
-st.caption(
-    '118 elements · 18 groups · 7 periods'
-)
+top_l, top_r = st.columns([2, 1], vertical_alignment='bottom')
+with top_l:
+    st.caption('118 elements · 18 groups (IUPAC & CAS) · 7 periods · f-block separated')
+with top_r:
+    selected_label = st.selectbox(
+        'Highlight / inspect element',
+        options=labels,
+        index=default_idx,
+        key='basic_pt_element',
+    )
 
-render_periodic_table()
+selected = element_options[selected_label]
+render_reference_chart(selected['number'])
 
 
 # ============================================================
@@ -284,78 +451,41 @@ render_periodic_table()
 # ============================================================
 
 st.divider()
-
 st.subheader('Element Information')
 
-element_options = {
-    f"{element['number']} — {element['name']} ({element['symbol']})":
-    element
-    for element in ELEMENTS
-}
-
-selected_label = st.selectbox(
-    'Select an element',
-    options=list(element_options.keys()),
-    index=25 if len(ELEMENTS) > 25 else 0,
-    key='basic_pt_element',
-)
-
-selected = element_options[selected_label]
-
-color = CATEGORY_COLORS.get(
-    selected.get('category', 'Unknown'),
-    DEFAULT_COLOR,
-)
+cat = selected.get('category', 'Unknown')
+bg = CATEGORY_BG.get(cat, DEFAULT_BG)
+border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
+name_color = _state_color(selected)
+shells_str = _shells_text(selected)
 
 left, right = st.columns([1, 2])
 
 with left:
     st.html(
-        f"""
-        <div style="
-            background:{color}22;
-            border:2px solid {color};
-            border-radius:12px;
-            padding:22px;
-            text-align:center;
-        ">
-            <div style="font-size:13px;color:#AEB9C8;">
-                ATOMIC NUMBER {selected['number']}
-            </div>
-
-            <div style="
-                font-size:64px;
-                font-weight:800;
-                color:{color};
-            ">
-                {html.escape(str(selected['symbol']))}
-            </div>
-
-            <div style="font-size:20px;font-weight:700;">
-                {html.escape(str(selected['name']))}
-            </div>
-
-            <div style="font-size:13px;color:#AEB9C8;margin-top:8px;">
-                {html.escape(str(selected['category']))}
-            </div>
-        </div>
-        """
+        f'<div style="background:{bg};border:2px solid {border};border-radius:10px;'
+        f'padding:20px;text-align:center;color:#0f172a;">'
+        f'<div style="font-size:12px;font-weight:700;">ATOMIC NUMBER {selected["number"]}</div>'
+        f'<div style="font-size:60px;font-weight:900;line-height:1.05;">{html.escape(str(selected["symbol"]))}</div>'
+        f'<div style="font-size:20px;font-weight:800;color:{name_color};">{html.escape(str(selected["name"]))}</div>'
+        f'<div style="font-size:13px;font-weight:600;margin-top:6px;">{html.escape(str(selected["mass"]))} u</div>'
+        f'<div style="font-size:12px;margin-top:6px;opacity:0.85;">{html.escape(cat)}</div>'
+        f'</div>'
     )
 
 with right:
-
     st.markdown('#### General Properties')
-
     st.write(f"**Element:** {selected['name']}")
     st.write(f"**Symbol:** {selected['symbol']}")
     st.write(f"**Atomic number:** {selected['number']}")
     st.write(f"**Atomic mass:** {selected['mass']} u")
-    st.write(f"**Category:** {selected['category']}")
+    st.write(f"**Category:** {cat}")
     st.write(f"**Period:** {selected['period']}")
-    st.write(
-        f"**Group:** {selected.get('group') or 'f-block'}"
-    )
-
+    grp = selected.get('group')
+    cas = GROUP_LABELS.get(grp, '') if grp else ''
+    st.write(f"**Group:** {f'{grp} ({cas})' if grp else 'f-block'}")
+    if shells_str:
+        st.write(f"**Electrons per shell:** {shells_str}")
     if selected.get('state'):
         st.write(f"**Physical state:** {selected['state']}")
 
@@ -365,5 +495,4 @@ with right:
 # ============================================================
 
 st.divider()
-
 st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
