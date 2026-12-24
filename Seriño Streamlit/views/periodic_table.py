@@ -476,11 +476,11 @@ def render_poster_chart(selected_number: int) -> None:
 
 @st.fragment
 def periodic_table_workspace() -> None:
-    c_search, c_cat, c_state, c_pick, c_reset = st.columns(
-        [2.2, 1.6, 1.1, 2.0, 0.8],
+    c_search, c_cat, c_state, c_reset = st.columns(
+        [2.2, 1.6, 1.1, 0.8],
         vertical_alignment="bottom",
     )
-
+    
     with c_search:
         search_query = st.text_input(
             "Search",
@@ -501,30 +501,6 @@ def periodic_table_workspace() -> None:
             ["All states", "Gas", "Liquid", "Solid", "Unknown"],
             key="pt_state",
         )
-
-    with c_pick:
-        labels = list(LABEL_TO_NUM.keys())
-        current_label = NUM_TO_LABEL.get(
-            int(st.session_state.pt_selected),
-            labels[0],
-        )
-
-        picked = st.selectbox(
-            "Inspect element",
-            options=labels,
-            index=labels.index(current_label),
-            key="pt_selector_frag",
-        )
-
-        picked_num = LABEL_TO_NUM[picked]
-
-        if picked_num != int(st.session_state.pt_selected):
-            st.session_state.pt_selected = picked_num
-
-            try:
-                st.rerun(scope="fragment")
-            except TypeError:
-                st.rerun()
 
     with c_reset:
         st.button(
