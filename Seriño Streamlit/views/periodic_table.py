@@ -195,23 +195,16 @@ def _base_periodic_table_css() -> str:
         ".pt-banner-sub{font-size:12px;color:#475569;margin-top:3px;}",
         ".pt-selected-pill{font-size:12px;font-weight:800;color:#0F172A;background:#FFFFFF;border:1.5px solid #2563EB;"
         "border-radius:999px;padding:5px 12px;box-shadow:0 2px 6px rgba(37,99,235,0.14);}",
-        # Poster column arrangement: flush tiles, inline group headers, f-block gap
         ".pt-group-hdr{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.15;"
         "padding:4px 0 3px 0;min-height:30px;display:flex;flex-direction:column;justify-content:flex-end;}",
         ".pt-group-hdr span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:1px;}",
-        ".pt-col-spacer{min-height:112px;height:112px;width:100%;}",
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_']),"
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(.pt-group-hdr)"
-        "{gap:0px !important;margin-bottom:0px !important;padding-bottom:0px !important;"
-        "align-items:flex-start !important;}",
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_']) [data-testid='stColumn'],"
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(.pt-group-hdr) [data-testid='stColumn']"
-        "{padding-left:0px !important;padding-right:0px !important;}",
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
+        "{gap:2px !important;margin-bottom:4px !important;align-items:flex-start !important;}",
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
         "min-height:112px !important;height:112px !important;width:100% !important;padding:5px 2px !important;"
-        "border-radius:0px !important;white-space:pre-line !important;overflow:hidden !important;"
+        "border-radius:4px !important;white-space:pre-line !important;overflow:hidden !important;"
         "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
         "white-space:pre-line !important;overflow-wrap:anywhere !important;word-break:break-word !important;"
@@ -224,14 +217,14 @@ def _base_periodic_table_css() -> str:
         "{transform:translateY(-1px);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        ".pt-fblock-arrow{position:relative;min-height:112px;height:112px;border-radius:0px;"
+        ".pt-fblock-arrow{position:relative;min-height:112px;height:112px;border-radius:4px;"
         "border:1px solid rgba(148,163,184,0.45);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
         ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
         ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
-        ".pt-fblock-spacer{height:22px;width:100%;}",
-        ".pt-legend-panel{margin-top:0px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
+        ".pt-fblock-spacer{height:18px;width:100%;}",
+        ".pt-legend-panel{margin-top:10px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
         "background:#F8FAFC;color:#0F172A;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
         ".pt-legend-title{font-size:10.5px;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;"
         "color:#334155;margin-bottom:9px;}",
@@ -360,8 +353,6 @@ def render_poster_chart(
 
                 if element is not None:
                     _render_element_button(element, visible_numbers)
-                else:
-                    st.markdown('<div class="pt-col-spacer"></div>', unsafe_allow_html=True)
 
     # Group headers 3–12 directly above Period 4 transition metals
     group_hdr_cols = st.columns(18, gap="small", vertical_alignment="top")
@@ -402,8 +393,6 @@ def render_poster_chart(
                         '</div>',
                         unsafe_allow_html=True,
                     )
-                else:
-                    st.markdown('<div class="pt-col-spacer"></div>', unsafe_allow_html=True)
 
     st.markdown('<div class="pt-fblock-spacer"></div>', unsafe_allow_html=True)
 
@@ -500,138 +489,4 @@ def render_element_information(selected: dict):
                     padding: 4px 10px;
                     border-radius: 999px;
                     background: rgba(255, 255, 255, 0.65);
-                    border: 1px solid rgba(15, 23, 42, 0.14);
-                    font-size: 11px;
-                    font-weight: 700;
-                ">
-                    {html.escape(str(category))}
-                </div>
-            </div>
-            """,
-        )
-
-    with right:
-        st.markdown("#### General Properties")
-        st.markdown(
-            f"""
-            <div class="pt-meta-pills">
-                <span class="pt-meta-pill">Period {html.escape(str(selected.get("period", "—")))}</span>
-                <span class="pt-meta-pill">Group {html.escape(group_display)}</span>
-                <span class="pt-meta-pill">State: {html.escape(state_display)}</span>
-                {f'<span class="pt-meta-pill">Shells: {html.escape(shells)}</span>' if shells else ''}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        properties = [
-            ("Element", selected["name"]),
-            ("Symbol", selected["symbol"]),
-            ("Atomic number", selected["number"]),
-            ("Atomic mass", _format_mass(selected["mass"])),
-            ("Category", category),
-            ("Period", selected.get("period", "—")),
-            ("Group", group_display),
-            ("Physical state", state_display),
-        ]
-        if shells:
-            properties.append(("Electrons per shell", shells))
-
-        col_a, col_b = st.columns(2)
-        for idx, (label, value) in enumerate(properties):
-            target = col_a if idx % 2 == 0 else col_b
-            target.markdown(f"**{label}:** {value}")
-
-
-# ============================================================
-# WORKSPACE
-# ============================================================
-
-@st.fragment
-def periodic_table_workspace():
-    c_search, c_cat, c_state, c_reset = st.columns(
-        [2.2, 1.6, 1.1, 0.8],
-        vertical_alignment="bottom",
-    )
-
-    with c_search:
-        search_query = st.text_input(
-            "Search",
-            placeholder="Name, symbol, or atomic number...",
-            key="pt_search",
-        )
-    with c_cat:
-        category_filter = st.selectbox(
-            "Element family",
-            ["All families"] + CATEGORIES,
-            key="pt_category",
-        )
-    with c_state:
-        state_filter = st.selectbox(
-            "Physical state",
-            ["All states", "Gas", "Liquid", "Solid", "Unknown"],
-            key="pt_state",
-        )
-    with c_reset:
-        st.button(
-            "Reset",
-            use_container_width=True,
-            on_click=_reset_filters,
-        )
-
-    matched_nums = (
-        {int(element["number"]) for element in search_elements(search_query)}
-        if search_query.strip()
-        else set(ELEMENTS_BY_NUM)
-    )
-
-    filtered_elements = [
-        element
-        for element in ELEMENTS
-        if _matches_filters(element, matched_nums, category_filter, state_filter)
-    ]
-    visible_numbers = {int(element["number"]) for element in filtered_elements}
-    selected_num = int(st.session_state.pt_selected)
-
-    st.caption(
-        f"Showing {len(filtered_elements)} of {len(ELEMENTS)} elements"
-        f" · Selected element: #{selected_num}"
-    )
-
-    filters_active = (
-        bool(search_query.strip())
-        or category_filter != "All families"
-        or state_filter != "All states"
-    )
-    if filters_active:
-        if filtered_elements:
-            chips = "".join(
-                f'<span class="pt-filter-chip">{element["number"]} {html.escape(str(element["symbol"]))}</span>'
-                for element in filtered_elements[:30]
-            )
-            extra = (
-                f'<span class="pt-filter-chip">+{len(filtered_elements) - 30} more</span>'
-                if len(filtered_elements) > 30
-                else ""
-            )
-            st.markdown(f'<div class="pt-filter-chips">{chips}{extra}</div>', unsafe_allow_html=True)
-        else:
-            st.info("No elements match your selected filters.")
-
-    render_poster_chart(selected_num, visible_numbers)
-
-    st.divider()
-    st.subheader("Element Information")
-
-    selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
-    render_element_information(selected)
-
-
-# ============================================================
-# PAGE
-# ============================================================
-
-periodic_table_workspace()
-
-st.divider()
-st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
+                    border:
