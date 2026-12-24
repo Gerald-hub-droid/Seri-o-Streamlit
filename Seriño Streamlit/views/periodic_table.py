@@ -156,12 +156,14 @@ def _reset_filters():
 
 def _format_mass(mass) -> str:
     text = str(mass).strip()
-    if len(text) > 7:
+    if text.endswith("u"):
+        return text
+    if len(text) > 6:
         try:
-            return f"{float(text):.2f}"
+            return f"{float(text):.2f} u"
         except ValueError:
-            return text[:7]
-    return text
+            return f"{text[:6]} u"
+    return f"{text} u"
 
 
 def _element_label(element: dict) -> str:
@@ -197,12 +199,12 @@ def _base_periodic_table_css() -> str:
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:106px !important;height:106px !important;width:100% !important;padding:5px 2px !important;"
+        "min-height:112px !important;height:112px !important;width:100% !important;padding:5px 2px !important;"
         "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
         "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
         "white-space:pre-line !important;overflow-wrap:anywhere !important;word-break:break-word !important;"
-        "line-height:1.08 !important;font-size:7.1px !important;font-weight:700 !important;"
+        "line-height:1.06 !important;font-size:6.7px !important;font-weight:700 !important;"
         "margin:0 !important;text-align:center !important;max-width:100% !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
         "font-family:'Georgia','Times New Roman',ui-serif,serif !important;"
@@ -212,7 +214,7 @@ def _base_periodic_table_css() -> str:
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
         # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
-        ".pt-fblock-arrow{position:relative;min-height:106px;height:106px;border-radius:6px;"
+        ".pt-fblock-arrow{position:relative;min-height:112px;height:112px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
@@ -293,7 +295,7 @@ def _render_element_button(element: dict, visible_numbers: set[int]):
             key=f"element_select_{number}",
             use_container_width=True,
             disabled=number not in visible_numbers,
-            help=f"#{number} {element['name']} ({element['symbol']}) · {element['mass']} u",
+            help=f"#{number} {element['name']} ({element['symbol']}) · {_format_mass(element['mass'])}",
         ):
             st.session_state.pt_selected = number
             try:
@@ -422,7 +424,7 @@ def render_poster_chart(
             '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#1D4ED8;"></span>Liquid</div>',
             '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#0F172A;"></span>Solid</div>',
             '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#475569;"></span>Unknown</div>',
-            '<span class="pt-table-note">Name color = physical state · Click any active tile to inspect</span>',
+            '<span class="pt-table-note">Name color = physical state · Mass in u · Click any active tile to inspect</span>',
             '</div>',
             '</div>',
         ]
@@ -469,7 +471,7 @@ def render_element_information(selected: dict):
                     {html.escape(str(selected["name"]))}
                 </div>
                 <div style="font-size: 13px; font-weight: 700; margin-top: 6px; opacity: 0.85;">
-                    {html.escape(str(selected["mass"]))} u
+                    {html.escape(_format_mass(selected["mass"]))}
                 </div>
                 <div style="
                     display: inline-block;
@@ -505,7 +507,7 @@ def render_element_information(selected: dict):
             ("Element", selected["name"]),
             ("Symbol", selected["symbol"]),
             ("Atomic number", selected["number"]),
-            ("Atomic mass", f'{selected["mass"]} u'),
+            ("Atomic mass", _format_mass(selected["mass"])),
             ("Category", category),
             ("Period", selected.get("period", "—")),
             ("Group", group_display),
