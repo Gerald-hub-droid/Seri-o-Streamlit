@@ -532,4 +532,77 @@ def periodic_table_workspace():
             key="pt_search",
         )
     with c_cat:
-        category_filter = st
+        category_filter = st.selectbox(
+            "Element family",
+            ["All families"] + CATEGORIES,
+            key="pt_category",
+        )
+    with c_state:
+        state_filter = st.selectbox(
+            "Physical state",
+            ["All states", "Gas", "Liquid", "Solid", "Unknown"],
+            key="pt_state",
+        )
+    with c_reset:
+        st.button(
+            "Reset",
+            use_container_width=True,
+            on_click=_reset_filters,
+        )
+
+    matched_nums = (
+        {int(element["number"]) for element in search_elements(search_query)}
+        if search_query.strip()
+        else set(ELEMENTS_BY_NUM)
+    )
+
+    filtered_elements = [
+        element
+        for element in ELEMENTS
+        if _matches_filters(element, matched_nums, category_filter, state_filter)
+    ]
+    visible_numbers = {int(element["number"]) for element in filtered_elements}
+    selected_num = int(st.session_state.pt_selected)
+
+    st.caption(
+        f"Showing {len(filtered_elements)} of {len(ELEMENTS)} elements"
+        f" · Selected element: #{selected_num}"
+    )
+
+    filters_active = (
+        bool(search_query.strip())
+        or category_filter != "All families"
+        or state_filter != "All states"
+    )
+    if filters_active:
+        if filtered_elements:
+            chips = "".join(
+                f'<span class="pt-filter-chip">{element["number"]} {html.escape(str(element["symbol"]))}</span>'
+                for element in filtered_elements[:30]
+            )
+            extra = (
+                f'<span class="pt-filter-chip">+{len(filtered_elements) - 30} more</span>'
+                if len(filtered_elements) > 30
+                else ""
+            )
+            st.markdown(f'<div class="pt-filter-chips">{chips}{extra}</div>', unsafe_allow_html=True)
+        else:
+            st.info("No elements match your selected filters.")
+
+    render_poster_chart(selected_num, visible_numbers)
+
+    st.divider()
+    st.subheader("Element Information")
+
+    selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
+    render_element_information(selected)
+
+
+# ============================================================
+# PAGE
+# ============================================================
+
+periodic_table_workspace()
+
+st.divider()
+st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
