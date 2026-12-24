@@ -417,31 +417,100 @@ st.caption(f"Elapsed time: {minutes:02d}:{seconds:02d}")
 st.markdown(
     """
     <style>
-    .sdk-instructions {
-        color: var(--text-color);
-        opacity: .75;
-        font-size: 13px;
+    /* Sudoku board container */
+    .sdk-grid {
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        width: 100%;
+        max-width: 650px;
+        margin: 18px auto 25px auto;
+        border: 3px solid #263d52;
+        border-radius: 5px;
+        overflow: hidden;
+        background: #263d52;
+        gap: 1px;
     }
 
-    [class*="sdk_cell_"] {
+    /* Each cell */
+    .sdk-cell {
+        aspect-ratio: 1 / 1;
         min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f0f5fa;
+        color: #18344d;
+        font-size: clamp(15px, 2.8vw, 25px);
+        font-weight: 700;
+        border: none;
+        box-sizing: border-box;
     }
 
-    div[data-testid="stNumberInput"] {
-        margin-bottom: 0 !important;
+    /* Fixed numbers */
+    .sdk-cell.fixed {
+        background: #d5e2ee;
+        color: #16334c;
     }
 
-    div[data-testid="stNumberInput"] input {
+    /* Editable empty cells */
+    .sdk-cell.empty {
+        background: #ffffff;
+        color: #147d9a;
+    }
+
+    /* Editable filled cells */
+    .sdk-cell.filled {
+        background: #e8f7fa;
+        color: #087e9b;
+    }
+
+    /* Strong vertical divisions after columns 3 and 6 */
+    .sdk-cell:nth-child(3n) {
+        border-right: 3px solid #263d52;
+    }
+
+    /* Strong horizontal divisions after rows 3 and 6 */
+    .sdk-row:nth-child(3n) .sdk-cell {
+        border-bottom: 3px solid #263d52;
+    }
+
+    /* Streamlit input grid */
+    .sdk-input-board {
+        max-width: 650px;
+        margin: 0 auto;
+    }
+
+    .sdk-input-board [data-testid="stNumberInput"] {
+        margin: 0 !important;
+    }
+
+    .sdk-input-board [data-testid="stNumberInput"] input {
         text-align: center !important;
-        font-size: 17px !important;
+        font-size: 18px !important;
         font-weight: 700 !important;
-        min-height: 42px !important;
+        min-height: 43px !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
     }
 
-    div[data-testid="stNumberInput"] button {
+    .sdk-input-board [data-testid="stNumberInput"] button {
         display: none !important;
     }
 
+    .sdk-input-board [data-testid="stHorizontalBlock"] {
+        gap: 2px !important;
+    }
+
+    .sdk-input-board [data-testid="stVerticalBlock"] {
+        gap: 2px !important;
+    }
+
+    @media (max-width: 600px) {
+        .sdk-input-board [data-testid="stNumberInput"] input {
+            font-size: 13px !important;
+            min-height: 34px !important;
+        }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -455,24 +524,25 @@ st.markdown(
 st.markdown("### Sudoku Board")
 
 st.caption(
-    "Enter numbers from 1 to 9. Leave a cell at 0 if it is empty."
+    "Fill the empty cells using numbers 1 through 9."
 )
 
 with st.container(border=True):
+    st.markdown(
+        '<div class="sdk-input-board">',
+        unsafe_allow_html=True,
+    )
 
     for row in range(9):
-
         columns = st.columns(9, gap="small")
 
         for col in range(9):
-
             key = f"sdk_cell_{row}_{col}"
             fixed = puzzle[row][col] != 0
 
             with columns[col]:
-
                 st.number_input(
-                    f"R{row + 1} C{col + 1}",
+                    f"Row {row + 1}, Column {col + 1}",
                     min_value=0,
                     max_value=9,
                     step=1,
@@ -483,9 +553,29 @@ with st.container(border=True):
 
         if row in (2, 5):
             st.markdown(
-                "<div style='height: 5px'></div>",
+                "<div style='height: 7px'></div>",
                 unsafe_allow_html=True,
             )
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+st.markdown(
+    """
+    <div style="
+        display:flex;
+        justify-content:center;
+        gap:20px;
+        flex-wrap:wrap;
+        margin: 10px 0 20px 0;
+        font-size:13px;
+    ">
+        <span>⬜ Editable cell</span>
+        <span>🔷 Fixed number</span>
+        <span>🔵 Your entries</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # =========================================================
