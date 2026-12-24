@@ -162,16 +162,16 @@ def _render_poster_header_and_key() -> None:
             background: #ffffff;
             color: #111827;
             border-radius: 14px 14px 0 0;
-            padding: 22px 20px 10px;
+            padding: 20px 18px 10px;
             box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
         }}
         .pt-poster-title {{
             text-align: center;
-            font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+            font-size: clamp(1.35rem, 2.5vw, 2.15rem);
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #0f172a;
-            margin: 0 0 14px;
+            margin: 0 0 12px;
         }}
         .pt-grp-row {{
             display: grid;
@@ -184,14 +184,13 @@ def _render_poster_header_and_key() -> None:
         .pt-grp-cas {{ display: block; font-size: 8.5px; font-weight: 700; color: #334155; }}
         .pt-top-band {{
             display: grid;
-            grid-template-columns: 1fr 4.4fr 1fr;
-            gap: 10px;
+            grid-template-columns: 1fr 14fr 1fr;
+            gap: 8px;
             align-items: center;
-            margin-bottom: 8px;
         }}
         .pt-key-legend-box {{
             display: grid;
-            grid-template-columns: 1.05fr 1fr;
+            grid-template-columns: 1fr 1.15fr;
             gap: 10px;
             align-items: center;
             background: #f8fafc;
@@ -216,12 +215,28 @@ def _render_poster_header_and_key() -> None:
         .pt-state-tag {{ font-weight: 800; }}
         .pt-chip {{ display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }}
         .pt-chip i {{ display: inline-block; width: 9px; height: 9px; border: 1px solid; border-radius: 2px; }}
+
+        .st-key-pt_grid_host {{
+            background: #ffffff;
+            border-radius: 0 0 14px 14px;
+            padding: 6px 18px 20px;
+            overflow-x: auto;
+        }}
+        .st-key-pt_grid_host [data-testid="stHorizontalBlock"] {{
+            flex-wrap: nowrap !important;
+            min-width: 1080px !important;
+            gap: 4px !important;
+        }}
+        .st-key-pt_grid_host [data-testid="column"] {{
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+        }}
         </style>
         <div class="pt-poster-shell">
             <h2 class="pt-poster-title">Periodic Table of the Elements</h2>
             <div class="pt-grp-row">{grp_html}</div>
             <div class="pt-top-band">
-                <div style="font-size:10px;font-weight:700;color:#475569;text-align:center;">Period 1 · H</div>
+                <div style="font-size:10px;font-weight:700;color:#475569;text-align:center;">1 · H</div>
                 <div class="pt-key-legend-box">
                     <div class="pt-key-strip">
                         <div class="pt-key-left">Atomic Number &rarr;<br>Name &rarr;<br>Shells &rarr;</div>
@@ -242,7 +257,7 @@ def _render_poster_header_and_key() -> None:
                         <div class="pt-legend-row">{chips_html}</div>
                     </div>
                 </div>
-                <div style="font-size:10px;font-weight:700;color:#475569;text-align:center;">Period 1 · He</div>
+                <div style="font-size:10px;font-weight:700;color:#475569;text-align:center;">2 · He</div>
             </div>
         </div>
         """
@@ -262,7 +277,11 @@ def _render_tile_button(
     name_color = _state_color(element)
     is_selected = num == selected_num
 
-    label = f"{num}\n{element['symbol']}\n{element['name']}\n{element['mass']}"
+    short_name = str(element['name'])
+    if len(short_name) > 10:
+        short_name = short_name[:9] + '…'
+
+    label = f"{num}\n{element['symbol']}\n{short_name}\n{element['mass']}"
     with st.container(key=f'pt_cell_{key_scope}_{num}'):
         st.button(
             label,
@@ -280,164 +299,3 @@ def _render_tile_button(
         f'.st-key-pt_cell_{key_scope}_{num} button {{'
         f'background:{bg} !important;border:{outline} !important;'
         f'box-shadow:{shadow} !important;opacity:{opacity} !important;'
-        f'color:#0f172a !important;border-radius:3px !important;'
-        f'min-height:74px !important;padding:3px 2px !important;line-height:1.1 !important;'
-        f'}}'
-        f'.st-key-pt_cell_{key_scope}_{num} button p {{'
-        f'color:{name_color} !important;font-size:8px !important;font-weight:700 !important;'
-        f'white-space:pre-line !important;'
-        f'}}'
-        f'</style>'
-    )
-
-
-@st.fragment
-def periodic_table_workspace() -> None:
-    c_search, c_cat, c_state, c_pick, c_reset = st.columns(
-        [2.2, 1.6, 1.1, 2.0, 0.8], vertical_alignment='bottom'
-    )
-
-    with c_search:
-        search_query = st.text_input(
-            'Search',
-            placeholder='Name, symbol, or number...',
-            key='pt_search',
-        )
-    with c_cat:
-        category_filter = st.selectbox(
-            'Element family',
-            ['All families'] + CATEGORIES,
-            key='pt_category',
-        )
-    with c_state:
-        state_filter = st.selectbox(
-            'State',
-            ['All states', 'Gas', 'Liquid', 'Solid', 'Unknown'],
-            key='pt_state',
-        )
-    with c_pick:
-        current_label = NUM_TO_LABEL.get(int(st.session_state.pt_selected), next(iter(LABEL_TO_NUM)))
-        picked = st.selectbox(
-            'Inspect element',
-            options=list(LABEL_TO_NUM.keys()),
-            index=list(LABEL_TO_NUM.keys()).index(current_label),
-            key='pt_selector_frag',
-        )
-        picked_num = LABEL_TO_NUM[picked]
-        if picked_num != int(st.session_state.pt_selected):
-            st.session_state.pt_selected = picked_num
-
-    with c_reset:
-        st.button('Reset', use_container_width=True, on_click=_reset_filters)
-
-    if search_query.strip():
-        matched_nums = {int(e['number']) for e in search_elements(search_query)}
-    else:
-        matched_nums = set(ELEMENTS_BY_NUM.keys())
-
-    has_filter = (
-        len(matched_nums) < len(ELEMENTS)
-        or category_filter != 'All families'
-        or state_filter != 'All states'
-    )
-    filtered_elements = [
-        e for e in ELEMENTS
-        if _matches_filters(e, matched_nums, category_filter, state_filter)
-    ]
-    selected_num = int(st.session_state.pt_selected)
-
-    st.caption(
-        f"Click any tile to inspect (no page reload) · Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements."
-    )
-
-    _render_poster_header_and_key()
-
-    with st.container(key='pt_grid_host'):
-        # Period 1 (H in col 1, He in col 18)
-        p1_cols = st.columns(18, gap='small')
-        for g in range(1, 19):
-            with p1_cols[g - 1]:
-                if g == 1 and 1 in ELEMENTS_BY_NUM:
-                    e = ELEMENTS_BY_NUM[1]
-                    _render_tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter), 'p1')
-                elif g == 2 and 2 in ELEMENTS_BY_NUM:
-                    e = ELEMENTS_BY_NUM[2]
-                    _render_tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter), 'p1')
-
-        # Periods 2–7
-        for period in range(2, 8):
-            row_cols = st.columns(18, gap='small')
-            by_col = {
-                int(e['column']): e
-                for e in ELEMENTS
-                if int(e.get('row', e.get('period', 1))) == period
-                and not (57 <= int(e['number']) <= 71 or 89 <= int(e['number']) <= 103)
-            }
-            for g in range(1, 19):
-                with row_cols[g - 1]:
-                    if period == 6 and g == 3:
-                        st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;">57–71<br>La–Lu</div>', unsafe_allow_html=True)
-                    elif period == 7 and g == 3:
-                        st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;">89–103<br>Ac–Lr</div>', unsafe_allow_html=True)
-                    elif g in by_col:
-                        e = by_col[g]
-                        _render_tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter), f'p{period}')
-
-        st.markdown('**Lanthanides (57–71)**')
-        la_cols = st.columns(15, gap='small')
-        for idx, num in enumerate(range(57, 72)):
-            if num in ELEMENTS_BY_NUM:
-                e = ELEMENTS_BY_NUM[num]
-                with la_cols[idx]:
-                    _render_tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter), 'la')
-
-        st.markdown('**Actinides (89–103)**')
-        ac_cols = st.columns(15, gap='small')
-        for idx, num in enumerate(range(89, 104)):
-            if num in ELEMENTS_BY_NUM:
-                e = ELEMENTS_BY_NUM[num]
-                with ac_cols[idx]:
-                    _render_tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter), 'ac')
-
-    st.divider()
-    st.subheader('Element Information')
-    selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
-    cat = selected.get('category', 'Unknown')
-    bg = CATEGORY_BG.get(cat, DEFAULT_BG)
-    border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
-    name_color = _state_color(selected)
-    shells_str = _shells_text(selected)
-
-    left, right = st.columns([1, 2], vertical_alignment='top')
-    with left:
-        st.html(
-            f'<div style="background:{bg};border:2px solid {border};border-radius:10px;'
-            f'padding:20px;text-align:center;color:#0f172a;">'
-            f'<div style="font-size:12px;font-weight:700;">ATOMIC NUMBER {selected["number"]}</div>'
-            f'<div style="font-size:60px;font-weight:900;line-height:1.05;">{html.escape(str(selected["symbol"]))}</div>'
-            f'<div style="font-size:20px;font-weight:800;color:{name_color};">{html.escape(str(selected["name"]))}</div>'
-            f'<div style="font-size:13px;font-weight:600;margin-top:6px;">{html.escape(str(selected["mass"]))} u</div>'
-            f'<div style="font-size:12px;margin-top:6px;opacity:0.85;">{html.escape(cat)}</div>'
-            f'</div>'
-        )
-    with right:
-        st.markdown('#### General Properties')
-        st.write(f"**Element:** {selected['name']}")
-        st.write(f"**Symbol:** {selected['symbol']}")
-        st.write(f"**Atomic number:** {selected['number']}")
-        st.write(f"**Atomic mass:** {selected['mass']} u")
-        st.write(f"**Category:** {cat}")
-        st.write(f"**Period:** {selected['period']}")
-        grp = selected.get('group')
-        cas = GROUP_LABELS.get(grp, '') if grp else ''
-        st.write(f"**Group:** {f'{grp} ({cas})' if grp else 'f-block'}")
-        if shells_str:
-            st.write(f"**Electrons per shell:** {shells_str}")
-        if selected.get('state'):
-            st.write(f"**Physical state:** {selected['state']}")
-
-
-periodic_table_workspace()
-
-st.divider()
-st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
