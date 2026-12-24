@@ -12,9 +12,17 @@ from core.site import PAGES, page_by_key, page_by_title
 # ============================================================
 
 DROPDOWNS = [
-    ('Tools', ':material/build:', ['unit', 'currency', 'bmi']),
-    ('Engineering', ':material/science:', ['periodic_table']),
-    ('Interests', ':material/interests:', ['chess', 'pokemon']),
+    ('Tools', ':material/build:', [
+        'unit', 'currency', 'bmi'
+    ]),
+
+    ('Reference & Knowledge', ':material/menu_book:', [
+        'periodic_table', 'flags'
+    ]),
+
+    ('Interests', ':material/interests:', [
+        'chess', 'pokemon', 'sudoku'
+    ]),
 ]
 
 
