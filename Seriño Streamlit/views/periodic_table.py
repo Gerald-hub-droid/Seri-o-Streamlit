@@ -169,9 +169,9 @@ def _format_mass(mass) -> str:
 def _element_label(element: dict) -> str:
     name = str(element["name"]).strip()
     return (
-        f"{element['number']}\n"
+        f"{element['number']}\n\n"
         f"{element['symbol']}\n"
-        f"{name}\n"
+        f"{name}\n\n"
         f"{_format_mass(element['mass'])}"
     )
 
@@ -200,27 +200,27 @@ def _base_periodic_table_css() -> str:
         "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:8px;}",
         ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
-        "{gap:2px !important;margin-bottom:10px !important;padding-bottom:4px !important;"
+        "{gap:5px !important;margin-bottom:18px !important;padding-bottom:8px !important;"
         "align-items:flex-start !important;}",
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:112px !important;height:112px !important;width:100% !important;padding:5px 2px !important;"
+        "min-height:144px !important;height:144px !important;width:100% !important;padding:10px 4px !important;"
         "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
         "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
         "white-space:pre-line !important;overflow-wrap:anywhere !important;word-break:break-word !important;"
-        "line-height:1.12 !important;font-size:8.3px !important;font-weight:700 !important;"
+        "line-height:1.35 !important;font-size:8.3px !important;font-weight:700 !important;"
         "margin:0 !important;text-align:center !important;max-width:100% !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
-        "font-family:inherit !important;font-size:9px !important;font-weight:900 !important;"
-        "letter-spacing:0.02em !important;}",
+        "font-family:inherit !important;font-size:9.2px !important;font-weight:900 !important;"
+        "letter-spacing:0.05em !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
         "{transform:translateY(-1px);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
         # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
-        ".pt-fblock-arrow{position:relative;min-height:112px;height:112px;border-radius:6px;"
+        ".pt-fblock-arrow{position:relative;min-height:144px;height:144px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
