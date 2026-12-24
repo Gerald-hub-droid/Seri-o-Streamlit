@@ -198,7 +198,7 @@ def _base_periodic_table_css() -> str:
         "{transform:translateY(-2px) scale(1.02);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        /* NIST-style f-block pointer tiles inside Period 6 & 7 group 3 */
+        # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
         ".pt-fblock-arrow{position:relative;min-height:86px;height:86px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
@@ -206,7 +206,7 @@ def _base_periodic_table_css() -> str:
         ".pt-fblock-arrow::after{content:'⤵';font-size:12px;line-height:1;color:#60A5FA;margin-top:1px;}",
         ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
         ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
-        /* NIST-style boxed f-block header & vertical-ish label strips */
+       # NIST-style boxed f-block header & vertical-ish label strips
         ".pt-fblock-header{display:flex;align-items:center;gap:10px;margin:14px 0 6px 0;"
         "padding:6px 12px;border-left:4px solid #60A5FA;border-radius:0 8px 8px 0;"
         "background:rgba(30,41,59,0.72);border-top:1px solid rgba(148,163,184,0.22);"
