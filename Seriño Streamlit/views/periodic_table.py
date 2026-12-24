@@ -28,35 +28,35 @@ GROUP_LABELS = {
 }
 
 CATEGORY_BG = {
-    "Alkali metal": "#F9C5C8",
-    "Alkaline earth metal": "#FCE3A6",
-    "Transition metal": "#B9DDF0",
-    "Post-transition metal": "#D6C7F2",
-    "Metalloid": "#F0C8A8",
-    "Nonmetal": "#C5EBC2",
-    "Reactive nonmetal": "#C5EBC2",
-    "Halogen": "#B8E6C8",
-    "Noble gas": "#F5C6E0",
-    "Lanthanide": "#B4E6DF",
-    "Actinide": "#C9E8B2",
+    "Alkali metal": "#F7B7BC",
+    "Alkaline earth metal": "#F7DC94",
+    "Transition metal": "#AED6EA",
+    "Post-transition metal": "#CEC0EE",
+    "Metalloid": "#EABFA0",
+    "Nonmetal": "#B8E5B3",
+    "Reactive nonmetal": "#B8E5B3",
+    "Halogen": "#A9DFBE",
+    "Noble gas": "#F0B9DA",
+    "Lanthanide": "#A4DED6",
+    "Actinide": "#BCE0A3",
 }
 
 CATEGORY_BORDER = {
-    "Alkali metal": "#D67E86",
-    "Alkaline earth metal": "#D1AD5E",
-    "Transition metal": "#72AECB",
-    "Post-transition metal": "#9F89CC",
-    "Metalloid": "#C2926B",
-    "Nonmetal": "#76B370",
-    "Reactive nonmetal": "#76B370",
-    "Halogen": "#6EB382",
-    "Noble gas": "#D18BB4",
-    "Lanthanide": "#68B5AB",
-    "Actinide": "#82B062",
+    "Alkali metal": "#CE6D76",
+    "Alkaline earth metal": "#C7A049",
+    "Transition metal": "#5E9FBE",
+    "Post-transition metal": "#8E77C2",
+    "Metalloid": "#B6825B",
+    "Nonmetal": "#64A55D",
+    "Reactive nonmetal": "#64A55D",
+    "Halogen": "#5BA572",
+    "Noble gas": "#C578A6",
+    "Lanthanide": "#54A79C",
+    "Actinide": "#72A252",
 }
 
-DEFAULT_BG = "#DCE3EA"
-DEFAULT_BORDER = "#9AA8B6"
+DEFAULT_BG = "#D6DEE7"
+DEFAULT_BORDER = "#8C9BAA"
 
 STATE_COLORS = {
     "gas": "#B91C1C",
@@ -156,8 +156,8 @@ def _reset_filters():
 
 def _element_label(element: dict) -> str:
     name = str(element["name"])
-    if len(name) > 11:
-        name = name[:10] + "…"
+    if len(name) > 10:
+        name = name[:9] + "…"
     return (
         f"{element['number']}\n"
         f"{element['symbol']}\n"
@@ -171,238 +171,226 @@ def _element_label(element: dict) -> str:
 # ============================================================
 
 def _periodic_table_css(selected_number: int, visible_numbers: set[int]):
-    css = """
-    <style>
-    .pt-shell {
-        background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(15,23,42,0.18) 100%);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 16px;
-        padding: 18px 16px 20px 16px;
-        margin-top: 8px;
-        box-shadow: 0 14px 32px rgba(2, 6, 23, 0.22);
-    }
+    css = [
+        """
+        <style>
+        .pt-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: linear-gradient(135deg, #F8FAFC 0%, #EEF2F7 100%);
+            color: #0F172A;
+            border: 1px solid #CBD5E1;
+            border-radius: 14px 14px 0 0;
+            padding: 16px 20px 12px 20px;
+            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.22);
+        }
 
-    .pt-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 14px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-    }
+        .pt-banner-title {
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: #0F172A;
+        }
 
-    .pt-heading-title {
-        font-size: 21px;
-        font-weight: 900;
-        letter-spacing: -0.03em;
-        color: var(--text-color);
-        line-height: 1.15;
-    }
+        .pt-banner-sub {
+            font-size: 12px;
+            color: #475569;
+            margin-top: 3px;
+        }
 
-    .pt-heading-subtitle {
-        font-size: 12px;
-        color: var(--text-color);
-        opacity: 0.72;
-        margin-top: 3px;
-    }
+        .pt-selected-pill {
+            font-size: 12px;
+            font-weight: 800;
+            color: #0F172A;
+            background: #FFFFFF;
+            border: 1.5px solid #2563EB;
+            border-radius: 999px;
+            padding: 5px 12px;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
+        }
 
-    .pt-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 5px 10px;
-        border-radius: 999px;
-        background: rgba(59, 130, 246, 0.14);
-        border: 1px solid rgba(96, 165, 250, 0.35);
-        color: var(--text-color);
-    }
+        .pt-group-label {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 800;
+            color: #E2E8F0;
+            line-height: 1.2;
+            padding: 8px 0 6px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+            margin-bottom: 6px;
+        }
 
-    .pt-group-label {
-        text-align: center;
-        font-size: 10px;
-        font-weight: 800;
-        color: var(--text-color);
-        line-height: 1.25;
-        padding: 4px 0 8px 0;
-    }
+        .pt-group-label span {
+            display: block;
+            font-size: 8px;
+            font-weight: 600;
+            color: #94A3B8;
+            margin-top: 2px;
+        }
 
-    .pt-group-label span {
-        display: block;
-        font-size: 8px;
-        font-weight: 600;
-        opacity: 0.62;
-        margin-top: 1px;
-    }
+        /* Keep 18-column rows crisp and scrollable on narrow viewports */
+        [data-testid="stVerticalBlock"] [data-testid="stHorizontalBlock"]:has(div[class*="st-key-pt_btn_"]) {
+            gap: 4px !important;
+            margin-bottom: 4px !important;
+        }
 
-    /* Element tile buttons */
-    div[class*="st-key-pt_btn_"] {
-        margin-bottom: 5px;
-    }
+        div[class*="st-key-pt_btn_"] [data-testid="stButton"] {
+            width: 100%;
+        }
 
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] {
-        width: 100%;
-    }
-
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] button {
-        min-height: 92px !important;
-        height: 92px !important;
-        width: 100% !important;
-        padding: 5px 2px !important;
-        border-radius: 8px !important;
-        box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12) !important;
-        white-space: pre-line !important;
-        overflow: hidden !important;
-        transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease !important;
-    }
-
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] button p {
-        white-space: pre-line !important;
-        line-height: 1.18 !important;
-        font-size: 8.8px !important;
-        font-weight: 700 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:hover:not(:disabled) {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 16px rgba(15, 23, 42, 0.24) !important;
-        filter: brightness(1.03);
-        z-index: 2;
-    }
-
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:disabled {
-        opacity: 0.24 !important;
-        filter: saturate(0.35) !important;
-        cursor: not-allowed !important;
-    }
-
-    div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:focus {
-        outline: none !important;
-    }
-
-    .pt-series-label {
-        font-size: 10.5px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--text-color);
-        opacity: 0.82;
-        padding: 10px 0 5px 2px;
-    }
-
-    .pt-legend-panel {
-        margin-top: 16px;
-        padding: 14px 16px;
-        border: 1px solid rgba(148, 163, 184, 0.26);
-        border-radius: 12px;
-        background: rgba(15, 23, 42, 0.24);
-    }
-
-    .pt-legend-title {
-        font-size: 11px;
-        font-weight: 850;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        margin-bottom: 10px;
-        color: var(--text-color);
-    }
-
-    .pt-legend-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 14px;
-    }
-
-    .pt-legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 10.5px;
-        font-weight: 500;
-        color: var(--text-color);
-    }
-
-    .pt-legend-swatch {
-        width: 12px;
-        height: 12px;
-        min-width: 12px;
-        border-radius: 3px;
-        border: 1px solid rgba(15, 23, 42, 0.25);
-    }
-
-    .pt-state-legend {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 14px;
-        margin-top: 12px;
-        padding-top: 10px;
-        border-top: 1px solid rgba(148, 163, 184, 0.2);
-    }
-
-    .pt-state-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-    }
-
-    .pt-table-note {
-        font-size: 10.5px;
-        opacity: 0.7;
-        color: var(--text-color);
-        margin-left: auto;
-    }
-
-    .pt-meta-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 12px 0 14px 0;
-    }
-
-    .pt-meta-pill {
-        font-size: 12px;
-        font-weight: 600;
-        padding: 5px 11px;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.14);
-        border: 1px solid rgba(148, 163, 184, 0.26);
-        color: var(--text-color);
-    }
-
-    .pt-filter-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 10px;
-    }
-
-    .pt-filter-chip {
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 6px;
-        background: rgba(15, 23, 42, 0.35);
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        color: var(--text-color);
-    }
-
-    @media (max-width: 900px) {
         div[class*="st-key-pt_btn_"] [data-testid="stButton"] button {
-            min-height: 76px !important;
-            height: 76px !important;
+            min-height: 86px !important;
+            height: 86px !important;
+            width: 100% !important;
+            padding: 4px 2px !important;
+            border-radius: 6px !important;
+            white-space: pre-line !important;
+            overflow: hidden !important;
+            transition: transform 0.12s ease, box-shadow 0.12s ease !important;
         }
+
         div[class*="st-key-pt_btn_"] [data-testid="stButton"] button p {
-            font-size: 7.8px !important;
+            white-space: pre-line !important;
+            line-height: 1.15 !important;
+            font-size: 8.3px !important;
+            font-weight: 700 !important;
+            margin: 0 !important;
         }
-    }
-    """
+
+        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            z-index: 4;
+        }
+
+        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:disabled {
+            opacity: 0.22 !important;
+            filter: saturate(0.3) !important;
+        }
+
+        .pt-series-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #CBD5E1;
+            margin: 12px 0 6px 0;
+        }
+
+        .pt-series-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(148, 163, 184, 0.24);
+        }
+
+        .pt-legend-panel {
+            margin-top: 14px;
+            padding: 14px 18px;
+            border: 1px solid #CBD5E1;
+            border-radius: 0 0 14px 14px;
+            background: #F8FAFC;
+            color: #0F172A;
+            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.22);
+        }
+
+        .pt-legend-title {
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: #334155;
+            margin-bottom: 9px;
+        }
+
+        .pt-legend-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px 14px;
+        }
+
+        .pt-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .pt-legend-swatch {
+            width: 12px;
+            height: 12px;
+            min-width: 12px;
+            border-radius: 3px;
+            border: 1px solid rgba(15, 23, 42, 0.25);
+        }
+
+        .pt-state-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            margin-top: 11px;
+            padding-top: 9px;
+            border-top: 1px solid #E2E8F0;
+        }
+
+        .pt-state-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .pt-table-note {
+            font-size: 10.5px;
+            color: #64748B;
+            margin-left: auto;
+        }
+
+        .pt-meta-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 14px 0;
+        }
+
+        .pt-meta-pill {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.14);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            color: var(--text-color);
+        }
+
+        .pt-filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .pt-filter-chip {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(37, 99, 235, 0.16);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            color: var(--text-color);
+        }
+        </style>
+        """
+    ]
 
     for number, element in ELEMENTS_BY_NUM.items():
         category = element.get("category", "Unknown")
@@ -413,27 +401,27 @@ def _periodic_table_css(selected_number: int, visible_numbers: set[int]):
 
         border_rule = "2px solid #2563EB" if selected else f"1px solid {border}"
         shadow_rule = (
-            "0 0 0 2px #FFFFFF, 0 0 0 5px #2563EB, 0 8px 18px rgba(37, 99, 235, 0.35)"
+            "0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB, 0 8px 16px rgba(37, 99, 235, 0.35)"
             if selected
-            else "0 2px 4px rgba(15, 23, 42, 0.12)"
+            else "inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 2px rgba(15, 23, 42, 0.14)"
         )
         transform_rule = "translateY(-2px)" if selected else "none"
 
-        css += f"""
-        div.st-key-pt_btn_{number} [data-testid="stButton"] button {{
-            background: {background} !important;
-            border: {border_rule} !important;
-            color: {text_color} !important;
-            box-shadow: {shadow_rule} !important;
-            transform: {transform_rule};
-        }}
-        div.st-key-pt_btn_{number} [data-testid="stButton"] button p {{
-            color: {text_color} !important;
-        }}
-        """
+        css.append(
+            f"div.st-key-pt_btn_{number} [data-testid='stButton'] button {{"
+            f"background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, {background} 38%, {background} 100%) !important;"
+            f"border: {border_rule} !important;"
+            f"color: {text_color} !important;"
+            f"box-shadow: {shadow_rule} !important;"
+            f"transform: {transform_rule};"
+            f"}}"
+            f"div.st-key-pt_btn_{number} [data-testid='stButton'] button p {{"
+            f"color: {text_color} !important;"
+            f"}}"
+        )
 
-    css += "</style>"
-    st.markdown(css, unsafe_allow_html=True)
+    css.append("</style>")
+    st.markdown("".join(css), unsafe_allow_html=True)
 
 
 # ============================================================
@@ -466,25 +454,21 @@ def render_poster_chart(
 
     selected_elem = ELEMENTS_BY_NUM.get(selected_number, {})
     selected_label = (
-        f"Selected: #{selected_number} {selected_elem.get('symbol', '')}"
-        if selected_elem
-        else f"Selected: #{selected_number}"
+        f"#{selected_number} · {selected_elem.get('symbol', '')} {selected_elem.get('name', '')}".strip()
     )
 
-    st.markdown(
+    st.html(
         f"""
-        <div class="pt-shell">
-            <div class="pt-heading">
-                <div>
-                    <div class="pt-heading-title">PERIODIC TABLE OF ELEMENTS</div>
-                    <div class="pt-heading-subtitle">
-                        Arranged by atomic number, electron shells, and recurring chemical families.
-                    </div>
+        <div class="pt-banner">
+            <div>
+                <div class="pt-banner-title">PERIODIC TABLE OF ELEMENTS</div>
+                <div class="pt-banner-sub">
+                    IUPAC &amp; CAS groups · State-coded element names · Lanthanide &amp; Actinide rows
                 </div>
-                <div class="pt-badge">{html.escape(selected_label)}</div>
             </div>
-        """,
-        unsafe_allow_html=True,
+            <div class="pt-selected-pill">{html.escape(selected_label)}</div>
+        </div>
+        """
     )
 
     group_columns = st.columns(18, gap="small")
@@ -512,7 +496,7 @@ def render_poster_chart(
                 if element is not None:
                     _render_element_button(element, visible_numbers)
 
-    st.markdown('<div class="pt-series-label">Lanthanide Series (57–71)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pt-series-divider">Lanthanide Series · 57–71</div>', unsafe_allow_html=True)
     lanthanide_columns = st.columns(18, gap="small")
     for number in range(57, 72):
         element = ELEMENTS_BY_NUM.get(number)
@@ -520,7 +504,7 @@ def render_poster_chart(
             with lanthanide_columns[number - 54]:
                 _render_element_button(element, visible_numbers)
 
-    st.markdown('<div class="pt-series-label">Actinide Series (89–103)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pt-series-divider">Actinide Series · 89–103</div>', unsafe_allow_html=True)
     actinide_columns = st.columns(18, gap="small")
     for number in range(89, 104):
         element = ELEMENTS_BY_NUM.get(number)
@@ -528,33 +512,34 @@ def render_poster_chart(
             with actinide_columns[number - 86]:
                 _render_element_button(element, visible_numbers)
 
-    legend_html = """
-    <div class="pt-legend-panel">
-        <div class="pt-legend-title">Element Classification &amp; State Key</div>
-        <div class="pt-legend-grid">
-    """
+    legend_html = [
+        '<div class="pt-legend-panel">',
+        '<div class="pt-legend-title">Element Classification &amp; State Key</div>',
+        '<div class="pt-legend-grid">',
+    ]
     for label, category in LEGEND_ITEMS:
         background = DEFAULT_BG if category == "Unknown" else CATEGORY_BG.get(category, DEFAULT_BG)
         border = DEFAULT_BORDER if category == "Unknown" else CATEGORY_BORDER.get(category, DEFAULT_BORDER)
-        legend_html += (
+        legend_html.append(
             f'<div class="pt-legend-item">'
             f'<span class="pt-legend-swatch" style="background:{background};border-color:{border};"></span>'
             f'{html.escape(label)}</div>'
         )
 
-    legend_html += """
-        </div>
-        <div class="pt-state-legend">
-            <div class="pt-legend-item"><span class="pt-state-dot" style="background:#B91C1C;"></span>Gas</div>
-            <div class="pt-legend-item"><span class="pt-state-dot" style="background:#1D4ED8;"></span>Liquid</div>
-            <div class="pt-legend-item"><span class="pt-state-dot" style="background:#0F172A;"></span>Solid</div>
-            <div class="pt-legend-item"><span class="pt-state-dot" style="background:#475569;"></span>Unknown</div>
-            <span class="pt-table-note">Tile text reflects physical state · Click any active tile to inspect</span>
-        </div>
-    </div>
-    </div>
-    """
-    st.html(legend_html)
+    legend_html.extend(
+        [
+            '</div>',
+            '<div class="pt-state-legend">',
+            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#B91C1C;"></span>Gas</div>',
+            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#1D4ED8;"></span>Liquid</div>',
+            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#0F172A;"></span>Solid</div>',
+            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#475569;"></span>Unknown</div>',
+            '<span class="pt-table-note">Name color = physical state · Click any active tile to inspect</span>',
+            '</div>',
+            '</div>',
+        ]
+    )
+    st.html("".join(legend_html))
 
 
 # ============================================================
