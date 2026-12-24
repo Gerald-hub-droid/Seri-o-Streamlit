@@ -187,13 +187,21 @@ def _base_periodic_table_css() -> str:
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
         "{gap:4px !important;margin-bottom:4px !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;}",
+        # Top box/badge look for atomic number on each tile
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:86px !important;height:86px !important;width:100% !important;padding:4px 2px !important;"
-        "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
+        "position:relative;min-height:86px !important;height:86px !important;width:100% !important;"
+        "padding:18px 2px 4px 2px !important;border-radius:6px !important;"
+        "white-space:pre-line !important;overflow:hidden !important;"
         "transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button::before{"
+        "content:'';position:absolute;top:3px;left:4px;right:4px;height:14px;"
+        "border-radius:4px;background:rgba(255,255,255,0.52);"
+        "border:1px solid rgba(15,23,42,0.16);pointer-events:none;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
-        "white-space:pre-line !important;line-height:1.15 !important;font-size:8.3px !important;"
-        "font-weight:700 !important;margin:0 !important;}",
+        "position:relative;z-index:1;white-space:pre-line !important;"
+        "line-height:1.15 !important;font-size:8.3px !important;font-weight:700 !important;margin:0 !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
+        "font-size:8.5px !important;font-weight:900 !important;letter-spacing:0.04em;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
         "{transform:translateY(-2px) scale(1.02);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
