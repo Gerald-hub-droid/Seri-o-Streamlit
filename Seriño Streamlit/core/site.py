@@ -1,7 +1,13 @@
 
-"""Single source of truth for the site's pages. Used by app.py (navigation) and the assistant."""
+"""Single source of truth for the site's pages.
+Used by app.py (navigation) and the assistant.
+"""
 
 PAGES = [
+    # ========================================================
+    # HOME
+    # ========================================================
+
     {
         'key': 'home',
         'path': 'views/home.py',
@@ -9,7 +15,10 @@ PAGES = [
         'icon': '🏠',
         'section': 'Overview',
         'default': True,
-        'keywords': ['home', 'dashboard', 'start page', 'main page', 'homepage', 'overview'],
+        'keywords': [
+            'home', 'dashboard', 'start page', 'main page',
+            'homepage', 'overview'
+        ],
         'summary': 'A dashboard with shortcuts to every tool and interest page.',
         'steps': [
             'Tap any card to open that page.',
@@ -17,12 +26,17 @@ PAGES = [
         ],
         'prompts': ['What can you do?', 'Take me to the Pokédex'],
     },
+
+    # ========================================================
+    # TOOLS
+    # ========================================================
+
     {
         'key': 'unit',
         'path': 'views/unit_converter.py',
         'title': 'Unit Converter',
         'icon': '📏',
-        'section': 'Engineering & Utility Tools',
+        'section': 'Tools',
         'keywords': [
             'unit', 'units', 'unit converter', 'converter', 'measurement',
             'measurements', 'length', 'mass', 'pressure', 'temperature',
@@ -37,12 +51,57 @@ PAGES = [
         ],
         'prompts': ['Convert 5 km to miles', 'How do I swap units?'],
     },
+
+    {
+        'key': 'currency',
+        'path': 'views/currency_converter.py',
+        'title': 'Currency Converter',
+        'icon': '💱',
+        'section': 'Tools',
+        'keywords': [
+            'currency', 'currencies', 'currency converter', 'money',
+            'exchange', 'exchange rate', 'forex', 'peso', 'dollar',
+            'euro', 'yen'
+        ],
+        'summary': 'Convert between 15 major currencies using published reference exchange rates.',
+        'steps': [
+            'Enter an amount.',
+            'Choose the From and To currencies. Swap reverses them.',
+            'Rates come from Frankfurter and are cached for an hour. They are reference rates, not live trading prices.'
+        ],
+        'prompts': ['Convert 100 PHP to USD', 'Where do the rates come from?'],
+    },
+
+    {
+        'key': 'bmi',
+        'path': 'views/bmi_calculator.py',
+        'title': 'BMI Calculator',
+        'icon': '🧮',
+        'section': 'Tools',
+        'keywords': [
+            'bmi', 'bmi calculator', 'body mass index', 'body mass',
+            'healthy weight', 'weight and height'
+        ],
+        'summary': 'Calculate your Body Mass Index with a visual scale and healthy-weight range.',
+        'steps': [
+            'Choose metric (kg, cm) or imperial (lb, inches).',
+            'Enter your weight and height.',
+            'See your BMI, its category, your position on the scale, and a healthy weight range.',
+            'BMI is a screening measure, not a medical diagnosis.'
+        ],
+        'prompts': ['BMI for 70 kg and 175 cm', 'What do the BMI categories mean?'],
+    },
+
+    # ========================================================
+    # REFERENCE & KNOWLEDGE
+    # ========================================================
+
     {
         'key': 'periodic_table',
         'path': 'views/periodic_table.py',
         'title': 'Periodic Table of Elements',
         'icon': '⚛️',
-        'section': 'Engineering',
+        'section': 'Reference & Knowledge',
         'keywords': [
             'periodic table', 'periodic table of elements', 'elements',
             'chemical elements', 'atomic number', 'atomic mass',
@@ -62,53 +121,45 @@ PAGES = [
             'What is the atomic number of Gold?'
         ],
     },
+
     {
-        'key': 'currency',
-        'path': 'views/currency_converter.py',
-        'title': 'Currency Converter',
-        'icon': '💱',
-        'section': 'Engineering & Utility Tools',
+        'key': 'flags',
+        'path': 'views/flags_of_the_world.py',
+        'title': 'Flags of the World',
+        'icon': '🌍',
+        'section': 'Reference & Knowledge',
         'keywords': [
-            'currency', 'currencies', 'currency converter', 'money',
-            'exchange', 'exchange rate', 'forex', 'peso', 'dollar',
-            'euro', 'yen'
+            'flags', 'flags of the world', 'world flags', 'countries',
+            'country flags', 'national flags', 'capitals', 'continents',
+            'geography', 'world geography', 'flag quiz', 'country quiz'
         ],
-        'summary': 'Convert between 15 major currencies using published reference exchange rates.',
+        'summary': 'An interactive world flag encyclopedia featuring countries, national flags, capitals, continents and quizzes.',
         'steps': [
-            'Enter an amount.',
-            'Choose the From and To currencies. Swap reverses them.',
-            'Rates come from Frankfurter and are cached for an hour. They are reference rates, not live trading prices.'
+            'Browse and search flags by country.',
+            'Filter countries by continent or region.',
+            'Select a country to explore its flag and information.',
+            'Test your knowledge using the flag and country quizzes.'
         ],
-        'prompts': ['Convert 100 PHP to USD', 'Where do the rates come from?'],
+        'prompts': [
+            'Show me the flag of Japan.',
+            'What is the capital of France?',
+            'Quiz me on world flags.'
+        ],
     },
-    {
-        'key': 'bmi',
-        'path': 'views/bmi_calculator.py',
-        'title': 'BMI Calculator',
-        'icon': '🧮',
-        'section': 'Engineering & Utility Tools',
-        'keywords': [
-            'bmi', 'bmi calculator', 'body mass index', 'body mass',
-            'healthy weight', 'weight and height'
-        ],
-        'summary': 'Calculate your Body Mass Index with a visual scale and healthy-weight range.',
-        'steps': [
-            'Choose metric (kg, cm) or imperial (lb, inches).',
-            'Enter your weight and height.',
-            'See your BMI, its category, your position on the scale, and a healthy weight range.',
-            'BMI is a screening measure, not a medical diagnosis.'
-        ],
-        'prompts': ['BMI for 70 kg and 175 cm', 'What do the BMI categories mean?'],
-    },
+
+    # ========================================================
+    # INTERESTS
+    # ========================================================
+
     {
         'key': 'chess',
         'path': 'views/chess.py',
         'title': 'Chess Corner',
         'icon': '♟️',
-        'section': 'Personal Interests',
+        'section': 'Interests',
         'keywords': [
             'chess', 'chess corner', 'openings', 'tactics',
-            'grandmaster', 'glossary'
+            'grandmaster', 'glossary', 'strategy'
         ],
         'summary': 'Chess basics, 34 openings, 24 tactics, 15 legends and a searchable glossary.',
         'steps': [
@@ -118,12 +169,13 @@ PAGES = [
         ],
         'prompts': ['What is a fork?', 'Tell me about the Sicilian Defense'],
     },
+
     {
         'key': 'pokemon',
         'path': 'views/pokemon.py',
         'title': 'Pokémon Encyclopedia',
         'icon': '⚡',
-        'section': 'Personal Interests',
+        'section': 'Interests',
         'keywords': [
             'pokemon', 'pokedex', 'pokemon encyclopedia', 'encyclopedia'
         ],
@@ -136,6 +188,36 @@ PAGES = [
         ],
         'prompts': ['Tell me about Pikachu', 'What does shiny mean?'],
     },
+
+    {
+        'key': 'sudoku',
+        'path': 'views/sudoku.py',
+        'title': 'Sudoku Corner',
+        'icon': '🔢',
+        'section': 'Interests',
+        'keywords': [
+            'sudoku', 'sudoku corner', 'number puzzle', 'logic puzzle',
+            '9x9 puzzle', 'brain teaser', 'pencil marks', 'sudoku game'
+        ],
+        'summary': 'An interactive Sudoku puzzle game with multiple difficulties, hints, notes, timers and progress tracking.',
+        'steps': [
+            'Choose a difficulty level.',
+            'Fill the 9×9 grid using numbers 1 through 9.',
+            'Use notes to keep track of possible numbers.',
+            'Check mistakes, request hints and track your solving time.',
+            'Complete puzzles and monitor your statistics.'
+        ],
+        'prompts': [
+            'Start a Sudoku game.',
+            'Explain the rules of Sudoku.',
+            'Give me a Sudoku hint.'
+        ],
+    },
+
+    # ========================================================
+    # PROFILE
+    # ========================================================
+
     {
         'key': 'profile',
         'path': 'views/profile.py',
@@ -156,6 +238,10 @@ PAGES = [
     },
 ]
 
+
+# ============================================================
+# PAGE LOOKUP FUNCTIONS
+# ============================================================
 
 def page_by_key(key):
     return next((p for p in PAGES if p['key'] == key), None)
