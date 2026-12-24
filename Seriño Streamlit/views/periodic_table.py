@@ -220,7 +220,6 @@ def render_poster_chart(
         '.pt-tile{border:1px solid;border-radius:3px;padding:4px 2px;min-height:82px;'
         'display:flex;flex-direction:column;align-items:center;justify-content:space-between;'
         'box-sizing:border-box;min-width:0;overflow:hidden;}'
-        '.pt-tile.is-dimmed{opacity:0.22;filter:grayscale(0.65);}'
         '.pt-tile.is-selected{outline:3px solid #0f172a;outline-offset:-1px;'
         'box-shadow:0 0 0 2px #ffffff,0 0 0 5px #2563eb;opacity:1;filter:none;z-index:3;}'
         '.pt-num{width:100%;text-align:center;font-size:9px;font-weight:700;color:#111827;line-height:1.1;}'
