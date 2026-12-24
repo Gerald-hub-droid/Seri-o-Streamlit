@@ -411,4 +411,123 @@ def render_reference_chart(selected_number: int) -> None:
                 <span class="pt-state-tag" style="color:{STATE_COLORS['gas']};">GAS</span>
                 <span class="pt-state-tag" style="color:{STATE_COLORS['liquid']};">LIQUID</span>
                 <span class="pt-state-tag" style="color:{STATE_COLORS['solid']};">SOLID</span>
-                <span class="pt-state-tag
+                <span class="pt-state-tag" style="color:{STATE_COLORS['unknown']};">UNK</span>
+            </div>
+            <div class="pt-legend-row">
+                {chips_html}
+            </div>
+        </div>
+        """
+    )
+
+    by_num = {e['number']: e for e in ELEMENTS}
+
+    # Main table elements (periods 1-7, excluding f-block 57-71 and 89-103)
+    for e in ELEMENTS:
+        num = e['number']
+        if (57 <= num <= 71) or (89 <= num <= 103):
+            continue
+        row = int(e.get('row', e.get('period', 1))) + 1  # +1 for group header row
+        col = int(e.get('column', 1))
+        parts.append(_tile_html(e, col, row, selected=(num == selected_number)))
+
+    # Stubs in group 3 for periods 6 & 7 (rows 7 & 8)
+    parts.append(
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>Lanthanides</div>'
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:8;">89–103<br>Actinides</div>'
+    )
+
+    parts.append('</div><div class="pt-fblock-grid">')
+
+    # Lanthanides (57-71) -> cols 4..18, row 1
+    for idx, num in enumerate(range(57, 72)):
+        e = by_num.get(num)
+        if e:
+            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number)))
+
+    # Actinides (89-103) -> cols 4..18, row 2
+    for idx, num in enumerate(range(89, 104)):
+        e = by_num.get(num)
+        if e:
+            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number)))
+
+    parts.append('</div></div></div>')
+    st.html(''.join(parts))
+
+
+# ============================================================
+# PAGE CONTENT
+# ============================================================
+
+element_options = {
+    f"{e['number']} — {e['name']} ({e['symbol']})": e
+    for e in ELEMENTS
+}
+labels = list(element_options.keys())
+default_idx = 25 if len(labels) > 25 else 0
+
+top_l, top_r = st.columns([2, 1], vertical_alignment='bottom')
+with top_l:
+    st.caption('118 elements · 18 groups (IUPAC & CAS) · 7 periods · f-block separated')
+with top_r:
+    selected_label = st.selectbox(
+        'Highlight / inspect element',
+        options=labels,
+        index=default_idx,
+        key='basic_pt_element',
+    )
+
+selected = element_options[selected_label]
+render_reference_chart(selected['number'])
+
+
+# ============================================================
+# ELEMENT INFORMATION
+# ============================================================
+
+st.divider()
+st.subheader('Element Information')
+
+cat = selected.get('category', 'Unknown')
+bg = CATEGORY_BG.get(cat, DEFAULT_BG)
+border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
+name_color = _state_color(selected)
+shells_str = _shells_text(selected)
+
+left, right = st.columns([1, 2], vertical_alignment='top')
+
+with left:
+    st.html(
+        f'<div style="background:{bg};border:2px solid {border};border-radius:10px;'
+        f'padding:20px;text-align:center;color:#0f172a;">'
+        f'<div style="font-size:12px;font-weight:700;">ATOMIC NUMBER {selected["number"]}</div>'
+        f'<div style="font-size:60px;font-weight:900;line-height:1.05;">{html.escape(str(selected["symbol"]))}</div>'
+        f'<div style="font-size:20px;font-weight:800;color:{name_color};">{html.escape(str(selected["name"]))}</div>'
+        f'<div style="font-size:13px;font-weight:600;margin-top:6px;">{html.escape(str(selected["mass"]))} u</div>'
+        f'<div style="font-size:12px;margin-top:6px;opacity:0.85;">{html.escape(cat)}</div>'
+        f'</div>'
+    )
+
+with right:
+    st.markdown('#### General Properties')
+    st.write(f"**Element:** {selected['name']}")
+    st.write(f"**Symbol:** {selected['symbol']}")
+    st.write(f"**Atomic number:** {selected['number']}")
+    st.write(f"**Atomic mass:** {selected['mass']} u")
+    st.write(f"**Category:** {cat}")
+    st.write(f"**Period:** {selected['period']}")
+    grp = selected.get('group')
+    cas = GROUP_LABELS.get(grp, '') if grp else ''
+    st.write(f"**Group:** {f'{grp} ({cas})' if grp else 'f-block'}")
+    if shells_str:
+        st.write(f"**Electrons per shell:** {shells_str}")
+    if selected.get('state'):
+        st.write(f"**Physical state:** {selected['state']}")
+
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.divider()
+st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
