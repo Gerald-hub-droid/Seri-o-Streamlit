@@ -160,7 +160,7 @@ def render_reference_chart(selected_number: int) -> None:
             box-sizing: border-box;
         }
         .pt-poster-inner {
-            min-width: 1080px;
+            min-width: 1120px;
         }
         .pt-poster-title {
             text-align: center;
@@ -257,76 +257,77 @@ def render_reference_chart(selected_number: int) -> None:
             gap: 2px;
         }
 
-        /* Dedicated inset block in the open gap (cols 3..17, rows 2..4) */
-        .pt-inset-panel {
-            grid-column: 3 / 18;
-            grid-row: 2 / 4;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 10px;
-            padding: 8px 16px;
-            background: #ffffff;
-        }
+        /* Sample key sits in the open row-2 gap (cols 3..10) */
         .pt-key-strip {
+            grid-column: 3 / 11;
+            grid-row: 2;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 16px;
+            gap: 10px;
+            padding: 2px 8px;
+            background: #ffffff;
+            z-index: 2;
         }
         .pt-key-left, .pt-key-right {
-            font-size: 9.5px;
+            font-size: 8.8px;
             font-weight: 700;
             color: #1e293b;
-            line-height: 1.75;
+            line-height: 1.65;
             white-space: nowrap;
         }
         .pt-key-left { text-align: right; }
         .pt-key-right { text-align: left; }
         .pt-key-sample {
-            width: 82px;
+            width: 74px;
             border: 1.5px solid #64748b;
             background: #f1f5f9;
             border-radius: 4px;
-            padding: 4px;
+            padding: 3px;
             text-align: center;
             flex-shrink: 0;
         }
-        .pt-key-sample .s-num { font-size: 9px; font-weight: 700; }
-        .pt-key-sample .s-sym { font-size: 21px; font-weight: 900; line-height: 1.05; }
-        .pt-key-sample .s-name { font-size: 8.5px; font-weight: 700; }
-        .pt-key-sample .s-mass { font-size: 7.5px; color: #334155; }
-        .pt-key-sample .s-sh { font-size: 7px; color: #475569; }
+        .pt-key-sample .s-num { font-size: 8.5px; font-weight: 700; }
+        .pt-key-sample .s-sym { font-size: 19px; font-weight: 900; line-height: 1.05; }
+        .pt-key-sample .s-name { font-size: 8px; font-weight: 700; }
+        .pt-key-sample .s-mass { font-size: 7px; color: #334155; }
+        .pt-key-sample .s-sh { font-size: 6.5px; color: #475569; }
 
+        /* Legend sits in the open space right of Ne (cols 11..18, row 2) */
         .pt-legend-strip {
+            grid-column: 11 / 18;
+            grid-row: 2;
             display: flex;
             flex-direction: column;
-            gap: 5px;
-            padding: 8px 12px;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 10px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 6px;
-            font-size: 9.5px;
+            font-size: 8.4px;
             color: #111827;
+            z-index: 2;
+            overflow: hidden;
         }
         .pt-legend-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 10px 14px;
+            gap: 4px 8px;
         }
-        .pt-state-tag { font-weight: 800; letter-spacing: 0.03em; }
+        .pt-state-tag { font-weight: 800; letter-spacing: 0.02em; }
         .pt-chip {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             font-weight: 600;
             white-space: nowrap;
         }
         .pt-chip i {
             display: inline-block;
-            width: 11px;
-            height: 11px;
+            width: 9px;
+            height: 9px;
             border: 1px solid;
             border-radius: 2px;
             flex-shrink: 0;
@@ -356,40 +357,43 @@ def render_reference_chart(selected_number: int) -> None:
             f'</div>'
         )
 
-    # Key + Legend in the open upper-middle space (rows 2..3, cols 3..17)
+    # Sample key in cols 3..10, row 2
+    parts.append(
+        """
+        <div class="pt-key-strip">
+            <div class="pt-key-left">
+                Atomic Number &rarr;<br>
+                Name &rarr;<br>
+                Electrons per shell &rarr;
+            </div>
+            <div class="pt-key-sample">
+                <div class="s-num">1</div>
+                <div class="s-sym">H</div>
+                <div class="s-name">Hydrogen</div>
+                <div class="s-mass">1.008</div>
+                <div class="s-sh">1</div>
+            </div>
+            <div class="pt-key-right">
+                &larr; Symbol<br>
+                &larr; Atomic Weight
+            </div>
+        </div>
+        """
+    )
+
+    # Legend in cols 11..17, row 2 (next to He in col 18, clear of Li-Ne in row 3)
     parts.append(
         f"""
-        <div class="pt-inset-panel">
-            <div class="pt-key-strip">
-                <div class="pt-key-left">
-                    Atomic Number &rarr;<br>
-                    Name &rarr;<br>
-                    Electrons per shell &rarr;
-                </div>
-                <div class="pt-key-sample">
-                    <div class="s-num">1</div>
-                    <div class="s-sym">H</div>
-                    <div class="s-name">Hydrogen</div>
-                    <div class="s-mass">1.008</div>
-                    <div class="s-sh">1</div>
-                </div>
-                <div class="pt-key-right">
-                    &larr; Symbol<br>
-                    &larr; Atomic Weight
-                </div>
+        <div class="pt-legend-strip">
+            <div class="pt-legend-row">
+                <strong>State:</strong>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['gas']};">GAS</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['liquid']};">LIQUID</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['solid']};">SOLID</span>
+                <span class="pt-state-tag" style="color:{STATE_COLORS['unknown']};">UNK</span>
             </div>
-            <div class="pt-legend-strip">
-                <div class="pt-legend-row">
-                    <strong>State of matter (name color):</strong>
-                    <span class="pt-state-tag" style="color:{STATE_COLORS['gas']};">GAS</span>
-                    <span class="pt-state-tag" style="color:{STATE_COLORS['liquid']};">LIQUID</span>
-                    <span class="pt-state-tag" style="color:{STATE_COLORS['solid']};">SOLID</span>
-                    <span class="pt-state-tag" style="color:{STATE_COLORS['unknown']};">UNKNOWN</span>
-                </div>
-                <div class="pt-legend-row">
-                    <strong>Subcategory (fill color):</strong>
-                    {chips_html}
-                </div>
+            <div class="pt-legend-row">
+                {chips_html}
             </div>
         </div>
         """
