@@ -295,7 +295,18 @@ if "sdk_incorrect" not in st.session_state:
 
 if "sdk_empty" not in st.session_state:
     st.session_state.sdk_empty = 0
+    
+if "sdk_completed" not in st.session_state:
+    st.session_state.sdk_completed = False
 
+if "sdk_revealed" not in st.session_state:
+    st.session_state.sdk_revealed = False
+
+if "sdk_incorrect" not in st.session_state:
+    st.session_state.sdk_incorrect = 0
+
+if "sdk_empty" not in st.session_state:
+    st.session_state.sdk_empty = 0
 
 # =========================================================
 # PAGE HEADER
