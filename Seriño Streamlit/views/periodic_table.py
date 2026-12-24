@@ -1,3 +1,4 @@
+
 """Interactive Periodic Table of Elements."""
 
 import html
@@ -38,9 +39,22 @@ CATEGORY_COLORS = {
     'Unknown': '#64748b',
 }
 
+CATEGORY_BACKGROUNDS = {
+    'Alkali metal': '#482b32',
+    'Alkaline earth metal': '#493923',
+    'Transition metal': '#454027',
+    'Post-transition metal': '#263d52',
+    'Metalloid': '#21463e',
+    'Nonmetal': '#204448',
+    'Halogen': '#373454',
+    'Noble gas': '#442f50',
+    'Lanthanide': '#492f40',
+    'Actinide': '#432d3b',
+    'Unknown': '#303b4b',
+}
+
 CATEGORIES = [
-    category
-    for category in CATEGORY_COLORS
+    category for category in CATEGORY_COLORS
     if category != 'Unknown'
 ]
 
@@ -60,415 +74,20 @@ if 'pt_category' not in st.session_state:
 
 
 # ============================================================
-# DYNAMIC TILE COLORS
-# ============================================================
-
-tile_css = []
-
-for element in ELEMENTS:
-    number = element['number']
-    color = CATEGORY_COLORS.get(
-        element.get('category', 'Unknown'),
-        CATEGORY_COLORS['Unknown'],
-    )
-
-    tile_css.append(f"""
-        .st-key-pt_tile_{number} [data-testid="stButton"] button {{
-            background: {color}18 !important;
-            border: 1px solid {color} !important;
-        }}
-
-        .st-key-pt_tile_{number} [data-testid="stButton"] button:hover {{
-            background: {color}35 !important;
-            border: 2px solid {color} !important;
-        }}
-    """)
-
-
-# ============================================================
-# CSS
-# ============================================================
-
-st.html("""
-<style>
-
-/* ============================================================
-   PAGE WIDTH
-   ============================================================ */
-
-.block-container {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding-left: clamp(8px, 1.5vw, 24px) !important;
-    padding-right: clamp(8px, 1.5vw, 24px) !important;
-}
-
-/* ============================================================
-   HEADINGS
-   ============================================================ */
-
-.pt-heading {
-    color: #e8edf5;
-    font-size: 1.2rem;
-    font-weight: 800;
-    letter-spacing: 1.2px;
-}
-
-.pt-subheading {
-    color: #94a3b8;
-    font-size: 0.88rem;
-    margin-top: 4px;
-}
-
-/* ============================================================
-   PERIODIC TABLE FRAME
-   ============================================================ */
-
-.st-key-pt_table_scroll {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    padding: clamp(5px, 1vw, 14px) !important;
-    background: #101a2b !important;
-    border: 1px solid #35445b !important;
-    border-radius: 12px !important;
-}
-
-/*
-   IMPORTANT:
-   Do not use max-content or fixed pixel widths here.
-   The 19 columns must share the available screen width.
-*/
-
-.st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    gap: clamp(1px, 0.25vw, 5px) !important;
-    align-items: stretch !important;
-}
-
-.st-key-pt_table_scroll [data-testid="column"] {
-    flex: 1 1 0 !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    padding: 0 !important;
-}
-
-/* Narrow period-number column */
-
-.st-key-pt_table_scroll [data-testid="column"]:first-child {
-    flex: 0 0 2.2% !important;
-    width: 2.2% !important;
-    min-width: 0 !important;
-    max-width: 2.2% !important;
-}
-
-/* ============================================================
-   GROUP AND PERIOD LABELS
-   ============================================================ */
-
-.pt-group-number {
-    color: #aab7ca;
-    text-align: center;
-    font-size: clamp(7px, 0.65vw, 12px);
-    font-weight: 800;
-    padding: 5px 0 9px;
-}
-
-.pt-period-number {
-    color: #aab7ca;
-    text-align: center;
-    font-size: clamp(7px, 0.65vw, 12px);
-    font-weight: 800;
-    padding-top: 8px;
-}
-
-/* ============================================================
-   ELEMENT TILES
-   ============================================================ */
-
-.st-key-pt_table_scroll [data-testid="stButton"] {
-    width: 100% !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-}
-
-.st-key-pt_table_scroll [data-testid="stButton"] button {
-    width: 100% !important;
-    min-width: 0 !important;
-    height: clamp(64px, 7.5vw, 112px) !important;
-    min-height: clamp(64px, 7.5vw, 112px) !important;
-    padding: 3px 1px !important;
-    border-radius: 6px !important;
-    background: #1a273a !important;
-    border: 1px solid #475569 !important;
-    box-shadow: none !important;
-    transition: 0.15s ease !important;
-    overflow: hidden !important;
-}
-
-.st-key-pt_table_scroll [data-testid="stButton"] button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px #00000035 !important;
-}
-
-.st-key-pt_table_scroll [data-testid="stButton"] button p {
-    color: #f1f5f9 !important;
-    font-size: clamp(5px, 0.65vw, 10px) !important;
-    font-weight: 600 !important;
-    line-height: 1.3 !important;
-    text-align: center !important;
-    white-space: pre-line !important;
-    overflow-wrap: anywhere !important;
-    word-break: normal !important;
-    margin: 0 !important;
-}
-
-/* Selected element */
-
-.st-key-pt_table_scroll .st-key-pt_tile_selected button {
-    border: 2px solid #ffffff !important;
-    box-shadow:
-        0 0 0 2px #94a3b8,
-        0 0 12px #ffffff30 !important;
-}
-
-/* ============================================================
-   PLACEHOLDER CELLS
-   ============================================================ */
-
-.pt-placeholder {
-    width: 100%;
-    height: clamp(64px, 7.5vw, 112px);
-    box-sizing: border-box;
-    border: 1px dashed #64748b;
-    border-radius: 6px;
-    background: #172438;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    color: #cbd5e1;
-    font-size: clamp(5px, 0.6vw, 10px);
-    line-height: 1.4;
-    overflow: hidden;
-}
-
-.pt-placeholder strong {
-    color: #ffffff;
-    font-size: clamp(9px, 1vw, 17px);
-}
-
-/* ============================================================
-   F-BLOCK HEADINGS
-   ============================================================ */
-
-.pt-series-heading {
-    color: #cbd5e1;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    margin: 18px 0 8px;
-}
-
-/* ============================================================
-   EMBEDDED LEGEND
-   ============================================================ */
-
-.pt-legend-divider {
-    height: 1px;
-    background: #35445b;
-    margin: 20px 0 14px;
-}
-
-.pt-legend-title {
-    color: #e2e8f0;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-}
-
-.pt-legend-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 18px;
-    align-items: center;
-    padding-bottom: 5px;
-}
-
-.pt-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #cbd5e1;
-    font-size: 11px;
-    white-space: nowrap;
-}
-
-.pt-legend-swatch {
-    width: 13px;
-    height: 13px;
-    border-radius: 3px;
-    display: inline-block;
-    flex-shrink: 0;
-}
-
-/* ============================================================
-   DETAIL CARD
-   ============================================================ */
-
-.pt-detail-card {
-    background: #142238;
-    border: 1px solid #344963;
-    border-radius: 10px;
-    padding: 25px 15px;
-    text-align: center;
-    min-height: 255px;
-}
-
-.pt-detail-number {
-    color: #aab7ca;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-}
-
-.pt-detail-symbol {
-    font-size: 78px;
-    font-weight: 900;
-    line-height: 1.3;
-}
-
-.pt-detail-name {
-    color: #f8fafc;
-    font-size: 24px;
-    font-weight: 800;
-}
-
-.pt-detail-mass {
-    color: #aab7ca;
-    font-size: 13px;
-    margin-top: 7px;
-}
-
-.pt-detail-category {
-    display: inline-block;
-    padding: 5px 11px;
-    border-radius: 5px;
-    color: white;
-    font-size: 10px;
-    font-weight: 800;
-    margin-top: 12px;
-}
-
-.pt-info-box {
-    background: #142238;
-    border: 1px solid #344963;
-    border-radius: 8px;
-    padding: 13px;
-    min-height: 78px;
-}
-
-.pt-info-label {
-    color: #94a3b8;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .8px;
-    text-transform: uppercase;
-}
-
-.pt-info-value {
-    color: #f1f5f9;
-    font-size: 16px;
-    font-weight: 750;
-    margin-top: 7px;
-    overflow-wrap: anywhere;
-}
-
-/* ============================================================
-   SEARCH RESULTS
-   ============================================================ */
-
-.pt-result {
-    background: #172438;
-    border: 1px solid #40516a;
-    border-radius: 8px;
-    padding: 14px;
-    text-align: center;
-    margin-bottom: 8px;
-}
-
-.pt-result-symbol {
-    font-size: 32px;
-    font-weight: 900;
-}
-
-.pt-result-number {
-    color: #94a3b8;
-    font-size: 10px;
-}
-
-.pt-result-name {
-    color: #f1f5f9;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-/* ============================================================
-   SMALLER SCREENS
-   ============================================================ */
-
-@media (max-width: 768px) {
-
-    .block-container {
-        padding-left: 6px !important;
-        padding-right: 6px !important;
-    }
-
-    .st-key-pt_table_scroll {
-        padding: 4px !important;
-    }
-
-    .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
-        gap: 1px !important;
-    }
-
-    .st-key-pt_table_scroll [data-testid="stButton"] button {
-        border-radius: 3px !important;
-        padding: 1px !important;
-    }
-
-    .pt-legend-grid {
-        gap: 8px 12px;
-    }
-
-    .pt-detail-symbol {
-        font-size: 55px;
-    }
-}
-
-</style>
-""" + ''.join(tile_css))
-
-
-# ============================================================
-# HELPERS
+# HELPER FUNCTIONS
 # ============================================================
 
 def element_color(element):
     return CATEGORY_COLORS.get(
         element.get('category', 'Unknown'),
         CATEGORY_COLORS['Unknown'],
+    )
+
+
+def element_background(element):
+    return CATEGORY_BACKGROUNDS.get(
+        element.get('category', 'Unknown'),
+        CATEGORY_BACKGROUNDS['Unknown'],
     )
 
 
@@ -494,7 +113,7 @@ def render_element_button(element, key_prefix='main'):
         if st.button(
             element_label(element),
             key=f'pt_{key_prefix}_{number}',
-            width='stretch',
+            use_container_width=True,
             help=f"{element['name']} — Atomic number {number}",
         ):
             st.session_state.pt_selected = number
@@ -506,7 +125,7 @@ def render_placeholder(title, subtitle):
         f"""
         <div class="pt-placeholder">
             <strong>{html.escape(title)}</strong>
-            {html.escape(subtitle)}
+            <span>{html.escape(subtitle)}</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -549,13 +168,444 @@ def render_legend():
     st.markdown(
         """
         <div class="pt-legend-divider"></div>
-        <div class="pt-legend-title">Element classifications</div>
+        <div class="pt-legend-title">
+            ELEMENT CLASSIFICATIONS
+        </div>
         <div class="pt-legend-grid">
         """ + ''.join(legend_items) + """
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+# ============================================================
+# DYNAMIC ELEMENT TILE CSS
+# ============================================================
+
+tile_rules = []
+
+for element in ELEMENTS:
+    number = element['number']
+    color = element_color(element)
+    background = element_background(element)
+
+    tile_rules.append(
+        f"""
+        .st-key-pt_tile_{number} [data-testid="stButton"] button {{
+            background: {background} !important;
+            border: 1px solid {color} !important;
+        }}
+
+        .st-key-pt_tile_{number} [data-testid="stButton"] button:hover {{
+            background: {color} !important;
+            border: 2px solid #ffffff !important;
+        }}
+
+        .st-key-pt_tile_{number} [data-testid="stButton"] button:focus {{
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 0 0 2px {color} !important;
+        }}
+        """
+    )
+
+
+# ============================================================
+# PAGE CSS
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+
+    /* =====================================================
+       PAGE WIDTH
+    ===================================================== */
+
+    .block-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: clamp(8px, 1.2vw, 20px) !important;
+        padding-right: clamp(8px, 1.2vw, 20px) !important;
+    }
+
+    /* =====================================================
+       PAGE HEADING
+    ===================================================== */
+
+    .pt-heading {
+        color: #e8edf5;
+        font-size: 1.25rem;
+        font-weight: 850;
+        letter-spacing: 1.2px;
+    }
+
+    .pt-subheading {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        margin-top: 5px;
+        line-height: 1.6;
+    }
+
+    /* =====================================================
+       TABLE FRAME
+    ===================================================== */
+
+    .st-key-pt_table_scroll {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+        padding: clamp(8px, 1vw, 16px) !important;
+        background: #101a2b !important;
+        border: 1px solid #35445b !important;
+        border-radius: 13px !important;
+    }
+
+    /* =====================================================
+       TABLE ROWS
+    ===================================================== */
+
+    .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: clamp(2px, 0.32vw, 6px) !important;
+        align-items: stretch !important;
+        box-sizing: border-box !important;
+    }
+
+    .st-key-pt_table_scroll [data-testid="column"] {
+        flex: 1 1 0 !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        box-sizing: border-box !important;
+    }
+
+    /* First column is reserved for period numbers. */
+
+    .st-key-pt_table_scroll [data-testid="column"]:first-child {
+        flex: 0 0 22px !important;
+        width: 22px !important;
+        min-width: 22px !important;
+        max-width: 22px !important;
+    }
+
+    /* =====================================================
+       GROUP AND PERIOD LABELS
+    ===================================================== */
+
+    .pt-group-number {
+        color: #aab7ca;
+        text-align: center;
+        font-size: clamp(7px, 0.75vw, 12px);
+        font-weight: 800;
+        padding: 7px 0 12px;
+    }
+
+    .pt-period-number {
+        color: #aab7ca;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 800;
+        padding-top: 9px;
+    }
+
+    /* =====================================================
+       ELEMENT TILES
+    ===================================================== */
+
+    .st-key-pt_table_scroll [data-testid="stButton"] {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .st-key-pt_table_scroll [data-testid="stButton"] button {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: clamp(70px, 7.3vw, 105px) !important;
+        min-height: clamp(70px, 7.3vw, 105px) !important;
+        padding: 3px 1px !important;
+        border-radius: 7px !important;
+        background: #1a273a !important;
+        border: 1px solid #475569 !important;
+        box-shadow: none !important;
+        transition: all 0.15s ease !important;
+    }
+
+    .st-key-pt_table_scroll [data-testid="stButton"] button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px #00000035 !important;
+    }
+
+    .st-key-pt_table_scroll [data-testid="stButton"] button p {
+        color: #f1f5f9 !important;
+        font-size: clamp(5px, 0.65vw, 9px) !important;
+        font-weight: 650 !important;
+        line-height: 1.25 !important;
+        text-align: center !important;
+        white-space: pre-line !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        margin: 0 !important;
+    }
+
+    /* Selected element */
+
+    .st-key-pt_table_scroll .st-key-pt_tile_selected button {
+        border: 3px solid #ffffff !important;
+        box-shadow:
+            0 0 0 2px #94a3b8,
+            0 0 15px #ffffff30 !important;
+    }
+
+    /* =====================================================
+       EMPTY / PLACEHOLDER CELLS
+    ===================================================== */
+
+    .pt-placeholder {
+        width: 100%;
+        min-width: 0;
+        height: clamp(70px, 7.3vw, 105px);
+        box-sizing: border-box;
+        border: 1px dashed #64748b;
+        border-radius: 8px;
+        background: #172438;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #cbd5e1;
+        font-size: clamp(6px, 0.7vw, 10px);
+        line-height: 1.5;
+        padding: 2px;
+    }
+
+    .pt-placeholder strong {
+        color: #ffffff;
+        font-size: clamp(9px, 1.1vw, 17px);
+    }
+
+    /* =====================================================
+       LANTHANIDE AND ACTINIDE HEADINGS
+    ===================================================== */
+
+    .pt-series-heading {
+        color: #cbd5e1;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        margin: 20px 0 10px;
+    }
+
+    /* =====================================================
+       EMBEDDED LEGEND
+    ===================================================== */
+
+    .pt-legend-divider {
+        height: 1px;
+        background: #35445b;
+        margin: 22px 0 16px;
+    }
+
+    .pt-legend-title {
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+    }
+
+    .pt-legend-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 22px;
+        align-items: center;
+        padding-bottom: 5px;
+    }
+
+    .pt-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #cbd5e1;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .pt-legend-swatch {
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    /* =====================================================
+       SELECTED ELEMENT CARD
+    ===================================================== */
+
+    .pt-detail-card {
+        background: #142238;
+        border: 1px solid #344963;
+        border-radius: 10px;
+        padding: 25px 15px;
+        text-align: center;
+        min-height: 255px;
+    }
+
+    .pt-detail-number {
+        color: #aab7ca;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .pt-detail-symbol {
+        font-size: 78px;
+        font-weight: 900;
+        line-height: 1.3;
+    }
+
+    .pt-detail-name {
+        color: #f8fafc;
+        font-size: 24px;
+        font-weight: 800;
+    }
+
+    .pt-detail-mass {
+        color: #aab7ca;
+        font-size: 13px;
+        margin-top: 7px;
+    }
+
+    .pt-detail-category {
+        display: inline-block;
+        padding: 5px 11px;
+        border-radius: 5px;
+        color: white;
+        font-size: 10px;
+        font-weight: 800;
+        margin-top: 12px;
+    }
+
+    /* =====================================================
+       PROPERTY INFORMATION BOXES
+    ===================================================== */
+
+    .pt-info-box {
+        background: #142238;
+        border: 1px solid #344963;
+        border-radius: 8px;
+        padding: 13px;
+        min-height: 78px;
+    }
+
+    .pt-info-label {
+        color: #94a3b8;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .8px;
+        text-transform: uppercase;
+    }
+
+    .pt-info-value {
+        color: #f1f5f9;
+        font-size: 16px;
+        font-weight: 750;
+        margin-top: 7px;
+        overflow-wrap: anywhere;
+    }
+
+    /* =====================================================
+       SEARCH RESULT CARDS
+    ===================================================== */
+
+    .pt-result {
+        background: #172438;
+        border: 1px solid #40516a;
+        border-radius: 8px;
+        padding: 14px;
+        text-align: center;
+        margin-bottom: 8px;
+    }
+
+    .pt-result-symbol {
+        font-size: 32px;
+        font-weight: 900;
+    }
+
+    .pt-result-number {
+        color: #94a3b8;
+        font-size: 10px;
+    }
+
+    .pt-result-name {
+        color: #f1f5f9;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    /* =====================================================
+       CLASSIFICATION INFORMATION
+    ===================================================== */
+
+    .pt-classification {
+        background: #142238;
+        border-radius: 5px;
+        padding: 14px 16px;
+        color: #e2e8f0;
+    }
+
+    /* =====================================================
+       RESPONSIVE ADJUSTMENTS
+    ===================================================== */
+
+    @media (max-width: 900px) {
+        .st-key-pt_table_scroll {
+            padding: 6px !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
+            gap: 2px !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="column"]:first-child {
+            flex-basis: 15px !important;
+            width: 15px !important;
+            min-width: 15px !important;
+            max-width: 15px !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stButton"] button {
+            height: 65px !important;
+            min-height: 65px !important;
+            padding: 2px 0 !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stButton"] button p {
+            font-size: 5px !important;
+            line-height: 1.15 !important;
+        }
+
+        .pt-placeholder {
+            height: 65px;
+            font-size: 6px;
+        }
+    }
+
+    </style>
+    """ + ''.join(tile_rules),
+    unsafe_allow_html=True,
+)
 
 
 # ============================================================
@@ -602,7 +652,7 @@ with category_col:
     )
 
 with reset_col:
-    if st.button('Reset', width='stretch'):
+    if st.button('Reset', use_container_width=True):
         st.session_state.pt_search = ''
         st.session_state.pt_category = 'All classifications'
         st.rerun()
@@ -624,7 +674,7 @@ st.caption(f"Showing {len(filtered)} of {len(ELEMENTS)} elements.")
 
 
 # ============================================================
-# PERIODIC TABLE
+# AUTHENTIC PERIODIC TABLE
 # ============================================================
 
 st.markdown('### Periodic table')
@@ -633,7 +683,7 @@ if not search_query and selected_category == 'All classifications':
 
     with st.container(key='pt_table_scroll'):
 
-        # GROUP HEADINGS
+        # GROUP NUMBERS
 
         heading_columns = st.columns(
             [0.36] + [1] * 18,
@@ -691,7 +741,7 @@ if not search_query and selected_category == 'All classifications':
 
         st.markdown(
             '<div class="pt-series-heading">'
-            'Lanthanide series · 57–71'
+            'LANTHANIDE SERIES · 57–71'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -724,7 +774,7 @@ if not search_query and selected_category == 'All classifications':
 
         st.markdown(
             '<div class="pt-series-heading">'
-            'Actinide series · 89–103'
+            'ACTINIDE SERIES · 89–103'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -753,7 +803,7 @@ if not search_query and selected_category == 'All classifications':
                 if element:
                     render_element_button(element, 'actinide')
 
-        # LEGEND EMBEDDED INSIDE THE TABLE FRAME
+        # LEGEND INSIDE THE TABLE FRAME
 
         render_legend()
 
@@ -801,7 +851,7 @@ else:
                 if st.button(
                     'Select element',
                     key=f'pt_result_{element["number"]}',
-                    width='stretch',
+                    use_container_width=True,
                 ):
                     st.session_state.pt_selected = element['number']
                     st.rerun()
@@ -843,7 +893,8 @@ if selected_element:
                 </div>
 
                 <div class="pt-detail-mass">
-                    Atomic mass: {html.escape(str(selected_element['mass']))} u
+                    Atomic mass:
+                    {html.escape(str(selected_element['mass']))} u
                 </div>
 
                 <span class="pt-detail-category"
@@ -895,13 +946,8 @@ if selected_element:
 
     st.markdown(
         f"""
-        <div style="
-            background:#142238;
-            border-left:5px solid {color};
-            padding:14px 16px;
-            border-radius:5px;
-            color:#e2e8f0;
-        ">
+        <div class="pt-classification"
+             style="border-left:5px solid {color};">
             <div style="font-size:15px;font-weight:800;">
                 {html.escape(classification)}
             </div>
@@ -949,7 +995,7 @@ with st.expander('Quick element lookup'):
             if st.button(
                 'Show this element',
                 key='pt_quick_show',
-                width='stretch',
+                use_container_width=True,
             ):
                 st.session_state.pt_selected = result['number']
                 st.rerun()
