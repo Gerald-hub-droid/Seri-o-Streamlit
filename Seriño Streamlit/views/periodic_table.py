@@ -153,49 +153,53 @@ def render_reference_chart(selected_number: int) -> None:
             background: #ffffff;
             color: #111827;
             border-radius: 14px;
-            padding: 26px 28px 30px 24px;
+            padding: 24px 20px 28px;
             box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
             overflow-x: auto;
             width: 100%;
+            max-width: 100%;
             box-sizing: border-box;
         }
         .pt-poster-inner {
-            min-width: 1200px;
+            min-width: 0;
+            width: 100%;
         }
         .pt-poster-title {
             text-align: center;
-            font-size: clamp(1.5rem, 2.8vw, 2.35rem);
+            font-size: clamp(1.4rem, 2.6vw, 2.3rem);
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #0f172a;
-            margin: 0 0 20px;
+            margin: 0 0 18px;
         }
         .pt-main-grid {
             display: grid;
-            grid-template-columns: repeat(18, minmax(60px, 1fr));
-            gap: 5px;
+            grid-template-columns: repeat(18, minmax(0, 1fr));
+            gap: 4px;
             align-items: stretch;
         }
         .pt-grp-hdr {
             text-align: center;
-            line-height: 1.25;
-            padding: 2px 0 8px;
+            line-height: 1.2;
+            padding: 2px 0 6px;
             color: #111827;
+            min-width: 0;
         }
-        .pt-grp-num { display: block; font-size: 11px; font-weight: 800; }
-        .pt-grp-cas { display: block; font-size: 9px; font-weight: 700; color: #334155; margin-top: 1px; }
+        .pt-grp-num { display: block; font-size: clamp(9px, 0.85vw, 11.5px); font-weight: 800; }
+        .pt-grp-cas { display: block; font-size: clamp(7px, 0.65vw, 9px); font-weight: 700; color: #334155; margin-top: 1px; }
 
         .pt-tile {
             border: 1px solid;
             border-radius: 3px;
-            padding: 5px 4px;
-            min-height: 86px;
+            padding: 4px 2px;
+            min-height: 82px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
             box-sizing: border-box;
             min-width: 0;
+            overflow: hidden;
         }
         .pt-tile.is-selected {
             outline: 3px solid #0f172a;
@@ -206,22 +210,22 @@ def render_reference_chart(selected_number: int) -> None:
         .pt-num {
             width: 100%;
             text-align: center;
-            font-size: 9.5px;
+            font-size: clamp(7.5px, 0.7vw, 9.5px);
             font-weight: 700;
             color: #111827;
             line-height: 1.1;
         }
         .pt-sym {
-            font-size: 20px;
+            font-size: clamp(13px, 1.45vw, 21px);
             font-weight: 900;
             color: #0f172a;
             line-height: 1.05;
             letter-spacing: -0.03em;
         }
         .pt-name {
-            font-size: 8.2px;
+            font-size: clamp(6px, 0.6vw, 8.2px);
             font-weight: 700;
-            line-height: 1.15;
+            line-height: 1.1;
             text-align: center;
             max-width: 100%;
             overflow: hidden;
@@ -229,16 +233,24 @@ def render_reference_chart(selected_number: int) -> None:
             white-space: nowrap;
         }
         .pt-mass {
-            font-size: 7.5px;
+            font-size: clamp(5.8px, 0.55vw, 7.5px);
             font-weight: 600;
             color: #1f2937;
-            line-height: 1.15;
+            line-height: 1.1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .pt-shells {
-            font-size: 7px;
+            font-size: clamp(5.2px, 0.5vw, 7px);
             font-weight: 600;
             color: #334155;
-            line-height: 1.15;
+            line-height: 1.1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .pt-series-stub {
@@ -249,12 +261,13 @@ def render_reference_chart(selected_number: int) -> None:
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 8.5px;
+            font-size: clamp(6.5px, 0.62vw, 8.5px);
             font-weight: 700;
             color: #1e293b;
             text-align: center;
-            padding: 4px 3px;
+            padding: 4px 2px;
             gap: 2px;
+            min-width: 0;
         }
 
         /* Sample key sits in the open row-2 gap (cols 3..10) */
@@ -264,70 +277,71 @@ def render_reference_chart(selected_number: int) -> None:
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 14px;
-            padding: 6px 12px;
+            gap: 8px;
+            padding: 4px 6px;
             background: #ffffff;
+            min-width: 0;
             z-index: 2;
         }
         .pt-key-left, .pt-key-right {
-            font-size: 9.2px;
+            font-size: clamp(6.5px, 0.68vw, 9px);
             font-weight: 700;
             color: #1e293b;
-            line-height: 1.8;
+            line-height: 1.65;
             white-space: nowrap;
         }
         .pt-key-left { text-align: right; }
         .pt-key-right { text-align: left; }
         .pt-key-sample {
-            width: 80px;
+            width: 72px;
             border: 1.5px solid #64748b;
             background: #f1f5f9;
             border-radius: 4px;
-            padding: 5px 4px;
+            padding: 3px;
             text-align: center;
             flex-shrink: 0;
         }
-        .pt-key-sample .s-num { font-size: 9px; font-weight: 700; }
-        .pt-key-sample .s-sym { font-size: 20px; font-weight: 900; line-height: 1.05; }
-        .pt-key-sample .s-name { font-size: 8.5px; font-weight: 700; }
-        .pt-key-sample .s-mass { font-size: 7.5px; color: #334155; }
-        .pt-key-sample .s-sh { font-size: 7px; color: #475569; }
+        .pt-key-sample .s-num { font-size: 8.5px; font-weight: 700; }
+        .pt-key-sample .s-sym { font-size: 18px; font-weight: 900; line-height: 1.05; }
+        .pt-key-sample .s-name { font-size: 8px; font-weight: 700; }
+        .pt-key-sample .s-mass { font-size: 7px; color: #334155; }
+        .pt-key-sample .s-sh { font-size: 6.5px; color: #475569; }
 
-        /* Legend sits in cols 11..18, row 2 with looser spacing */
+        /* Legend sits in cols 11..18, row 2 */
         .pt-legend-strip {
             grid-column: 11 / 18;
             grid-row: 2;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 7px;
-            padding: 10px 14px;
-            margin-right: 4px;
+            gap: 5px;
+            padding: 6px 8px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 7px;
-            font-size: 9px;
+            border-radius: 6px;
+            font-size: clamp(6.5px, 0.62vw, 8.8px);
             color: #111827;
+            min-width: 0;
             z-index: 2;
         }
         .pt-legend-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px 12px;
+            gap: 4px 8px;
         }
-        .pt-state-tag { font-weight: 800; letter-spacing: 0.03em; }
+        .pt-state-tag { font-weight: 800; letter-spacing: 0.02em; }
         .pt-chip {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             font-weight: 600;
             white-space: nowrap;
         }
         .pt-chip i {
             display: inline-block;
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             border: 1px solid;
             border-radius: 2px;
             flex-shrink: 0;
@@ -335,9 +349,16 @@ def render_reference_chart(selected_number: int) -> None:
 
         .pt-fblock-grid {
             display: grid;
-            grid-template-columns: repeat(18, minmax(60px, 1fr));
-            gap: 5px;
-            margin-top: 22px;
+            grid-template-columns: repeat(18, minmax(0, 1fr));
+            gap: 4px;
+            margin-top: 18px;
+        }
+
+        /* Clearance for floating widgets in bottom-right corner */
+        @media (min-width: 769px) {
+            .pt-poster-wrap {
+                padding-right: 76px;
+            }
         }
         </style>
         <div class="pt-poster-wrap">
@@ -381,7 +402,7 @@ def render_reference_chart(selected_number: int) -> None:
         """
     )
 
-    # Legend in cols 11..17, row 2 (next to He in col 18, clear of Li-Ne in row 3)
+    # Legend in cols 11..17, row 2
     parts.append(
         f"""
         <div class="pt-legend-strip">
@@ -390,123 +411,4 @@ def render_reference_chart(selected_number: int) -> None:
                 <span class="pt-state-tag" style="color:{STATE_COLORS['gas']};">GAS</span>
                 <span class="pt-state-tag" style="color:{STATE_COLORS['liquid']};">LIQUID</span>
                 <span class="pt-state-tag" style="color:{STATE_COLORS['solid']};">SOLID</span>
-                <span class="pt-state-tag" style="color:{STATE_COLORS['unknown']};">UNK</span>
-            </div>
-            <div class="pt-legend-row">
-                {chips_html}
-            </div>
-        </div>
-        """
-    )
-
-    by_num = {e['number']: e for e in ELEMENTS}
-
-    # Main table elements (periods 1-7, excluding f-block 57-71 and 89-103)
-    for e in ELEMENTS:
-        num = e['number']
-        if (57 <= num <= 71) or (89 <= num <= 103):
-            continue
-        row = int(e.get('row', e.get('period', 1))) + 1  # +1 for group header row
-        col = int(e.get('column', 1))
-        parts.append(_tile_html(e, col, row, selected=(num == selected_number)))
-
-    # Stubs in group 3 for periods 6 & 7 (rows 7 & 8)
-    parts.append(
-        '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>Lanthanides</div>'
-        '<div class="pt-series-stub" style="grid-column:3;grid-row:8;">89–103<br>Actinides</div>'
-    )
-
-    parts.append('</div><div class="pt-fblock-grid">')
-
-    # Lanthanides (57-71) -> cols 4..18, row 1
-    for idx, num in enumerate(range(57, 72)):
-        e = by_num.get(num)
-        if e:
-            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number)))
-
-    # Actinides (89-103) -> cols 4..18, row 2
-    for idx, num in enumerate(range(89, 104)):
-        e = by_num.get(num)
-        if e:
-            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number)))
-
-    parts.append('</div></div></div>')
-    st.html(''.join(parts))
-
-
-# ============================================================
-# PAGE CONTENT
-# ============================================================
-
-element_options = {
-    f"{e['number']} — {e['name']} ({e['symbol']})": e
-    for e in ELEMENTS
-}
-labels = list(element_options.keys())
-default_idx = 25 if len(labels) > 25 else 0
-
-top_l, top_r = st.columns([2, 1], vertical_alignment='bottom')
-with top_l:
-    st.caption('118 elements · 18 groups (IUPAC & CAS) · 7 periods · f-block separated')
-with top_r:
-    selected_label = st.selectbox(
-        'Highlight / inspect element',
-        options=labels,
-        index=default_idx,
-        key='basic_pt_element',
-    )
-
-selected = element_options[selected_label]
-render_reference_chart(selected['number'])
-
-
-# ============================================================
-# ELEMENT INFORMATION
-# ============================================================
-
-st.divider()
-st.subheader('Element Information')
-
-cat = selected.get('category', 'Unknown')
-bg = CATEGORY_BG.get(cat, DEFAULT_BG)
-border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
-name_color = _state_color(selected)
-shells_str = _shells_text(selected)
-
-left, right = st.columns([1, 2])
-
-with left:
-    st.html(
-        f'<div style="background:{bg};border:2px solid {border};border-radius:10px;'
-        f'padding:20px;text-align:center;color:#0f172a;">'
-        f'<div style="font-size:12px;font-weight:700;">ATOMIC NUMBER {selected["number"]}</div>'
-        f'<div style="font-size:60px;font-weight:900;line-height:1.05;">{html.escape(str(selected["symbol"]))}</div>'
-        f'<div style="font-size:20px;font-weight:800;color:{name_color};">{html.escape(str(selected["name"]))}</div>'
-        f'<div style="font-size:13px;font-weight:600;margin-top:6px;">{html.escape(str(selected["mass"]))} u</div>'
-        f'<div style="font-size:12px;margin-top:6px;opacity:0.85;">{html.escape(cat)}</div>'
-        f'</div>'
-    )
-
-with right:
-    st.markdown('#### General Properties')
-    st.write(f"**Element:** {selected['name']}")
-    st.write(f"**Symbol:** {selected['symbol']}")
-    st.write(f"**Atomic number:** {selected['number']}")
-    st.write(f"**Atomic mass:** {selected['mass']} u")
-    st.write(f"**Category:** {cat}")
-    st.write(f"**Period:** {selected['period']}")
-    grp = selected.get('group')
-    cas = GROUP_LABELS.get(grp, '') if grp else ''
-    st.write(f"**Group:** {f'{grp} ({cas})' if grp else 'f-block'}")
-    if shells_str:
-        st.write(f"**Electrons per shell:** {shells_str}")
-    if selected.get('state'):
-        st.write(f"**Physical state:** {selected['state']}")
-
-
-# ============================================================
-# FOOTER
-# ============================================================
-
-st.divider()
-st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
+                <span class="pt-state-tag
