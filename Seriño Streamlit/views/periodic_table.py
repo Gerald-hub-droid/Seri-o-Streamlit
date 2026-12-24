@@ -170,258 +170,89 @@ def _element_label(element: dict) -> str:
 # PERIODIC TABLE STYLING
 # ============================================================
 
-def _periodic_table_css(selected_number: int, visible_numbers: set[int]):
-    css = [
-        """
-        <style>
-        .pt-banner {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            background: linear-gradient(135deg, #F8FAFC 0%, #EEF2F7 100%);
-            color: #0F172A;
-            border: 1px solid #CBD5E1;
-            border-radius: 14px 14px 0 0;
-            padding: 16px 20px 12px 20px;
-            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.22);
-        }
-
-        .pt-banner-title {
-            font-size: 21px;
-            font-weight: 900;
-            letter-spacing: -0.03em;
-            line-height: 1.1;
-            color: #0F172A;
-        }
-
-        .pt-banner-sub {
-            font-size: 12px;
-            color: #475569;
-            margin-top: 3px;
-        }
-
-        .pt-selected-pill {
-            font-size: 12px;
-            font-weight: 800;
-            color: #0F172A;
-            background: #FFFFFF;
-            border: 1.5px solid #2563EB;
-            border-radius: 999px;
-            padding: 5px 12px;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
-        }
-
-        .pt-group-label {
-            text-align: center;
-            font-size: 10px;
-            font-weight: 800;
-            color: #E2E8F0;
-            line-height: 1.2;
-            padding: 8px 0 6px 0;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-            margin-bottom: 6px;
-        }
-
-        .pt-group-label span {
-            display: block;
-            font-size: 8px;
-            font-weight: 600;
-            color: #94A3B8;
-            margin-top: 2px;
-        }
-
-        /* Keep 18-column rows crisp and scrollable on narrow viewports */
-        [data-testid="stVerticalBlock"] [data-testid="stHorizontalBlock"]:has(div[class*="st-key-pt_btn_"]) {
-            gap: 4px !important;
-            margin-bottom: 4px !important;
-        }
-
-        div[class*="st-key-pt_btn_"] [data-testid="stButton"] {
-            width: 100%;
-        }
-
-        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button {
-            min-height: 86px !important;
-            height: 86px !important;
-            width: 100% !important;
-            padding: 4px 2px !important;
-            border-radius: 6px !important;
-            white-space: pre-line !important;
-            overflow: hidden !important;
-            transition: transform 0.12s ease, box-shadow 0.12s ease !important;
-        }
-
-        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button p {
-            white-space: pre-line !important;
-            line-height: 1.15 !important;
-            font-size: 8.3px !important;
-            font-weight: 700 !important;
-            margin: 0 !important;
-        }
-
-        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:hover:not(:disabled) {
-            transform: translateY(-2px) scale(1.02);
-            z-index: 4;
-        }
-
-        div[class*="st-key-pt_btn_"] [data-testid="stButton"] button:disabled {
-            opacity: 0.22 !important;
-            filter: saturate(0.3) !important;
-        }
-
-        .pt-series-divider {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: #CBD5E1;
-            margin: 12px 0 6px 0;
-        }
-
-        .pt-series-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: rgba(148, 163, 184, 0.24);
-        }
-
-        .pt-legend-panel {
-            margin-top: 14px;
-            padding: 14px 18px;
-            border: 1px solid #CBD5E1;
-            border-radius: 0 0 14px 14px;
-            background: #F8FAFC;
-            color: #0F172A;
-            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.22);
-        }
-
-        .pt-legend-title {
-            font-size: 10.5px;
-            font-weight: 900;
-            letter-spacing: 0.09em;
-            text-transform: uppercase;
-            color: #334155;
-            margin-bottom: 9px;
-        }
-
-        .pt-legend-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 7px 14px;
-        }
-
-        .pt-legend-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 10.5px;
-            font-weight: 600;
-            color: #1E293B;
-        }
-
-        .pt-legend-swatch {
-            width: 12px;
-            height: 12px;
-            min-width: 12px;
-            border-radius: 3px;
-            border: 1px solid rgba(15, 23, 42, 0.25);
-        }
-
-        .pt-state-legend {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 14px;
-            margin-top: 11px;
-            padding-top: 9px;
-            border-top: 1px solid #E2E8F0;
-        }
-
-        .pt-state-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .pt-table-note {
-            font-size: 10.5px;
-            color: #64748B;
-            margin-left: auto;
-        }
-
-        .pt-meta-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 10px 0 14px 0;
-        }
-
-        .pt-meta-pill {
-            font-size: 12px;
-            font-weight: 600;
-            padding: 5px 11px;
-            border-radius: 999px;
-            background: rgba(148, 163, 184, 0.14);
-            border: 1px solid rgba(148, 163, 184, 0.26);
-            color: var(--text-color);
-        }
-
-        .pt-filter-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 10px;
-        }
-
-        .pt-filter-chip {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 6px;
-            background: rgba(37, 99, 235, 0.16);
-            border: 1px solid rgba(96, 165, 250, 0.35);
-            color: var(--text-color);
-        }
-        </style>
-        """
+@st.cache_data(show_spinner=False)
+def _base_periodic_table_css() -> str:
+    parts = [
+        "<style>",
+        ".pt-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"
+        "background:linear-gradient(135deg,#F8FAFC 0%,#EEF2F7 100%);color:#0F172A;border:1px solid #CBD5E1;"
+        "border-radius:14px 14px 0 0;padding:16px 20px 12px 20px;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
+        ".pt-banner-title{font-size:21px;font-weight:900;letter-spacing:-0.03em;line-height:1.1;color:#0F172A;}",
+        ".pt-banner-sub{font-size:12px;color:#475569;margin-top:3px;}",
+        ".pt-selected-pill{font-size:12px;font-weight:800;color:#0F172A;background:#FFFFFF;border:1.5px solid #2563EB;"
+        "border-radius:999px;padding:5px 12px;box-shadow:0 2px 6px rgba(37,99,235,0.14);}",
+        ".pt-group-label{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.2;"
+        "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:6px;}",
+        ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
+        "{gap:4px !important;margin-bottom:4px !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
+        "min-height:86px !important;height:86px !important;width:100% !important;padding:4px 2px !important;"
+        "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
+        "transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
+        "white-space:pre-line !important;line-height:1.15 !important;font-size:8.3px !important;"
+        "font-weight:700 !important;margin:0 !important;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
+        "{transform:translateY(-2px) scale(1.02);z-index:4;}",
+        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
+        "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
+        ".pt-series-divider{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;"
+        "letter-spacing:0.1em;text-transform:uppercase;color:#CBD5E1;margin:12px 0 6px 0;}",
+        ".pt-series-divider::after{content:'';flex:1;height:1px;background:rgba(148,163,184,0.24);}",
+        ".pt-legend-panel{margin-top:14px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
+        "background:#F8FAFC;color:#0F172A;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
+        ".pt-legend-title{font-size:10.5px;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;"
+        "color:#334155;margin-bottom:9px;}",
+        ".pt-legend-grid{display:flex;flex-wrap:wrap;gap:7px 14px;}",
+        ".pt-legend-item{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#1E293B;}",
+        ".pt-legend-swatch{width:12px;height:12px;min-width:12px;border-radius:3px;border:1px solid rgba(15,23,42,0.25);}",
+        ".pt-state-legend{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:11px;padding-top:9px;"
+        "border-top:1px solid #E2E8F0;}",
+        ".pt-state-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}",
+        ".pt-table-note{font-size:10.5px;color:#64748B;margin-left:auto;}",
+        ".pt-meta-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px 0;}",
+        ".pt-meta-pill{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;"
+        "background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.26);color:var(--text-color);}",
+        ".pt-filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}",
+        ".pt-filter-chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;"
+        "background:rgba(37,99,235,0.16);border:1px solid rgba(96,165,250,0.35);color:var(--text-color);}",
     ]
 
+    buckets: dict[tuple[str, str], list[int]] = {}
     for number, element in ELEMENTS_BY_NUM.items():
-        category = element.get("category", "Unknown")
-        background = CATEGORY_BG.get(category, DEFAULT_BG)
+        key = (element.get("category", "Unknown"), _state_bucket(element))
+        buckets.setdefault(key, []).append(number)
+
+    for (category, bucket), numbers in buckets.items():
+        bg = CATEGORY_BG.get(category, DEFAULT_BG)
         border = CATEGORY_BORDER.get(category, DEFAULT_BORDER)
-        text_color = _state_color(element)
-        selected = number == selected_number
-
-        border_rule = "2px solid #2563EB" if selected else f"1px solid {border}"
-        shadow_rule = (
-            "0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB, 0 8px 16px rgba(37, 99, 235, 0.35)"
-            if selected
-            else "inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 2px rgba(15, 23, 42, 0.14)"
-        )
-        transform_rule = "translateY(-2px)" if selected else "none"
-
-        css.append(
-            f"div.st-key-pt_btn_{number} [data-testid='stButton'] button {{"
-            f"background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, {background} 38%, {background} 100%) !important;"
-            f"border: {border_rule} !important;"
-            f"color: {text_color} !important;"
-            f"box-shadow: {shadow_rule} !important;"
-            f"transform: {transform_rule};"
-            f"}}"
-            f"div.st-key-pt_btn_{number} [data-testid='stButton'] button p {{"
-            f"color: {text_color} !important;"
-            f"}}"
+        fg = STATE_COLORS.get(bucket, STATE_COLORS["unknown"])
+        btn_sel = ",".join(f".st-key-pt_btn_{n} [data-testid='stButton'] button" for n in numbers)
+        p_sel = ",".join(f".st-key-pt_btn_{n} [data-testid='stButton'] button p" for n in numbers)
+        parts.append(
+            f"{btn_sel}{{background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,{bg} 38%,{bg} 100%) !important;"
+            f"border:1px solid {border} !important;color:{fg} !important;"
+            f"box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 1px 2px rgba(15,23,42,0.14) !important;}}"
+            f"{p_sel}{{color:{fg} !important;}}"
         )
 
-    css.append("</style>")
-    st.markdown("".join(css), unsafe_allow_html=True)
+    parts.append("</style>")
+    return "".join(parts)
+
+
+def _periodic_table_css(selected_number: int):
+    st.markdown(_base_periodic_table_css(), unsafe_allow_html=True)
+    st.markdown(
+        f"<style>"
+        f".st-key-pt_btn_{selected_number} [data-testid='stButton'] button{{"
+        f"border:2px solid #2563EB !important;"
+        f"box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #2563EB,0 8px 16px rgba(37,99,235,0.35) !important;"
+        f"transform:translateY(-2px);}}"
+        f"</style>",
+        unsafe_allow_html=True,
+    )
 
 
 # ============================================================
@@ -439,7 +270,10 @@ def _render_element_button(element: dict, visible_numbers: set[int]):
             help=f"#{number} {element['name']} ({element['symbol']}) · {element['mass']} u",
         ):
             st.session_state.pt_selected = number
-            st.rerun(scope="fragment")
+            try:
+                st.rerun(scope="fragment")
+            except TypeError:
+                st.rerun()
 
 
 # ============================================================
@@ -450,7 +284,7 @@ def render_poster_chart(
     selected_number: int,
     visible_numbers: set[int],
 ):
-    _periodic_table_css(selected_number, visible_numbers)
+    _periodic_table_css(selected_number)
 
     selected_elem = ELEMENTS_BY_NUM.get(selected_number, {})
     selected_label = (
