@@ -198,14 +198,23 @@ def _base_periodic_table_css() -> str:
         "{transform:translateY(-2px) scale(1.02);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        ".pt-series-divider{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;"
-        "letter-spacing:0.1em;text-transform:uppercase;color:#CBD5E1;margin:12px 0 6px 0;}",
-        ".pt-series-divider::after{content:'';flex:1;height:1px;background:rgba(148,163,184,0.24);}",
-        ".pt-fblock-arrow{min-height:86px;height:86px;border-radius:6px;border:1px dashed rgba(148,163,184,0.55);"
-        "background:rgba(30,41,59,0.55);color:#E2E8F0;display:flex;flex-direction:column;align-items:center;"
-        "justify-content:center;gap:3px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
-        ".pt-fblock-range{font-size:9px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
-        ".pt-fblock-sub{font-size:8px;font-weight:700;color:#CBD5E1;}",
+        /* NIST-style f-block pointer tiles inside Period 6 & 7 group 3 */
+        ".pt-fblock-arrow{position:relative;min-height:86px;height:86px;border-radius:6px;"
+        "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
+        "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
+        "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
+        ".pt-fblock-arrow::after{content:'⤵';font-size:12px;line-height:1;color:#60A5FA;margin-top:1px;}",
+        ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
+        ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
+        /* NIST-style boxed f-block header & vertical-ish label strips */
+        ".pt-fblock-header{display:flex;align-items:center;gap:10px;margin:14px 0 6px 0;"
+        "padding:6px 12px;border-left:4px solid #60A5FA;border-radius:0 8px 8px 0;"
+        "background:rgba(30,41,59,0.72);border-top:1px solid rgba(148,163,184,0.22);"
+        "border-right:1px solid rgba(148,163,184,0.22);border-bottom:1px solid rgba(148,163,184,0.22);}",
+        ".pt-fblock-tag{font-size:10px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:#F8FAFC;}",
+        ".pt-fblock-connector{font-size:10px;font-weight:700;color:#93C5FD;}",
+        ".pt-fblock-line{flex:1;height:1px;background:repeating-linear-gradient(90deg,"
+        "rgba(148,163,184,0.5) 0 6px,transparent 6px 11px);}",
         ".pt-legend-panel{margin-top:14px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
         "background:#F8FAFC;color:#0F172A;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
         ".pt-legend-title{font-size:10.5px;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;"
@@ -338,7 +347,7 @@ def render_poster_chart(
                     st.markdown(
                         '<div class="pt-fblock-arrow">'
                         '<span class="pt-fblock-range">57–71</span>'
-                        '<span class="pt-fblock-sub">La–Lu →</span>'
+                        '<span class="pt-fblock-sub">La–Lu</span>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
@@ -346,12 +355,19 @@ def render_poster_chart(
                     st.markdown(
                         '<div class="pt-fblock-arrow">'
                         '<span class="pt-fblock-range">89–103</span>'
-                        '<span class="pt-fblock-sub">Ac–Lr →</span>'
+                        '<span class="pt-fblock-sub">Ac–Lr</span>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
 
-    st.markdown('<div class="pt-series-divider">Lanthanide Series · 57–71 ↓</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="pt-fblock-header">'
+        '<span class="pt-fblock-tag">Lanthanides</span>'
+        '<span class="pt-fblock-connector">56 Ba ──▶ 57 La–71 Lu</span>'
+        '<span class="pt-fblock-line"></span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     lanthanide_columns = st.columns(18, gap="small")
     for number in range(57, 72):
         element = ELEMENTS_BY_NUM.get(number)
@@ -359,7 +375,14 @@ def render_poster_chart(
             with lanthanide_columns[number - 54]:
                 _render_element_button(element, visible_numbers)
 
-    st.markdown('<div class="pt-series-divider">Actinide Series · 89–103 ↓</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="pt-fblock-header">'
+        '<span class="pt-fblock-tag">Actinides</span>'
+        '<span class="pt-fblock-connector">88 Ra ──▶ 89 Ac–103 Lr</span>'
+        '<span class="pt-fblock-line"></span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     actinide_columns = st.columns(18, gap="small")
     for number in range(89, 104):
         element = ELEMENTS_BY_NUM.get(number)
