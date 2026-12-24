@@ -10,7 +10,7 @@ from core.ui import setup_page
 setup_page(
     'periodic_table',
     'Periodic Table of Elements',
-    'Interactive reference with instant selection, filtering, IUPAC/CAS groups, and f-block rows.',
+    'Interactive reference with IUPAC/CAS group labels, state-colored names, and f-block rows.',
     '⚛️',
 )
 
@@ -112,7 +112,12 @@ def _state_color(element: dict) -> str:
     return STATE_COLORS[_state_bucket(element)]
 
 
-def _matches_filters(element: dict, matched_nums: set[int], category_filter: str, state_filter: str) -> bool:
+def _matches_filters(
+    element: dict,
+    matched_nums: set[int],
+    category_filter: str,
+    state_filter: str,
+) -> bool:
     num = int(element['number'])
     if num not in matched_nums:
         return False
@@ -129,45 +134,88 @@ def _reset_filters() -> None:
     st.session_state.pt_state = 'All states'
 
 
-def _render_poster_header_and_key() -> None:
+def _tile_html(
+    element: dict,
+    col: int,
+    row: int,
+    selected: bool = False,
+    dimmed: bool = False,
+) -> str:
+    num = int(element['number'])
+    sym = html.escape(str(element['symbol']))
+    name = html.escape(str(element['name']))
+    mass = html.escape(str(element['mass']))
+    shells = html.escape(_shells_text(element))
+    cat = element.get('category', 'Unknown')
+    bg = CATEGORY_BG.get(cat, DEFAULT_BG)
+    border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
+    name_color = _state_color(element)
+
+    cls = 'pt-tile'
+    if selected:
+        cls += ' is-selected'
+    if dimmed:
+        cls += ' is-dimmed'
+
+    shells_html = f'<span class="pt-shells">{shells}</span>' if shells else ''
+    return (
+        f'<div class="{cls}" style="grid-column:{col};grid-row:{row};'
+        f'background:{bg};border-color:{border};">'
+        f'<span class="pt-num">{num}</span>'
+        f'<span class="pt-sym">{sym}</span>'
+        f'<span class="pt-name" style="color:{name_color};">{name}</span>'
+        f'<span class="pt-mass">{mass}</span>'
+        f'{shells_html}'
+        f'</div>'
+    )
+
+
+def render_poster_chart(
+    selected_number: int,
+    matched_nums: set[int],
+    category_filter: str,
+    state_filter: str,
+    has_filter: bool,
+) -> None:
     chips_html = ''.join(
         f'<span class="pt-chip"><i style="background:{bg};border-color:{bd};"></i>{html.escape(label)}</span>'
         for label, bg, bd in LEGEND_ITEMS
     )
-    grp_html = ''.join(
-        f'<div class="pt-grp-hdr">'
-        f'<span class="pt-grp-num">{g}</span>'
-        f'<span class="pt-grp-cas">{GROUP_LABELS[g]}</span>'
-        f'</div>'
-        for g in range(1, 19)
-    )
 
-    st.html(
+    parts = [
         '<style>'
-        '.pt-poster-hdr{'
-        'background:#ffffff;color:#111827;border-radius:14px 14px 0 0;'
-        'padding:20px 18px 10px;box-shadow:0 14px 36px rgba(2,6,23,0.35);'
-        '}'
-        '.pt-poster-title{'
-        'text-align:center;font-size:clamp(1.35rem,2.5vw,2.15rem);font-weight:900;'
-        'letter-spacing:-0.02em;color:#0f172a;margin:0 0 12px;'
-        '}'
-        '.pt-grp-row{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;margin-bottom:8px;}'
-        '.pt-grp-hdr{text-align:center;line-height:1.2;color:#111827;}'
+        '.pt-poster-wrap{background:#ffffff;color:#111827;border-radius:14px;padding:22px 18px 26px;'
+        'box-shadow:0 14px 36px rgba(2,6,23,0.35);overflow-x:auto;width:100%;box-sizing:border-box;}'
+        '.pt-poster-inner{min-width:1040px;}'
+        '.pt-poster-title{text-align:center;font-size:clamp(1.35rem,2.5vw,2.15rem);font-weight:900;'
+        'letter-spacing:-0.02em;color:#0f172a;margin:0 0 14px;}'
+        '.pt-main-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;align-items:stretch;}'
+        '.pt-grp-hdr{text-align:center;line-height:1.2;padding:2px 0 6px;color:#111827;}'
         '.pt-grp-num{display:block;font-size:11px;font-weight:800;}'
         '.pt-grp-cas{display:block;font-size:8.5px;font-weight:700;color:#334155;}'
-        '.pt-key-legend-box{'
-        'display:grid;grid-template-columns:1fr 1.35fr;gap:12px;align-items:center;'
-        'background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;'
-        '}'
+        '.pt-tile{border:1px solid;border-radius:3px;padding:4px 2px;min-height:82px;'
+        'display:flex;flex-direction:column;align-items:center;justify-content:space-between;'
+        'box-sizing:border-box;min-width:0;overflow:hidden;}'
+        '.pt-tile.is-dimmed{opacity:0.22;filter:grayscale(0.65);}'
+        '.pt-tile.is-selected{outline:3px solid #0f172a;outline-offset:-1px;'
+        'box-shadow:0 0 0 2px #ffffff,0 0 0 5px #2563eb;opacity:1;filter:none;z-index:3;}'
+        '.pt-num{width:100%;text-align:center;font-size:9px;font-weight:700;color:#111827;line-height:1.1;}'
+        '.pt-sym{font-size:19px;font-weight:900;color:#0f172a;line-height:1.05;letter-spacing:-0.03em;}'
+        '.pt-name{font-size:7.8px;font-weight:700;line-height:1.1;text-align:center;max-width:100%;'
+        'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+        '.pt-mass{font-size:7.1px;font-weight:600;color:#1f2937;line-height:1.1;}'
+        '.pt-shells{font-size:6.5px;font-weight:600;color:#334155;line-height:1.1;}'
+        '.pt-series-stub{border:1px solid #cbd5e1;background:#f8fafc;border-radius:3px;'
+        'display:flex;flex-direction:column;align-items:center;justify-content:center;'
+        'font-size:8.2px;font-weight:700;color:#1e293b;text-align:center;padding:4px 2px;gap:2px;}'
+        '.pt-inset-box{grid-column:3/18;grid-row:2/4;display:grid;grid-template-columns:1fr 1.25fr;'
+        'gap:12px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;'
+        'padding:10px 14px;margin:2px 4px;}'
         '.pt-key-strip{display:flex;align-items:center;justify-content:center;gap:10px;}'
         '.pt-key-left,.pt-key-right{font-size:8.8px;font-weight:700;color:#1e293b;line-height:1.6;white-space:nowrap;}'
         '.pt-key-left{text-align:right;}'
         '.pt-key-right{text-align:left;}'
-        '.pt-key-sample{'
-        'width:72px;border:1.5px solid #64748b;background:#f1f5f9;'
-        'border-radius:4px;padding:4px;text-align:center;flex-shrink:0;'
-        '}'
+        '.pt-key-sample{width:72px;border:1.5px solid #64748b;background:#f1f5f9;border-radius:4px;padding:4px;text-align:center;}'
         '.pt-key-sample .s-num{font-size:8px;font-weight:700;}'
         '.pt-key-sample .s-sym{font-size:18px;font-weight:900;line-height:1.05;}'
         '.pt-key-sample .s-name{font-size:7.6px;font-weight:700;}'
@@ -177,11 +225,23 @@ def _render_poster_header_and_key() -> None:
         '.pt-state-tag{font-weight:800;}'
         '.pt-chip{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap;}'
         '.pt-chip i{display:inline-block;width:9px;height:9px;border:1px solid;border-radius:2px;}'
+        '.pt-fblock-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;margin-top:16px;}'
         '</style>'
-        '<div class="pt-poster-hdr">'
+        '<div class="pt-poster-wrap"><div class="pt-poster-inner">'
         '<h2 class="pt-poster-title">Periodic Table of the Elements</h2>'
-        f'<div class="pt-grp-row">{grp_html}</div>'
-        '<div class="pt-key-legend-box">'
+        '<div class="pt-main-grid">'
+    ]
+
+    for g in range(1, 19):
+        parts.append(
+            f'<div class="pt-grp-hdr" style="grid-column:{g};grid-row:1;">'
+            f'<span class="pt-grp-num">{g}</span>'
+            f'<span class="pt-grp-cas">{GROUP_LABELS[g]}</span>'
+            f'</div>'
+        )
+
+    parts.append(
+        '<div class="pt-inset-box">'
         '<div class="pt-key-strip">'
         '<div class="pt-key-left">Atomic Number &rarr;<br>Name &rarr;<br>Shells &rarr;</div>'
         '<div class="pt-key-sample">'
@@ -201,59 +261,38 @@ def _render_poster_header_and_key() -> None:
         f'<div class="pt-legend-row">{chips_html}</div>'
         '</div>'
         '</div>'
-        '</div>'
     )
 
+    for e in ELEMENTS:
+        num = int(e['number'])
+        if (57 <= num <= 71) or (89 <= num <= 103):
+            continue
+        row = int(e.get('row', e.get('period', 1))) + 1
+        col = int(e.get('column', 1))
+        dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+        parts.append(_tile_html(e, col, row, selected=(num == selected_number), dimmed=dimmed))
 
-def _render_base_grid_css() -> None:
-    st.html(
-        '<style>'
-        '.pt-grid-card{background:#ffffff;border-radius:0 0 14px 14px;padding:6px 16px 20px;overflow-x:auto;}'
-        '.pt-grid-card [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;min-width:1080px !important;gap:4px !important;}'
-        '.pt-grid-card [data-testid="column"]{flex:1 1 0 !important;min-width:0 !important;}'
-        '.pt-grid-card [data-testid="stButton"] > button{'
-        'min-height:74px !important;padding:3px 2px !important;line-height:1.12 !important;'
-        'border-radius:3px !important;overflow:hidden !important;pointer-events:auto !important;'
-        '}'
-        '.pt-grid-card [data-testid="stButton"] > button p{'
-        'font-size:7.6px !important;font-weight:700 !important;white-space:pre !important;'
-        'overflow:hidden !important;text-overflow:ellipsis !important;max-width:100% !important;'
-        '}'
-        '</style>'
+    parts.append(
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>La–Lu</div>'
+        '<div class="pt-series-stub" style="grid-column:3;grid-row:8;">89–103<br>Ac–Lr</div>'
     )
 
+    parts.append('</div><div class="pt-fblock-grid">')
 
-def _tile_button(element: dict, selected_num: int, dimmed: bool) -> None:
-    num = int(element['number'])
-    cat = element.get('category', 'Unknown')
-    border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
-    is_sel = num == selected_num
+    for idx, num in enumerate(range(57, 72)):
+        e = ELEMENTS_BY_NUM.get(num)
+        if e:
+            dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number), dimmed=dimmed))
 
-    short_name = str(element['name'])
-    if len(short_name) > 10:
-        short_name = short_name[:9] + '…'
-    label = f"{num}\n{element['symbol']}\n{short_name}\n{element['mass']}"
+    for idx, num in enumerate(range(89, 104)):
+        e = ELEMENTS_BY_NUM.get(num)
+        if e:
+            dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number), dimmed=dimmed))
 
-    clicked = st.button(
-        label,
-        key=f'pt_btn_{num}',
-        use_container_width=True,
-    )
-    if clicked:
-        st.session_state.pt_selected = num
-        try:
-            st.rerun(scope='fragment')
-        except TypeError:
-            st.rerun()
-
-    if is_sel or dimmed:
-        op = '0.28' if (dimmed and not is_sel) else '1'
-        ring = '0 0 0 2px #2563eb' if is_sel else 'none'
-        st.markdown(
-            f'<div style="height:3px;margin-top:-4px;border-radius:2px;'
-            f'background:{border};box-shadow:{ring};opacity:{op};"></div>',
-            unsafe_allow_html=True,
-        )
+    parts.append('</div></div></div>')
+    st.html(''.join(parts))
 
 
 @st.fragment
@@ -274,10 +313,7 @@ def periodic_table_workspace() -> None:
         picked_num = LABEL_TO_NUM[picked]
         if picked_num != int(st.session_state.pt_selected):
             st.session_state.pt_selected = picked_num
-            try:
-                st.rerun(scope='fragment')
-            except TypeError:
-                st.rerun()
+            st.rerun(scope='fragment')
     with c_reset:
         st.button('Reset', use_container_width=True, on_click=_reset_filters)
 
@@ -286,57 +322,18 @@ def periodic_table_workspace() -> None:
     filtered_elements = [e for e in ELEMENTS if _matches_filters(e, matched_nums, category_filter, state_filter)]
     selected_num = int(st.session_state.pt_selected)
 
-    st.caption(f'Click any tile to inspect · Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements.')
+    st.caption(f'Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements · Highlighted: #{selected_num}.')
 
-    _render_poster_header_and_key()
+    if has_filter and filtered_elements:
+        quick_labels = [f"{e['number']} {e['symbol']}" for e in filtered_elements[:18]]
+        quick_map = {f"{e['number']} {e['symbol']}": int(e['number']) for e in filtered_elements[:18]}
+        picked_quick = st.pills('Matching elements', quick_labels, key='pt_quick_pills')
+        if picked_quick and quick_map[picked_quick] != selected_num:
+            st.session_state.pt_selected = quick_map[picked_quick]
+            selected_num = quick_map[picked_quick]
+            st.rerun(scope='fragment')
 
-    st.markdown('<div class="pt-grid-card">', unsafe_allow_html=True)
-
-    p1_cols = st.columns(18, gap='small')
-    with p1_cols[0]:
-        if 1 in ELEMENTS_BY_NUM:
-            e = ELEMENTS_BY_NUM[1]
-            _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
-    with p1_cols[17]:
-        if 2 in ELEMENTS_BY_NUM:
-            e = ELEMENTS_BY_NUM[2]
-            _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
-
-    for period in range(2, 8):
-        row_cols = st.columns(18, gap='small')
-        by_col = {
-            int(e['column']): e
-            for e in ELEMENTS
-            if int(e.get('row', e.get('period', 1))) == period
-            and not (57 <= int(e['number']) <= 71 or 89 <= int(e['number']) <= 103)
-        }
-        for g in range(1, 19):
-            with row_cols[g - 1]:
-                if period == 6 and g == 3:
-                    st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">57–71<br>La–Lu</div>', unsafe_allow_html=True)
-                elif period == 7 and g == 3:
-                    st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">89–103<br>Ac–Lr</div>', unsafe_allow_html=True)
-                elif g in by_col:
-                    e = by_col[g]
-                    _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
-
-    st.markdown('**Lanthanides (57–71)**')
-    la_cols = st.columns(18, gap='small')
-    for idx, num in enumerate(range(57, 72)):
-        if num in ELEMENTS_BY_NUM:
-            e = ELEMENTS_BY_NUM[num]
-            with la_cols[2 + idx]:
-                _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
-
-    st.markdown('**Actinides (89–103)**')
-    ac_cols = st.columns(18, gap='small')
-    for idx, num in enumerate(range(89, 104)):
-        if num in ELEMENTS_BY_NUM:
-            e = ELEMENTS_BY_NUM[num]
-            with ac_cols[2 + idx]:
-                _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
-
-    st.markdown('</div>', unsafe_allow_html=True)
+    render_poster_chart(selected_num, matched_nums, category_filter, state_filter, has_filter)
 
     st.divider()
     st.subheader('Element Information')
@@ -375,7 +372,6 @@ def periodic_table_workspace() -> None:
             st.write(f'**Physical state:** {selected["state"]}')
 
 
-_render_base_grid_css()
 periodic_table_workspace()
 
 st.divider()
