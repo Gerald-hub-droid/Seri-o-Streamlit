@@ -153,14 +153,14 @@ def render_reference_chart(selected_number: int) -> None:
             background: #ffffff;
             color: #111827;
             border-radius: 14px;
-            padding: 24px 20px 28px;
+            padding: 26px 28px 30px 24px;
             box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
             overflow-x: auto;
             width: 100%;
             box-sizing: border-box;
         }
         .pt-poster-inner {
-            min-width: 1120px;
+            min-width: 1200px;
         }
         .pt-poster-title {
             text-align: center;
@@ -168,18 +168,18 @@ def render_reference_chart(selected_number: int) -> None:
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #0f172a;
-            margin: 0 0 18px;
+            margin: 0 0 20px;
         }
         .pt-main-grid {
             display: grid;
-            grid-template-columns: repeat(18, minmax(0, 1fr));
-            gap: 4px;
+            grid-template-columns: repeat(18, minmax(60px, 1fr));
+            gap: 5px;
             align-items: stretch;
         }
         .pt-grp-hdr {
             text-align: center;
-            line-height: 1.2;
-            padding: 2px 0 6px;
+            line-height: 1.25;
+            padding: 2px 0 8px;
             color: #111827;
         }
         .pt-grp-num { display: block; font-size: 11px; font-weight: 800; }
@@ -188,8 +188,8 @@ def render_reference_chart(selected_number: int) -> None:
         .pt-tile {
             border: 1px solid;
             border-radius: 3px;
-            padding: 4px 3px;
-            min-height: 82px;
+            padding: 5px 4px;
+            min-height: 86px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -219,9 +219,9 @@ def render_reference_chart(selected_number: int) -> None:
             letter-spacing: -0.03em;
         }
         .pt-name {
-            font-size: 8px;
+            font-size: 8.2px;
             font-weight: 700;
-            line-height: 1.1;
+            line-height: 1.15;
             text-align: center;
             max-width: 100%;
             overflow: hidden;
@@ -229,16 +229,16 @@ def render_reference_chart(selected_number: int) -> None:
             white-space: nowrap;
         }
         .pt-mass {
-            font-size: 7.4px;
+            font-size: 7.5px;
             font-weight: 600;
             color: #1f2937;
-            line-height: 1.1;
+            line-height: 1.15;
         }
         .pt-shells {
-            font-size: 6.8px;
+            font-size: 7px;
             font-weight: 600;
             color: #334155;
-            line-height: 1.1;
+            line-height: 1.15;
         }
 
         .pt-series-stub {
@@ -253,7 +253,7 @@ def render_reference_chart(selected_number: int) -> None:
             font-weight: 700;
             color: #1e293b;
             text-align: center;
-            padding: 4px 2px;
+            padding: 4px 3px;
             gap: 2px;
         }
 
@@ -264,70 +264,70 @@ def render_reference_chart(selected_number: int) -> None:
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            padding: 2px 8px;
+            gap: 14px;
+            padding: 6px 12px;
             background: #ffffff;
             z-index: 2;
         }
         .pt-key-left, .pt-key-right {
-            font-size: 8.8px;
+            font-size: 9.2px;
             font-weight: 700;
             color: #1e293b;
-            line-height: 1.65;
+            line-height: 1.8;
             white-space: nowrap;
         }
         .pt-key-left { text-align: right; }
         .pt-key-right { text-align: left; }
         .pt-key-sample {
-            width: 74px;
+            width: 80px;
             border: 1.5px solid #64748b;
             background: #f1f5f9;
             border-radius: 4px;
-            padding: 3px;
+            padding: 5px 4px;
             text-align: center;
             flex-shrink: 0;
         }
-        .pt-key-sample .s-num { font-size: 8.5px; font-weight: 700; }
-        .pt-key-sample .s-sym { font-size: 19px; font-weight: 900; line-height: 1.05; }
-        .pt-key-sample .s-name { font-size: 8px; font-weight: 700; }
-        .pt-key-sample .s-mass { font-size: 7px; color: #334155; }
-        .pt-key-sample .s-sh { font-size: 6.5px; color: #475569; }
+        .pt-key-sample .s-num { font-size: 9px; font-weight: 700; }
+        .pt-key-sample .s-sym { font-size: 20px; font-weight: 900; line-height: 1.05; }
+        .pt-key-sample .s-name { font-size: 8.5px; font-weight: 700; }
+        .pt-key-sample .s-mass { font-size: 7.5px; color: #334155; }
+        .pt-key-sample .s-sh { font-size: 7px; color: #475569; }
 
-        /* Legend sits in the open space right of Ne (cols 11..18, row 2) */
+        /* Legend sits in cols 11..18, row 2 with looser spacing */
         .pt-legend-strip {
             grid-column: 11 / 18;
             grid-row: 2;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 4px;
-            padding: 6px 10px;
+            gap: 7px;
+            padding: 10px 14px;
+            margin-right: 4px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            font-size: 8.4px;
+            border-radius: 7px;
+            font-size: 9px;
             color: #111827;
             z-index: 2;
-            overflow: hidden;
         }
         .pt-legend-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 4px 8px;
+            gap: 6px 12px;
         }
-        .pt-state-tag { font-weight: 800; letter-spacing: 0.02em; }
+        .pt-state-tag { font-weight: 800; letter-spacing: 0.03em; }
         .pt-chip {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
+            gap: 5px;
             font-weight: 600;
             white-space: nowrap;
         }
         .pt-chip i {
             display: inline-block;
-            width: 9px;
-            height: 9px;
+            width: 10px;
+            height: 10px;
             border: 1px solid;
             border-radius: 2px;
             flex-shrink: 0;
@@ -335,9 +335,9 @@ def render_reference_chart(selected_number: int) -> None:
 
         .pt-fblock-grid {
             display: grid;
-            grid-template-columns: repeat(18, minmax(0, 1fr));
-            gap: 4px;
-            margin-top: 18px;
+            grid-template-columns: repeat(18, minmax(60px, 1fr));
+            gap: 5px;
+            margin-top: 22px;
         }
         </style>
         <div class="pt-poster-wrap">
