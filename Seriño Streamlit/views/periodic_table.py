@@ -56,7 +56,7 @@ if 'pt_category' not in st.session_state:
 
 
 # ============================================================
-# CSS
+# ELEMENT TILE COLORS
 # ============================================================
 
 tile_css = []
@@ -80,23 +80,26 @@ for element in ELEMENTS:
         }}
     """)
 
+
+# ============================================================
+# PAGE STYLING
+# ============================================================
+
 st.html(
     """
     <style>
 
-    /* =====================================================
-       GENERAL PAGE
-    ===================================================== */
+    /* GENERAL PAGE */
 
     .block-container {
-        max-width: 1800px !important;
-        padding-left: 24px !important;
-        padding-right: 24px !important;
+        max-width: 100% !important;
+        padding-left: 20px !important;
+        padding-right: 20px !important;
     }
 
     .pt-heading {
         color: #e8edf5;
-        font-size: 1.25rem;
+        font-size: 1.2rem;
         font-weight: 800;
         letter-spacing: 1.2px;
     }
@@ -104,7 +107,7 @@ st.html(
     .pt-subheading {
         color: #94a3b8;
         font-size: 0.9rem;
-        margin-top: 8px;
+        margin-top: 6px;
         line-height: 1.7;
     }
 
@@ -117,42 +120,38 @@ st.html(
         display: block !important;
         width: 100% !important;
         max-width: 100% !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
         box-sizing: border-box !important;
-        padding: 28px !important;
+        padding: 14px !important;
         background: #101a2b !important;
         border: 1px solid #35445b !important;
-        border-radius: 14px !important;
+        border-radius: 12px !important;
     }
 
-    /*
-       IMPORTANT:
-       Keep each row wider than the screen if necessary.
-       Do not allow Streamlit to compress the 18 columns.
-    */
+    /* Every table row uses the full available width. */
 
     .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
         display: flex !important;
         flex-wrap: nowrap !important;
-        width: max-content !important;
-        min-width: 1700px !important;
-        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        gap: 4px !important;
         align-items: stretch !important;
+        box-sizing: border-box !important;
     }
 
-    /*
-       Each element column is fixed at 78px.
-       flex-shrink: 0 prevents the columns from becoming narrow.
-    */
+    /* Element columns shrink proportionally. */
 
     .st-key-pt_table_scroll [data-testid="column"] {
-        flex: 0 0 78px !important;
-        width: 78px !important;
-        min-width: 78px !important;
-        max-width: 78px !important;
-        flex-shrink: 0 !important;
+        flex: 1 1 0% !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex-shrink: 1 !important;
         box-sizing: border-box !important;
+        padding: 0 !important;
     }
 
     /* Period-number column */
@@ -160,10 +159,10 @@ st.html(
     .st-key-pt_table_scroll
     [data-testid="stHorizontalBlock"]
     > [data-testid="column"]:first-child {
-        flex: 0 0 32px !important;
-        width: 32px !important;
-        min-width: 32px !important;
-        max-width: 32px !important;
+        flex: 0 0 22px !important;
+        width: 22px !important;
+        min-width: 22px !important;
+        max-width: 22px !important;
     }
 
 
@@ -174,40 +173,46 @@ st.html(
     .pt-group-number {
         color: #aab7ca;
         text-align: center;
-        font-size: 13px;
+        font-size: 11px;
         font-weight: 800;
-        padding: 12px 0 18px;
+        padding: 8px 0 12px;
     }
 
     .pt-period-number {
         color: #aab7ca;
         text-align: center;
-        font-size: 13px;
+        font-size: 11px;
         font-weight: 800;
-        padding-top: 12px;
+        padding-top: 10px;
     }
 
 
     /* =====================================================
-       ELEMENT TILES
+       ELEMENT BUTTONS
     ===================================================== */
 
     .st-key-pt_table_scroll [data-testid="stButton"] {
         width: 100% !important;
+        min-width: 0 !important;
         margin: 0 !important;
     }
 
     .st-key-pt_table_scroll [data-testid="stButton"] button {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         width: 100% !important;
-        height: 125px !important;
-        min-height: 125px !important;
-        padding: 10px 5px !important;
+        min-width: 0 !important;
+        height: 105px !important;
+        min-height: 105px !important;
+        padding: 4px 1px !important;
         box-sizing: border-box !important;
-        border-radius: 10px !important;
+        border-radius: 7px !important;
         background: #1a273a !important;
         border: 1px solid #475569 !important;
         box-shadow: none !important;
         transition: .15s ease !important;
+        overflow: hidden !important;
     }
 
     .st-key-pt_table_scroll [data-testid="stButton"] button:hover {
@@ -217,36 +222,37 @@ st.html(
 
     .st-key-pt_table_scroll [data-testid="stButton"] button p {
         color: #f1f5f9 !important;
-        font-size: 11px !important;
-        font-weight: 600 !important;
-        line-height: 1.7 !important;
+        font-size: clamp(6px, 0.68vw, 10px) !important;
+        font-weight: 650 !important;
+        line-height: 1.5 !important;
         text-align: center !important;
         white-space: pre-line !important;
         overflow-wrap: anywhere !important;
         word-break: normal !important;
         margin: 0 !important;
+        padding: 0 !important;
     }
 
     /* Selected element */
 
     .st-key-pt_table_scroll .st-key-pt_tile_selected button {
-        border: 3px solid #ffffff !important;
+        border: 2px solid #ffffff !important;
         box-shadow:
-            0 0 0 2px #94a3b8,
-            0 0 15px #ffffff30 !important;
+            0 0 0 1px #94a3b8,
+            0 0 12px #ffffff30 !important;
     }
 
 
     /* =====================================================
-       EMPTY PLACEHOLDER CELLS
+       PLACEHOLDER CELLS
     ===================================================== */
 
     .pt-placeholder {
-        width: 78px;
-        height: 125px;
+        width: 100%;
+        height: 105px;
         box-sizing: border-box;
         border: 1px dashed #64748b;
-        border-radius: 10px;
+        border-radius: 7px;
         background: #172438;
         display: flex;
         flex-direction: column;
@@ -254,14 +260,15 @@ st.html(
         justify-content: center;
         text-align: center;
         color: #cbd5e1;
-        font-size: 11px;
-        line-height: 1.7;
-        padding: 8px;
+        font-size: 8px;
+        line-height: 1.4;
+        padding: 2px;
+        overflow-wrap: anywhere;
     }
 
     .pt-placeholder strong {
         color: #ffffff;
-        font-size: 18px;
+        font-size: 13px;
     }
 
 
@@ -271,11 +278,11 @@ st.html(
 
     .pt-series-heading {
         color: #cbd5e1;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 800;
-        letter-spacing: 1.2px;
+        letter-spacing: 1px;
         text-transform: uppercase;
-        margin: 32px 0 16px;
+        margin: 22px 0 10px;
     }
 
 
@@ -286,39 +293,39 @@ st.html(
     .pt-legend-divider {
         height: 1px;
         background: #35445b;
-        margin: 28px 0 20px;
+        margin: 22px 0 16px;
     }
 
     .pt-legend-title {
         color: #e2e8f0;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 800;
         letter-spacing: 1px;
         text-transform: uppercase;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
     }
 
     .pt-legend-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 14px 24px;
+        gap: 12px 20px;
         align-items: center;
-        padding-bottom: 8px;
+        padding-bottom: 5px;
     }
 
     .pt-legend-item {
         display: inline-flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         color: #cbd5e1;
-        font-size: 12px;
+        font-size: 11px;
         white-space: nowrap;
     }
 
     .pt-legend-swatch {
-        width: 15px;
-        height: 15px;
-        border-radius: 4px;
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
         display: inline-block;
         flex-shrink: 0;
     }
@@ -331,8 +338,8 @@ st.html(
     .pt-detail-card {
         background: #142238;
         border: 1px solid #344963;
-        border-radius: 12px;
-        padding: 28px 18px;
+        border-radius: 10px;
+        padding: 25px 15px;
         text-align: center;
         min-height: 255px;
     }
@@ -359,17 +366,17 @@ st.html(
     .pt-detail-mass {
         color: #aab7ca;
         font-size: 13px;
-        margin-top: 9px;
+        margin-top: 7px;
     }
 
     .pt-detail-category {
         display: inline-block;
-        padding: 6px 12px;
+        padding: 5px 11px;
         border-radius: 5px;
         color: white;
         font-size: 10px;
         font-weight: 800;
-        margin-top: 13px;
+        margin-top: 12px;
     }
 
 
@@ -380,9 +387,9 @@ st.html(
     .pt-info-box {
         background: #142238;
         border: 1px solid #344963;
-        border-radius: 10px;
-        padding: 16px;
-        min-height: 85px;
+        border-radius: 8px;
+        padding: 13px;
+        min-height: 78px;
     }
 
     .pt-info-label {
@@ -397,28 +404,27 @@ st.html(
         color: #f1f5f9;
         font-size: 16px;
         font-weight: 750;
-        margin-top: 9px;
+        margin-top: 7px;
         overflow-wrap: anywhere;
     }
 
 
     /* =====================================================
-       SEARCH RESULT CARDS
+       SEARCH RESULTS
     ===================================================== */
 
     .pt-result {
         background: #172438;
         border: 1px solid #40516a;
-        border-radius: 10px;
-        padding: 17px;
+        border-radius: 8px;
+        padding: 14px;
         text-align: center;
-        margin-bottom: 12px;
+        margin-bottom: 8px;
     }
 
     .pt-result-symbol {
-        font-size: 34px;
+        font-size: 32px;
         font-weight: 900;
-        margin: 5px 0;
     }
 
     .pt-result-number {
@@ -428,24 +434,51 @@ st.html(
 
     .pt-result-name {
         color: #f1f5f9;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
-        margin-bottom: 5px;
     }
 
 
     /* =====================================================
-       RESPONSIVE PAGE SPACING
+       RESPONSIVE ADJUSTMENTS
     ===================================================== */
 
-    @media (max-width: 768px) {
+    @media (max-width: 900px) {
+
         .block-container {
             padding-left: 10px !important;
             padding-right: 10px !important;
         }
 
         .st-key-pt_table_scroll {
-            padding: 16px !important;
+            padding: 7px !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
+            gap: 2px !important;
+        }
+
+        .st-key-pt_table_scroll
+        [data-testid="stHorizontalBlock"]
+        > [data-testid="column"]:first-child {
+            flex-basis: 16px !important;
+            width: 16px !important;
+            min-width: 16px !important;
+            max-width: 16px !important;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stButton"] button {
+            height: 90px !important;
+            min-height: 90px !important;
+        }
+
+        .pt-placeholder {
+            height: 90px;
+        }
+
+        .st-key-pt_table_scroll [data-testid="stButton"] button p {
+            font-size: 6px !important;
+            line-height: 1.4 !important;
         }
     }
 
@@ -736,7 +769,7 @@ if not search_query and selected_category == 'All classifications':
                 if element:
                     render_element_button(element, 'actinide')
 
-        # LEGEND EMBEDDED INSIDE THE TABLE FRAME
+        # EMBEDDED LEGEND
 
         render_legend()
 
@@ -885,14 +918,14 @@ if selected_element:
         <div style="
             background:#142238;
             border-left:5px solid {color};
-            padding:16px 18px;
-            border-radius:6px;
+            padding:14px 16px;
+            border-radius:5px;
             color:#e2e8f0;
         ">
             <div style="font-size:15px;font-weight:800;">
                 {html.escape(classification)}
             </div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:8px;">
+            <div style="font-size:12px;color:#94a3b8;margin-top:5px;">
                 Located in period {selected_element['period']},
                 {html.escape(location)}.
             </div>
