@@ -159,7 +159,6 @@ def _element_label(element: dict) -> str:
     if len(name) > 10:
         name = name[:9] + "…"
     return (
-        f"{element['number']}\n"
         f"{element['symbol']}\n"
         f"{name}\n"
         f"{element['mass']}"
@@ -186,27 +185,25 @@ def _base_periodic_table_css() -> str:
         ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
         "{gap:4px !important;margin-bottom:4px !important;}",
+        "div[class*='st-key-pt_btn_']{position:relative;width:100%;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;}",
-        # Top box/badge look for atomic number on each tile
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "position:relative;min-height:86px !important;height:86px !important;width:100% !important;"
-        "padding:18px 2px 4px 2px !important;border-radius:6px !important;"
-        "white-space:pre-line !important;overflow:hidden !important;"
+        "min-height:86px !important;height:86px !important;width:100% !important;padding:22px 2px 4px 2px !important;"
+        "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
         "transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button::before{"
-        "content:'';position:absolute;top:3px;left:4px;right:4px;height:14px;"
-        "border-radius:4px;background:rgba(255,255,255,0.52);"
-        "border:1px solid rgba(15,23,42,0.16);pointer-events:none;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
-        "position:relative;z-index:1;white-space:pre-line !important;"
-        "line-height:1.15 !important;font-size:8.3px !important;font-weight:700 !important;margin:0 !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
-        "font-size:8.5px !important;font-weight:900 !important;letter-spacing:0.04em;}",
+        "white-space:pre-line !important;line-height:1.15 !important;font-size:8.3px !important;"
+        "font-weight:700 !important;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
         "{transform:translateY(-2px) scale(1.02);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
+        ".pt-z-box{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;"
+        "min-width:22px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.82);"
+        "border:1px solid rgba(15,23,42,0.22);color:#0F172A;text-align:center;"
+        "font-family:'JetBrains Mono','Fira Code','Cascadia Mono',ui-monospace,SFMono-Regular,Menlo,monospace;"
+        "font-size:8.4px;font-weight:800;line-height:1.15;letter-spacing:0.02em;}",
+        ".pt-z-box-dim{opacity:0.28;}",
         ".pt-fblock-arrow{position:relative;min-height:86px;height:86px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
@@ -214,7 +211,6 @@ def _base_periodic_table_css() -> str:
         ".pt-fblock-arrow::after{content:'⤵';font-size:12px;line-height:1;color:#60A5FA;margin-top:1px;}",
         ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
         ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
-        # NIST-style boxed f-block header strips
         ".pt-fblock-header{display:flex;align-items:center;gap:10px;margin:14px 0 6px 0;"
         "padding:6px 12px;border-left:4px solid #60A5FA;border-radius:0 8px 8px 0;"
         "background:rgba(30,41,59,0.72);border-top:1px solid rgba(148,163,184,0.22);"
@@ -282,12 +278,15 @@ def _periodic_table_css(selected_number: int):
 
 def _render_element_button(element: dict, visible_numbers: set[int]):
     number = int(element["number"])
+    is_visible = number in visible_numbers
+    dim_cls = "" if is_visible else " pt-z-box-dim"
     with st.container(key=f"pt_btn_{number}"):
+        st.html(f'<div class="pt-z-box{dim_cls}">{number}</div>')
         if st.button(
             _element_label(element),
             key=f"element_select_{number}",
             use_container_width=True,
-            disabled=number not in visible_numbers,
+            disabled=not is_visible,
             help=f"#{number} {element['name']} ({element['symbol']}) · {element['mass']} u",
         ):
             st.session_state.pt_selected = number
@@ -533,77 +532,4 @@ def periodic_table_workspace():
             key="pt_search",
         )
     with c_cat:
-        category_filter = st.selectbox(
-            "Element family",
-            ["All families"] + CATEGORIES,
-            key="pt_category",
-        )
-    with c_state:
-        state_filter = st.selectbox(
-            "Physical state",
-            ["All states", "Gas", "Liquid", "Solid", "Unknown"],
-            key="pt_state",
-        )
-    with c_reset:
-        st.button(
-            "Reset",
-            use_container_width=True,
-            on_click=_reset_filters,
-        )
-
-    matched_nums = (
-        {int(element["number"]) for element in search_elements(search_query)}
-        if search_query.strip()
-        else set(ELEMENTS_BY_NUM)
-    )
-
-    filtered_elements = [
-        element
-        for element in ELEMENTS
-        if _matches_filters(element, matched_nums, category_filter, state_filter)
-    ]
-    visible_numbers = {int(element["number"]) for element in filtered_elements}
-    selected_num = int(st.session_state.pt_selected)
-
-    st.caption(
-        f"Showing {len(filtered_elements)} of {len(ELEMENTS)} elements"
-        f" · Selected element: #{selected_num}"
-    )
-
-    filters_active = (
-        bool(search_query.strip())
-        or category_filter != "All families"
-        or state_filter != "All states"
-    )
-    if filters_active:
-        if filtered_elements:
-            chips = "".join(
-                f'<span class="pt-filter-chip">{element["number"]} {html.escape(str(element["symbol"]))}</span>'
-                for element in filtered_elements[:30]
-            )
-            extra = (
-                f'<span class="pt-filter-chip">+{len(filtered_elements) - 30} more</span>'
-                if len(filtered_elements) > 30
-                else ""
-            )
-            st.markdown(f'<div class="pt-filter-chips">{chips}{extra}</div>', unsafe_allow_html=True)
-        else:
-            st.info("No elements match your selected filters.")
-
-    render_poster_chart(selected_num, visible_numbers)
-
-    st.divider()
-    st.subheader("Element Information")
-
-    selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
-    render_element_information(selected)
-
-
-# ============================================================
-# PAGE
-# ============================================================
-
-periodic_table_workspace()
-
-st.divider()
-st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
+        category_filter = st
