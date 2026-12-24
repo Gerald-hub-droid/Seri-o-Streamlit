@@ -200,6 +200,8 @@ def _base_periodic_table_css() -> str:
         "padding:8px 0 6px 0;border-bottom:2px solid rgba(96,165,250,0.65);margin-bottom:8px;}",
         ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
         ".pt-group-line{width:2px;height:14px;margin:2px auto 0 auto;background:rgba(96,165,250,0.65);border-radius:1px;}",
+        ".pt-group-line--p2{height:178px;}",
+        ".pt-group-line--p4{height:534px;}",
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
         "{gap:5px !important;margin-bottom:18px !important;padding-bottom:8px !important;"
         "align-items:flex-start !important;}",
@@ -346,9 +348,15 @@ def render_poster_chart(
     group_columns = st.columns(18, gap="small", vertical_alignment="top")
     for group, column in enumerate(group_columns, start=1):
         with column:
+            if group in (1, 18):
+                line_html = ""
+            elif group == 2 or 13 <= group <= 17:
+                line_html = '<div class="pt-group-line pt-group-line--p2"></div>'
+            else:
+                line_html = '<div class="pt-group-line pt-group-line--p4"></div>'
             st.markdown(
                 f'<div class="pt-group-label">{group}<span>{GROUP_LABELS[group]}</span></div>'
-                f'<div class="pt-group-line"></div>',
+                f'{line_html}',
                 unsafe_allow_html=True,
             )
 
