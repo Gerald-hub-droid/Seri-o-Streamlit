@@ -186,10 +186,10 @@ selected_bg = element_background(selected_elem) if selected_elem else '#1e3a5f'
 
 
 # ============================================================
-# PAGE CSS
+# PAGE CSS (INJECTED VIA st.html TO PREVENT RAW TEXT LEAKS)
 # ============================================================
 
-st.markdown(
+st.html(
     """
     <style>
     .block-container {
@@ -476,8 +476,12 @@ st.markdown(
     }
     </style>
     """
-    + ''.join(tile_rules)
-    + f"""
+)
+
+st.html('<style>' + '\n'.join(tile_rules) + '</style>')
+
+st.html(
+    f"""
     <style>
     .st-key-pt_table_scroll .st-key-pt_tile_selected [data-testid="stButton"] button {{
         background: {selected_bg} !important;
@@ -485,8 +489,7 @@ st.markdown(
         box-shadow: 0 0 0 2px {selected_accent}, 0 0 15px rgba(255, 255, 255, 0.25) !important;
     }}
     </style>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -578,7 +581,7 @@ if not search_query.strip() and selected_category == 'All classifications':
                     elif period == 7 and group == 3:
                         render_placeholder('89–103', 'Actinides')
 
-        # Lanthanides (57–71) placed across columns 4..18 (or using element['column'] if already 4..18)
+        # Lanthanides (57–71)
         st.markdown('<div class="pt-series-heading">LANTHANIDE SERIES · 57–71</div>', unsafe_allow_html=True)
         lanthanide_columns = st.columns([0.36] + [1] * 18, gap='small')
         with lanthanide_columns[0]:
