@@ -244,8 +244,7 @@ color = CATEGORY_COLORS.get(
 left, right = st.columns([1, 2])
 
 with left:
-
-    st.markdown(
+    st.html(
         f"""
         <div style="
             background:{color}22;
@@ -274,8 +273,7 @@ with left:
                 {html.escape(str(selected['category']))}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 with right:
