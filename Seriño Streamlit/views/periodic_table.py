@@ -327,18 +327,6 @@ def periodic_table_workspace() -> None:
 
     st.caption(f'Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements · Highlighted: #{selected_num}.')
 
-    if has_filter and filtered_elements:
-        quick_labels = [f"{e['number']} {e['symbol']}" for e in filtered_elements[:18]]
-        quick_map = {f"{e['number']} {e['symbol']}": int(e['number']) for e in filtered_elements[:18]}
-        picked_quick = st.pills('Matching elements', quick_labels, key='pt_quick_pills')
-        if picked_quick and quick_map[picked_quick] != selected_num:
-            st.session_state.pt_selected = quick_map[picked_quick]
-            selected_num = quick_map[picked_quick]
-            try:
-                st.rerun(scope='fragment')
-            except TypeError:
-                st.rerun()
-
     render_poster_chart(selected_num, matched_nums, category_filter, state_filter, has_filter)
 
     st.divider()
