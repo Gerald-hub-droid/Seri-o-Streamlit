@@ -1,9 +1,9 @@
-"""Periodic Table of Elements inspired by the reference chart."""
+"""Interactive Periodic Table of Elements inspired by the reference chart."""
 
 import html
 import streamlit as st
 
-from core.element_data import ELEMENTS
+from core.element_data import ELEMENTS, find_element, search_elements
 from core.ui import setup_page
 
 
@@ -14,7 +14,7 @@ from core.ui import setup_page
 setup_page(
     'periodic_table',
     'Periodic Table of Elements',
-    'Interactive reference with IUPAC/CAS group labels, state-colored names, and f-block rows.',
+    'Interactive reference with click-to-inspect tiles, filtering, IUPAC/CAS groups, and f-block rows.',
     '⚛️',
 )
 
@@ -44,7 +44,6 @@ GROUP_LABELS = {
     18: 'VIIIA',
 }
 
-# Soft pastel fills modeled on the reference chart
 CATEGORY_BG = {
     'Alkali metal': '#f3a4a8',
     'Alkaline earth metal': '#f7d58b',
@@ -96,6 +95,66 @@ LEGEND_ITEMS = [
     ('Unknown chemical properties', DEFAULT_BG, DEFAULT_BORDER),
 ]
 
+CATEGORIES = [
+    'Alkali metal',
+    'Alkaline earth metal',
+    'Transition metal',
+    'Post-transition metal',
+    'Metalloid',
+    'Nonmetal',
+    'Halogen',
+    'Noble gas',
+    'Lanthanide',
+    'Actinide',
+]
+
+
+# ============================================================
+# SESSION & QUERY-PARAM SYNC
+# ============================================================
+
+ELEMENTS_BY_NUM = {int(e['number']): e for e in ELEMENTS}
+LABEL_TO_NUM = {
+    f"{e['number']} — {e['name']} ({e['symbol']})": int(e['number'])
+    for e in ELEMENTS
+}
+NUM_TO_LABEL = {v: k for k, v in LABEL_TO_NUM.items()}
+
+st.session_state.setdefault('pt_selected', 26 if 26 in ELEMENTS_BY_NUM else next(iter(ELEMENTS_BY_NUM)))
+st.session_state.setdefault('pt_search', '')
+st.session_state.setdefault('pt_category', 'All families')
+st.session_state.setdefault('pt_state', 'All states')
+
+raw_qp_el = st.query_params.get('el')
+if raw_qp_el is not None:
+    try:
+        qp_num = int(str(raw_qp_el).strip())
+        if qp_num in ELEMENTS_BY_NUM:
+            st.session_state.pt_selected = qp_num
+    except ValueError:
+        pass
+
+st.session_state.pt_selector = NUM_TO_LABEL.get(
+    int(st.session_state.pt_selected),
+    next(iter(LABEL_TO_NUM)),
+)
+
+
+def _on_selector_change() -> None:
+    chosen = LABEL_TO_NUM.get(st.session_state.pt_selector)
+    if chosen in ELEMENTS_BY_NUM:
+        st.session_state.pt_selected = chosen
+        try:
+            st.query_params['el'] = str(chosen)
+        except Exception:
+            pass
+
+
+def _reset_filters() -> None:
+    st.session_state.pt_search = ''
+    st.session_state.pt_category = 'All families'
+    st.session_state.pt_state = 'All states'
+
 
 def _shells_text(element: dict) -> str:
     shells = element.get('shells') or element.get('electron_shells')
@@ -104,19 +163,40 @@ def _shells_text(element: dict) -> str:
     return str(element.get('shells_text') or '')
 
 
-def _state_color(element: dict) -> str:
+def _state_bucket(element: dict) -> str:
     raw = str(element.get('state') or 'solid').strip().lower()
     if 'gas' in raw:
-        return STATE_COLORS['gas']
+        return 'gas'
     if 'liq' in raw:
-        return STATE_COLORS['liquid']
+        return 'liquid'
     if 'unk' in raw:
-        return STATE_COLORS['unknown']
-    return STATE_COLORS['solid']
+        return 'unknown'
+    return 'solid'
 
 
-def _tile_html(element: dict, col: int, row: int, selected: bool = False) -> str:
-    num = element['number']
+def _state_color(element: dict) -> str:
+    return STATE_COLORS[_state_bucket(element)]
+
+
+def _matches_filters(element: dict, matched_nums: set[int], category_filter: str, state_filter: str) -> bool:
+    num = int(element['number'])
+    if num not in matched_nums:
+        return False
+    if category_filter != 'All families' and element.get('category') != category_filter:
+        return False
+    if state_filter != 'All states' and _state_bucket(element) != state_filter.lower():
+        return False
+    return True
+
+
+def _tile_html(
+    element: dict,
+    col: int,
+    row: int,
+    selected: bool = False,
+    dimmed: bool = False,
+) -> str:
+    num = int(element['number'])
     sym = html.escape(str(element['symbol']))
     name = html.escape(str(element['name']))
     mass = html.escape(str(element['mass']))
@@ -125,22 +205,40 @@ def _tile_html(element: dict, col: int, row: int, selected: bool = False) -> str
     bg = CATEGORY_BG.get(cat, DEFAULT_BG)
     border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
     name_color = _state_color(element)
-    sel_cls = ' is-selected' if selected else ''
+
+    classes = ['pt-tile']
+    if selected:
+        classes.append('is-selected')
+    if dimmed:
+        classes.append('is-dimmed')
 
     shells_html = f'<span class="pt-shells">{shells}</span>' if shells else ''
+    title_attr = html.escape(f"{num} · {element['name']} ({element['symbol']}) — click to inspect")
+
     return (
-        f'<div class="pt-tile{sel_cls}" style="grid-column:{col};grid-row:{row};'
-        f'background:{bg};border-color:{border};">'
+        f'<a class="{" ".join(classes)}" href="?el={num}" target="_top" title="{title_attr}" '
+        f'style="grid-column:{col};grid-row:{row};background:{bg};border-color:{border};">'
         f'<span class="pt-num">{num}</span>'
         f'<span class="pt-sym">{sym}</span>'
         f'<span class="pt-name" style="color:{name_color};">{name}</span>'
         f'<span class="pt-mass">{mass}</span>'
         f'{shells_html}'
-        f'</div>'
+        f'</a>'
     )
 
 
-def render_reference_chart(selected_number: int) -> None:
+def render_reference_chart(
+    selected_number: int,
+    matched_nums: set[int],
+    category_filter: str,
+    state_filter: str,
+) -> None:
+    has_active_filter = (
+        len(matched_nums) < len(ELEMENTS)
+        or category_filter != 'All families'
+        or state_filter != 'All states'
+    )
+
     chips_html = ''.join(
         f'<span class="pt-chip"><i style="background:{bg};border-color:{bd};"></i>{html.escape(label)}</span>'
         for label, bg, bd in LEGEND_ITEMS
@@ -188,7 +286,8 @@ def render_reference_chart(selected_number: int) -> None:
         .pt-grp-num { display: block; font-size: clamp(9px, 0.85vw, 11.5px); font-weight: 800; }
         .pt-grp-cas { display: block; font-size: clamp(7px, 0.65vw, 9px); font-weight: 700; color: #334155; margin-top: 1px; }
 
-        .pt-tile {
+        a.pt-tile {
+            text-decoration: none;
             border: 1px solid;
             border-radius: 3px;
             padding: 4px 2px;
@@ -200,12 +299,25 @@ def render_reference_chart(selected_number: int) -> None:
             box-sizing: border-box;
             min-width: 0;
             overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
         }
-        .pt-tile.is-selected {
+        a.pt-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+            z-index: 3;
+        }
+        a.pt-tile.is-dimmed {
+            opacity: 0.22;
+            filter: grayscale(0.65);
+        }
+        a.pt-tile.is-selected {
             outline: 3px solid #0f172a;
             outline-offset: -1px;
             box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #2563eb;
-            z-index: 2;
+            opacity: 1;
+            filter: none;
+            z-index: 4;
         }
         .pt-num {
             width: 100%;
@@ -270,7 +382,6 @@ def render_reference_chart(selected_number: int) -> None:
             min-width: 0;
         }
 
-        /* Sample key sits in the open row-2 gap (cols 3..10) */
         .pt-key-strip {
             grid-column: 3 / 11;
             grid-row: 2;
@@ -307,7 +418,6 @@ def render_reference_chart(selected_number: int) -> None:
         .pt-key-sample .s-mass { font-size: 7px; color: #334155; }
         .pt-key-sample .s-sh { font-size: 6.5px; color: #475569; }
 
-        /* Legend sits in cols 11..18, row 2 */
         .pt-legend-strip {
             grid-column: 11 / 18;
             grid-row: 2;
@@ -354,7 +464,6 @@ def render_reference_chart(selected_number: int) -> None:
             margin-top: 18px;
         }
 
-        /* Clearance for floating widgets in bottom-right corner */
         @media (min-width: 769px) {
             .pt-poster-wrap {
                 padding-right: 76px;
@@ -368,7 +477,6 @@ def render_reference_chart(selected_number: int) -> None:
         """
     ]
 
-    # Group headers (row 1)
     for g in range(1, 19):
         cas = GROUP_LABELS[g]
         parts.append(
@@ -378,7 +486,6 @@ def render_reference_chart(selected_number: int) -> None:
             f'</div>'
         )
 
-    # Sample key in cols 3..10, row 2
     parts.append(
         """
         <div class="pt-key-strip">
@@ -402,7 +509,6 @@ def render_reference_chart(selected_number: int) -> None:
         """
     )
 
-    # Legend in cols 11..17, row 2
     parts.append(
         f"""
         <div class="pt-legend-strip">
@@ -420,18 +526,15 @@ def render_reference_chart(selected_number: int) -> None:
         """
     )
 
-    by_num = {e['number']: e for e in ELEMENTS}
-
-    # Main table elements (periods 1-7, excluding f-block 57-71 and 89-103)
     for e in ELEMENTS:
-        num = e['number']
+        num = int(e['number'])
         if (57 <= num <= 71) or (89 <= num <= 103):
             continue
-        row = int(e.get('row', e.get('period', 1))) + 1  # +1 for group header row
+        row = int(e.get('row', e.get('period', 1))) + 1
         col = int(e.get('column', 1))
-        parts.append(_tile_html(e, col, row, selected=(num == selected_number)))
+        dimmed = has_active_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+        parts.append(_tile_html(e, col, row, selected=(num == selected_number), dimmed=dimmed))
 
-    # Stubs in group 3 for periods 6 & 7 (rows 7 & 8)
     parts.append(
         '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>Lanthanides</div>'
         '<div class="pt-series-stub" style="grid-column:3;grid-row:8;">89–103<br>Actinides</div>'
@@ -439,46 +542,100 @@ def render_reference_chart(selected_number: int) -> None:
 
     parts.append('</div><div class="pt-fblock-grid">')
 
-    # Lanthanides (57-71) -> cols 4..18, row 1
     for idx, num in enumerate(range(57, 72)):
-        e = by_num.get(num)
+        e = ELEMENTS_BY_NUM.get(num)
         if e:
-            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number)))
+            dimmed = has_active_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number), dimmed=dimmed))
 
-    # Actinides (89-103) -> cols 4..18, row 2
     for idx, num in enumerate(range(89, 104)):
-        e = by_num.get(num)
+        e = ELEMENTS_BY_NUM.get(num)
         if e:
-            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number)))
+            dimmed = has_active_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number), dimmed=dimmed))
 
     parts.append('</div></div></div>')
     st.html(''.join(parts))
 
 
 # ============================================================
-# PAGE CONTENT
+# CONTROLS BAR
 # ============================================================
 
-element_options = {
-    f"{e['number']} — {e['name']} ({e['symbol']})": e
-    for e in ELEMENTS
-}
-labels = list(element_options.keys())
-default_idx = 25 if len(labels) > 25 else 0
+c_search, c_cat, c_state, c_pick, c_reset = st.columns([2.2, 1.6, 1.1, 2.0, 0.8], vertical_alignment='bottom')
 
-top_l, top_r = st.columns([2, 1], vertical_alignment='bottom')
-with top_l:
-    st.caption('118 elements · 18 groups (IUPAC & CAS) · 7 periods · f-block separated')
-with top_r:
-    selected_label = st.selectbox(
-        'Highlight / inspect element',
-        options=labels,
-        index=default_idx,
-        key='basic_pt_element',
+with c_search:
+    search_query = st.text_input(
+        'Search',
+        placeholder='Name, symbol, or number...',
+        key='pt_search',
     )
 
-selected = element_options[selected_label]
-render_reference_chart(selected['number'])
+with c_cat:
+    category_filter = st.selectbox(
+        'Element family',
+        ['All families'] + CATEGORIES,
+        key='pt_category',
+    )
+
+with c_state:
+    state_filter = st.selectbox(
+        'State',
+        ['All states', 'Gas', 'Liquid', 'Solid', 'Unknown'],
+        key='pt_state',
+    )
+
+with c_pick:
+    st.selectbox(
+        'Inspect element',
+        options=list(LABEL_TO_NUM.keys()),
+        key='pt_selector',
+        on_change=_on_selector_change,
+    )
+
+with c_reset:
+    st.button('Reset', use_container_width=True, on_click=_reset_filters)
+
+if search_query.strip():
+    search_hits = search_elements(search_query)
+    matched_nums = {int(e['number']) for e in search_hits}
+else:
+    matched_nums = set(ELEMENTS_BY_NUM.keys())
+
+filtered_elements = [
+    e for e in ELEMENTS
+    if _matches_filters(e, matched_nums, category_filter, state_filter)
+]
+
+st.caption(
+    f"Click any tile on the chart to inspect · Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements."
+)
+
+selected_num = int(st.session_state.pt_selected)
+render_reference_chart(selected_num, matched_nums, category_filter, state_filter)
+
+
+# ============================================================
+# QUICK MATCH STRIP (WHEN FILTERING)
+# ============================================================
+
+if filtered_elements and len(filtered_elements) < len(ELEMENTS):
+    with st.expander(f'Matching elements ({len(filtered_elements)})', expanded=True):
+        chip_cols = st.columns(min(6, len(filtered_elements)))
+        for i, elem in enumerate(filtered_elements[:24]):
+            num = int(elem['number'])
+            with chip_cols[i % len(chip_cols)]:
+                if st.button(
+                    f"{num} · {elem['symbol']}",
+                    key=f'pt_match_{num}',
+                    use_container_width=True,
+                ):
+                    st.session_state.pt_selected = num
+                    try:
+                        st.query_params['el'] = str(num)
+                    except Exception:
+                        pass
+                    st.rerun()
 
 
 # ============================================================
@@ -488,6 +645,7 @@ render_reference_chart(selected['number'])
 st.divider()
 st.subheader('Element Information')
 
+selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
 cat = selected.get('category', 'Unknown')
 bg = CATEGORY_BG.get(cat, DEFAULT_BG)
 border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
