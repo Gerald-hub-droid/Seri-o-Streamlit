@@ -169,9 +169,9 @@ def _format_mass(mass) -> str:
 def _element_label(element: dict) -> str:
     name = str(element["name"]).strip()
     return (
-        f"{element['number']}\n\n"
+        f"{element['number']}\n"
         f"{element['symbol']}\n"
-        f"{name}\n\n"
+        f"{name}\n"
         f"{_format_mass(element['mass'])}"
     )
 
@@ -184,7 +184,6 @@ def _element_label(element: dict) -> str:
 def _base_periodic_table_css() -> str:
     parts = [
         "<style>",
-        # Full-bleed container width for the poster grid
         ".stMainBlockContainer,[data-testid='stAppViewBlockContainer'],"
         "[data-testid='stAppViewContainer'] .main .block-container{"
         "max-width:100% !important;width:100% !important;"
@@ -196,49 +195,43 @@ def _base_periodic_table_css() -> str:
         ".pt-banner-sub{font-size:12px;color:#475569;margin-top:3px;}",
         ".pt-selected-pill{font-size:12px;font-weight:800;color:#0F172A;background:#FFFFFF;border:1.5px solid #2563EB;"
         "border-radius:999px;padding:5px 12px;box-shadow:0 2px 6px rgba(37,99,235,0.14);}",
-        ".pt-group-label{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.2;"
-        "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:8px;}",
-        ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
-        "{gap:5px !important;margin-bottom:18px !important;padding-bottom:8px !important;"
+        # Poster column arrangement: flush tiles, inline group headers, f-block gap
+        ".pt-group-hdr{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.15;"
+        "padding:4px 0 3px 0;min-height:30px;display:flex;flex-direction:column;justify-content:flex-end;}",
+        ".pt-group-hdr span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:1px;}",
+        ".pt-col-spacer{min-height:112px;height:112px;width:100%;}",
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_']),"
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(.pt-group-hdr)"
+        "{gap:0px !important;margin-bottom:0px !important;padding-bottom:0px !important;"
         "align-items:flex-start !important;}",
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_']) [data-testid='stColumn'],"
+        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(.pt-group-hdr) [data-testid='stColumn']"
+        "{padding-left:0px !important;padding-right:0px !important;}",
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:144px !important;height:144px !important;width:100% !important;"
-        "padding:10px 4px 10px 4px !important;border-radius:6px !important;"
-        "display:flex !important;flex-direction:column !important;"
-        "justify-content:flex-end !important;align-items:center !important;"
-        "white-space:pre-line !important;overflow:hidden !important;"
+        "min-height:112px !important;height:112px !important;width:100% !important;padding:5px 2px !important;"
+        "border-radius:0px !important;white-space:pre-line !important;overflow:hidden !important;"
         "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
         "white-space:pre-line !important;overflow-wrap:anywhere !important;word-break:break-word !important;"
-        "line-height:1.35 !important;font-size:8.3px !important;font-weight:700 !important;"
+        "line-height:1.12 !important;font-size:8.3px !important;font-weight:700 !important;"
         "margin:0 !important;text-align:center !important;max-width:100% !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
-        "font-family:inherit !important;font-size:9.2px !important;font-weight:900 !important;"
-        "letter-spacing:0.05em !important;}",
+        "font-family:inherit !important;font-size:9px !important;font-weight:900 !important;"
+        "letter-spacing:0.02em !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
         "{transform:translateY(-1px);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
-        ".pt-fblock-arrow{position:relative;min-height:144px;height:144px;border-radius:6px;"
-        "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
+        ".pt-fblock-arrow{position:relative;min-height:112px;height:112px;border-radius:0px;"
+        "border:1px solid rgba(148,163,184,0.45);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
-        ".pt-fblock-arrow::after{content:'⤵';font-size:12px;line-height:1;color:#60A5FA;margin-top:1px;}",
         ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
         ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
-        # NIST-style boxed f-block header strips
-        ".pt-fblock-header{display:flex;align-items:center;gap:10px;margin:18px 0 10px 0;"
-        "padding:6px 12px;border-left:4px solid #60A5FA;border-radius:0 8px 8px 0;"
-        "background:rgba(30,41,59,0.72);border-top:1px solid rgba(148,163,184,0.22);"
-        "border-right:1px solid rgba(148,163,184,0.22);border-bottom:1px solid rgba(148,163,184,0.22);}",
-        ".pt-fblock-tag{font-size:10px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:#F8FAFC;}",
-        ".pt-fblock-line{flex:1;height:1px;background:repeating-linear-gradient(90deg,"
-        "rgba(148,163,184,0.5) 0 6px,transparent 6px 11px);}",
-        ".pt-legend-panel{margin-top:16px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
+        ".pt-fblock-spacer{height:22px;width:100%;}",
+        ".pt-legend-panel{margin-top:0px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
         "background:#F8FAFC;color:#0F172A;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
         ".pt-legend-title{font-size:10.5px;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;"
         "color:#334155;margin-bottom:9px;}",
@@ -313,6 +306,13 @@ def _render_element_button(element: dict, visible_numbers: set[int]):
                 st.rerun()
 
 
+def _render_group_header(group: int):
+    st.markdown(
+        f'<div class="pt-group-hdr">{group}<span>{GROUP_LABELS[group]}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
 # ============================================================
 # PERIODIC TABLE
 # ============================================================
@@ -342,15 +342,35 @@ def render_poster_chart(
         """
     )
 
-    group_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for group, column in enumerate(group_columns, start=1):
-        with column:
-            st.markdown(
-                f'<div class="pt-group-label">{group}<span>{GROUP_LABELS[group]}</span></div>',
-                unsafe_allow_html=True,
-            )
+    # Periods 1–3 with inline group headers above their respective columns
+    for period in range(1, 4):
+        period_elements = {
+            int(element.get("column", 1)): element
+            for element in ELEMENTS
+            if int(element.get("row", element.get("period", 1))) == period
+        }
+        columns = st.columns(18, gap="small", vertical_alignment="top")
+        for group, column in enumerate(columns, start=1):
+            element = period_elements.get(group)
+            with column:
+                if period == 1 and group in (1, 18):
+                    _render_group_header(group)
+                elif period == 2 and group in (2, 13, 14, 15, 16, 17):
+                    _render_group_header(group)
 
-    for period in range(1, 8):
+                if element is not None:
+                    _render_element_button(element, visible_numbers)
+                else:
+                    st.markdown('<div class="pt-col-spacer"></div>', unsafe_allow_html=True)
+
+    # Group headers 3–12 directly above Period 4 transition metals
+    group_hdr_cols = st.columns(18, gap="small", vertical_alignment="top")
+    for group in range(3, 13):
+        with group_hdr_cols[group - 1]:
+            _render_group_header(group)
+
+    # Periods 4–7 main block
+    for period in range(4, 8):
         period_elements = {
             int(element.get("column", 1)): element
             for element in ELEMENTS
@@ -370,7 +390,7 @@ def render_poster_chart(
                     st.markdown(
                         '<div class="pt-fblock-arrow">'
                         '<span class="pt-fblock-range">57–71</span>'
-                        '<span class="pt-fblock-sub">La–Lu</span>'
+                        '<span class="pt-fblock-sub">Lanthanides</span>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
@@ -378,37 +398,29 @@ def render_poster_chart(
                     st.markdown(
                         '<div class="pt-fblock-arrow">'
                         '<span class="pt-fblock-range">89–103</span>'
-                        '<span class="pt-fblock-sub">Ac–Lr</span>'
+                        '<span class="pt-fblock-sub">Actinides</span>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
+                else:
+                    st.markdown('<div class="pt-col-spacer"></div>', unsafe_allow_html=True)
 
-    st.markdown(
-        '<div class="pt-fblock-header">'
-        '<span class="pt-fblock-tag">Lanthanides</span>'
-        '<span class="pt-fblock-line"></span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="pt-fblock-spacer"></div>', unsafe_allow_html=True)
+
+    # Lanthanides (57–71) aligned under columns 3–17 (indices 2..16)
     lanthanide_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for number in range(57, 72):
+    for idx, number in enumerate(range(57, 72)):
         element = ELEMENTS_BY_NUM.get(number)
         if element:
-            with lanthanide_columns[number - 54]:
+            with lanthanide_columns[2 + idx]:
                 _render_element_button(element, visible_numbers)
 
-    st.markdown(
-        '<div class="pt-fblock-header">'
-        '<span class="pt-fblock-tag">Actinides</span>'
-        '<span class="pt-fblock-line"></span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    # Actinides (89–103) aligned under columns 3–17 (indices 2..16)
     actinide_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for number in range(89, 104):
+    for idx, number in enumerate(range(89, 104)):
         element = ELEMENTS_BY_NUM.get(number)
         if element:
-            with actinide_columns[number - 86]:
+            with actinide_columns[2 + idx]:
                 _render_element_button(element, visible_numbers)
 
     legend_html = [
