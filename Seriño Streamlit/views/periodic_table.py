@@ -1,4 +1,3 @@
-
 """Interactive Periodic Table of Elements."""
 
 import html
@@ -57,6 +56,15 @@ if 'pt_category' not in st.session_state:
 
 
 # ============================================================
+# HTML HELPER
+# ============================================================
+
+def render_html(content):
+    """Render HTML using Streamlit's dedicated HTML renderer."""
+    st.html(content)
+
+
+# ============================================================
 # CSS
 # ============================================================
 
@@ -81,7 +89,7 @@ for element in ELEMENTS:
         }}
     """)
 
-st.markdown(
+render_html(
     """
     <style>
 
@@ -103,7 +111,8 @@ st.markdown(
     .pt-subheading {
         color: #94a3b8;
         font-size: 0.88rem;
-        margin-top: 4px;
+        margin-top: 8px;
+        line-height: 1.7;
     }
 
     /* TABLE FRAME */
@@ -114,13 +123,11 @@ st.markdown(
         overflow-x: auto !important;
         overflow-y: hidden !important;
         box-sizing: border-box !important;
-        padding: 18px !important;
+        padding: 20px !important;
         background: #101a2b !important;
         border: 1px solid #35445b !important;
-        border-radius: 12px !important;
+        border-radius: 14px !important;
     }
-
-    /* Every table row must retain its full width. */
 
     .st-key-pt_table_scroll [data-testid="stHorizontalBlock"] {
         display: flex !important;
@@ -154,7 +161,7 @@ st.markdown(
         text-align: center;
         font-size: 12px;
         font-weight: 800;
-        padding: 7px 0 12px;
+        padding: 8px 0 14px;
     }
 
     .pt-period-number {
@@ -176,8 +183,8 @@ st.markdown(
         width: 100% !important;
         height: 112px !important;
         min-height: 112px !important;
-        padding: 5px 3px !important;
-        border-radius: 8px !important;
+        padding: 7px 3px !important;
+        border-radius: 9px !important;
         background: #1a273a !important;
         border: 1px solid #475569 !important;
         box-shadow: none !important;
@@ -193,7 +200,7 @@ st.markdown(
         color: #f1f5f9 !important;
         font-size: 10px !important;
         font-weight: 600 !important;
-        line-height: 1.35 !important;
+        line-height: 1.5 !important;
         text-align: center !important;
         white-space: pre-line !important;
         overflow-wrap: normal !important;
@@ -205,8 +212,9 @@ st.markdown(
 
     .st-key-pt_table_scroll .st-key-pt_tile_selected button {
         border: 3px solid #ffffff !important;
-        box-shadow: 0 0 0 2px #94a3b8,
-                    0 0 15px #ffffff30 !important;
+        box-shadow:
+            0 0 0 2px #94a3b8,
+            0 0 15px #ffffff30 !important;
     }
 
     /* PLACEHOLDER CELLS */
@@ -216,7 +224,7 @@ st.markdown(
         height: 112px;
         box-sizing: border-box;
         border: 1px dashed #64748b;
-        border-radius: 8px;
+        border-radius: 9px;
         background: #172438;
         display: flex;
         flex-direction: column;
@@ -225,7 +233,8 @@ st.markdown(
         text-align: center;
         color: #cbd5e1;
         font-size: 10px;
-        line-height: 1.5;
+        line-height: 1.6;
+        padding: 5px;
     }
 
     .pt-placeholder strong {
@@ -241,7 +250,7 @@ st.markdown(
         font-weight: 800;
         letter-spacing: 1.2px;
         text-transform: uppercase;
-        margin: 20px 0 10px;
+        margin: 24px 0 12px;
     }
 
     /* EMBEDDED LEGEND */
@@ -249,7 +258,7 @@ st.markdown(
     .pt-legend-divider {
         height: 1px;
         background: #35445b;
-        margin: 22px 0 16px;
+        margin: 25px 0 18px;
     }
 
     .pt-legend-title {
@@ -258,13 +267,13 @@ st.markdown(
         font-weight: 800;
         letter-spacing: 1px;
         text-transform: uppercase;
-        margin-bottom: 12px;
+        margin-bottom: 15px;
     }
 
     .pt-legend-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px 20px;
+        gap: 13px 22px;
         align-items: center;
         padding-bottom: 5px;
     }
@@ -272,16 +281,16 @@ st.markdown(
     .pt-legend-item {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 9px;
         color: #cbd5e1;
         font-size: 11px;
         white-space: nowrap;
     }
 
     .pt-legend-swatch {
-        width: 13px;
-        height: 13px;
-        border-radius: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
         display: inline-block;
         flex-shrink: 0;
     }
@@ -291,7 +300,7 @@ st.markdown(
     .pt-detail-card {
         background: #142238;
         border: 1px solid #344963;
-        border-radius: 10px;
+        border-radius: 12px;
         padding: 25px 15px;
         text-align: center;
         min-height: 255px;
@@ -319,25 +328,27 @@ st.markdown(
     .pt-detail-mass {
         color: #aab7ca;
         font-size: 13px;
-        margin-top: 7px;
+        margin-top: 9px;
     }
 
     .pt-detail-category {
         display: inline-block;
-        padding: 5px 11px;
+        padding: 6px 12px;
         border-radius: 5px;
         color: white;
         font-size: 10px;
         font-weight: 800;
-        margin-top: 12px;
+        margin-top: 13px;
     }
+
+    /* INFORMATION BOXES */
 
     .pt-info-box {
         background: #142238;
         border: 1px solid #344963;
-        border-radius: 8px;
-        padding: 13px;
-        min-height: 78px;
+        border-radius: 9px;
+        padding: 15px;
+        min-height: 85px;
     }
 
     .pt-info-label {
@@ -352,7 +363,7 @@ st.markdown(
         color: #f1f5f9;
         font-size: 16px;
         font-weight: 750;
-        margin-top: 7px;
+        margin-top: 9px;
         overflow-wrap: anywhere;
     }
 
@@ -361,15 +372,16 @@ st.markdown(
     .pt-result {
         background: #172438;
         border: 1px solid #40516a;
-        border-radius: 8px;
-        padding: 14px;
+        border-radius: 10px;
+        padding: 17px;
         text-align: center;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
     }
 
     .pt-result-symbol {
-        font-size: 32px;
+        font-size: 34px;
         font-weight: 900;
+        margin: 5px 0;
     }
 
     .pt-result-number {
@@ -379,8 +391,9 @@ st.markdown(
 
     .pt-result-name {
         color: #f1f5f9;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 700;
+        margin-bottom: 5px;
     }
 
     @media (max-width: 768px) {
@@ -391,8 +404,7 @@ st.markdown(
     }
 
     </style>
-    """ + ''.join(tile_css),
-    unsafe_allow_html=True,
+    """ + ''.join(tile_css)
 )
 
 
@@ -437,19 +449,18 @@ def render_element_button(element, key_prefix='main'):
 
 
 def render_placeholder(title, subtitle):
-    st.markdown(
+    render_html(
         f"""
         <div class="pt-placeholder">
-            <strong>{html.escape(title)}</strong>
-            {html.escape(subtitle)}
+            <strong>{html.escape(str(title))}</strong>
+            {html.escape(str(subtitle))}
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
 def render_info_box(label, value):
-    st.markdown(
+    render_html(
         f"""
         <div class="pt-info-box">
             <div class="pt-info-label">
@@ -459,8 +470,7 @@ def render_info_box(label, value):
                 {html.escape(str(value))}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -481,15 +491,14 @@ def render_legend():
             """
         )
 
-    st.markdown(
+    render_html(
         """
         <div class="pt-legend-divider"></div>
         <div class="pt-legend-title">Element classifications</div>
         <div class="pt-legend-grid">
         """ + ''.join(legend_items) + """
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -497,7 +506,7 @@ def render_legend():
 # PAGE HEADING
 # ============================================================
 
-st.markdown(
+render_html(
     """
     <div class="pt-heading">
         THE PERIODIC TABLE OF ELEMENTS
@@ -506,8 +515,7 @@ st.markdown(
         A structured reference of the 118 known chemical elements.
         Select an element to inspect its properties.
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 st.write('')
@@ -569,7 +577,6 @@ if not search_query and selected_category == 'All classifications':
     with st.container(key='pt_table_scroll'):
 
         # GROUP HEADINGS
-        # One narrow period-label column + 18 group columns.
 
         heading_columns = st.columns(
             [0.36] + [1] * 18,
@@ -578,9 +585,8 @@ if not search_query and selected_category == 'All classifications':
 
         for group in range(1, 19):
             with heading_columns[group]:
-                st.markdown(
-                    f'<div class="pt-group-number">{group}</div>',
-                    unsafe_allow_html=True,
+                render_html(
+                    f'<div class="pt-group-number">{group}</div>'
                 )
 
         # MAIN TABLE: PERIODS 1–7
@@ -593,9 +599,8 @@ if not search_query and selected_category == 'All classifications':
             )
 
             with row_columns[0]:
-                st.markdown(
-                    f'<div class="pt-period-number">{period}</div>',
-                    unsafe_allow_html=True,
+                render_html(
+                    f'<div class="pt-period-number">{period}</div>'
                 )
 
             period_elements = [
@@ -625,11 +630,10 @@ if not search_query and selected_category == 'All classifications':
 
         # LANTHANIDES
 
-        st.markdown(
+        render_html(
             '<div class="pt-series-heading">'
             'Lanthanide series · 57–71'
-            '</div>',
-            unsafe_allow_html=True,
+            '</div>'
         )
 
         lanthanide_columns = st.columns(
@@ -638,9 +642,8 @@ if not search_query and selected_category == 'All classifications':
         )
 
         with lanthanide_columns[0]:
-            st.markdown(
-                '<div class="pt-period-number">6</div>',
-                unsafe_allow_html=True,
+            render_html(
+                '<div class="pt-period-number">6</div>'
             )
 
         lanthanides = {
@@ -658,11 +661,10 @@ if not search_query and selected_category == 'All classifications':
 
         # ACTINIDES
 
-        st.markdown(
+        render_html(
             '<div class="pt-series-heading">'
             'Actinide series · 89–103'
-            '</div>',
-            unsafe_allow_html=True,
+            '</div>'
         )
 
         actinide_columns = st.columns(
@@ -671,9 +673,8 @@ if not search_query and selected_category == 'All classifications':
         )
 
         with actinide_columns[0]:
-            st.markdown(
-                '<div class="pt-period-number">7</div>',
-                unsafe_allow_html=True,
+            render_html(
+                '<div class="pt-period-number">7</div>'
             )
 
         actinides = {
@@ -713,7 +714,7 @@ else:
 
                 color = element_color(element)
 
-                st.markdown(
+                render_html(
                     f"""
                     <div class="pt-result">
                         <div class="pt-result-number">
@@ -730,8 +731,7 @@ else:
                             {html.escape(element['category'])}
                         </div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
+                    """
                 )
 
                 if st.button(
@@ -763,7 +763,7 @@ if selected_element:
     )
 
     with detail_left:
-        st.markdown(
+        render_html(
             f"""
             <div class="pt-detail-card">
                 <div class="pt-detail-number">
@@ -787,8 +787,7 @@ if selected_element:
                     {html.escape(selected_element['category'])}
                 </span>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
     with detail_right:
@@ -829,26 +828,30 @@ if selected_element:
 
     classification = selected_element['category']
 
-    st.markdown(
+    location = (
+        f"group {selected_element['group']}"
+        if selected_element['group']
+        else 'the f-block'
+    )
+
+    render_html(
         f"""
         <div style="
             background:#142238;
             border-left:5px solid {color};
-            padding:14px 16px;
-            border-radius:5px;
+            padding:16px 18px;
+            border-radius:6px;
             color:#e2e8f0;
         ">
             <div style="font-size:15px;font-weight:800;">
                 {html.escape(classification)}
             </div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:5px;">
+            <div style="font-size:12px;color:#94a3b8;margin-top:8px;">
                 Located in period {selected_element['period']},
-                {('group ' + str(selected_element['group']))
-                 if selected_element['group'] else 'the f-block'}.
+                {html.escape(location)}.
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     st.caption(
