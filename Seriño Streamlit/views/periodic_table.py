@@ -697,19 +697,15 @@ if selected_element:
                 <div class="pt-detail-number">
                     ATOMIC NUMBER {selected_element['number']}
                 </div>
-
                 <div class="pt-detail-symbol" style="color:{color};">
                     {html.escape(str(selected_element['symbol']))}
                 </div>
-
                 <div class="pt-detail-name">
                     {html.escape(str(selected_element['name']))}
                 </div>
-
                 <div class="pt-detail-mass">
                     Atomic mass: {html.escape(str(selected_element['mass']))} u
                 </div>
-
                 <div>
                     <span class="pt-detail-category"
                     style="background:{color};">
