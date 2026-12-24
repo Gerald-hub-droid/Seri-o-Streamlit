@@ -65,6 +65,54 @@ STATE_COLORS = {
     "unknown": "#475569",
 }
 
+SHORT_NAMES = {
+    57: "Lanthan.",
+    58: "Cerium",
+    59: "Praseod.",
+    60: "Neodym.",
+    61: "Prometh.",
+    62: "Samarium",
+    63: "Europium",
+    64: "Gadolin.",
+    65: "Terbium",
+    66: "Dyspros.",
+    67: "Holmium",
+    68: "Erbium",
+    69: "Thulium",
+    70: "Ytterbium",
+    71: "Lutetium",
+    89: "Actinium",
+    90: "Thorium",
+    91: "Protact.",
+    92: "Uranium",
+    93: "Neptun.",
+    94: "Pluton.",
+    95: "Americ.",
+    96: "Curium",
+    97: "Berkel.",
+    98: "Californ.",
+    99: "Einstein.",
+    100: "Fermium",
+    101: "Mendelev.",
+    102: "Nobelium",
+    103: "Lawrenc.",
+    104: "Rutherf.",
+    105: "Dubnium",
+    106: "Seaborg.",
+    107: "Bohrium",
+    108: "Hassium",
+    109: "Meitner.",
+    110: "Darmstad.",
+    111: "Roentgen.",
+    112: "Copernic.",
+    113: "Nihonium",
+    114: "Flerov.",
+    115: "Moscov.",
+    116: "Livermor.",
+    117: "Tenness.",
+    118: "Oganess.",
+}
+
 CATEGORIES = [
     "Alkali metal",
     "Alkaline earth metal",
@@ -154,15 +202,32 @@ def _reset_filters():
     st.session_state.pt_state = "All states"
 
 
+def _short_name(element: dict) -> str:
+    number = int(element["number"])
+    if number in SHORT_NAMES:
+        return SHORT_NAMES[number]
+    name = str(element["name"]).strip()
+    if len(name) > 9:
+        return name[:8] + "."
+    return name
+
+
+def _format_mass(mass) -> str:
+    text = str(mass).strip()
+    if len(text) > 7:
+        try:
+            return f"{float(text):.2f}"
+        except ValueError:
+            return text[:7]
+    return text
+
+
 def _element_label(element: dict) -> str:
-    name = str(element["name"])
-    if len(name) > 10:
-        name = name[:9] + "…"
     return (
         f"{element['number']}\n"
         f"{element['symbol']}\n"
-        f"{name}\n"
-        f"{element['mass']}"
+        f"{_short_name(element)}\n"
+        f"{_format_mass(element['mass'])}"
     )
 
 
@@ -185,25 +250,26 @@ def _base_periodic_table_css() -> str:
         "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:6px;}",
         ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
-        "{gap:4px !important;margin-bottom:4px !important;align-items:flex-start !important;}",
+        "{gap:4px !important;margin-bottom:5px !important;align-items:flex-start !important;}",
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:86px !important;height:86px !important;width:100% !important;padding:5px 2px !important;"
+        "min-height:96px !important;height:96px !important;width:100% !important;padding:6px 2px !important;"
         "border-radius:6px !important;white-space:pre-line !important;overflow:hidden !important;"
         "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
-        "white-space:pre-line !important;line-height:1.16 !important;font-size:8.2px !important;"
-        "font-weight:700 !important;margin:0 !important;text-align:center !important;}",
+        "white-space:pre !important;line-height:1.14 !important;font-size:7.9px !important;"
+        "font-weight:700 !important;margin:0 !important;text-align:center !important;"
+        "max-width:100% !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
         "font-family:'Georgia','Times New Roman',ui-serif,serif !important;"
-        "font-size:9.2px !important;font-weight:900 !important;letter-spacing:0.04em !important;}",
+        "font-size:8.6px !important;font-weight:900 !important;letter-spacing:0.02em !important;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
-        "{transform:translateY(-2px) scale(1.02);z-index:4;}",
+        "{transform:translateY(-1px);z-index:4;}",
         "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
         "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
         # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
-        ".pt-fblock-arrow{position:relative;min-height:86px;height:86px;border-radius:6px;"
+        ".pt-fblock-arrow{position:relative;min-height:96px;height:96px;border-radius:6px;"
         "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
         "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
         "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
@@ -264,9 +330,9 @@ def _periodic_table_css(selected_number: int):
     st.markdown(
         f"<style>"
         f".st-key-pt_btn_{selected_number} [data-testid='stButton'] button{{"
-        f"border:2px solid #2563EB !important;"
-        f"box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #2563EB,0 8px 16px rgba(37,99,235,0.35) !important;"
-        f"transform:translateY(-2px);}}"
+        f"border:2px solid #1D4ED8 !important;"
+        f"box-shadow:0 0 0 2px #FFFFFF,0 0 0 3px #1D4ED8 !important;"
+        f"transform:translateY(-1px);z-index:3;}}"
         f"</style>",
         unsafe_allow_html=True,
     )
