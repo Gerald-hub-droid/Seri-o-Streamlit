@@ -58,6 +58,19 @@ STATE_COLORS = {
     'unknown': '#374151',
 }
 
+LEGEND_ITEMS = [
+    ('Alkali metals', CATEGORY_BG['Alkali metal'], CATEGORY_BORDER['Alkali metal']),
+    ('Alkaline earth metals', CATEGORY_BG['Alkaline earth metal'], CATEGORY_BORDER['Alkaline earth metal']),
+    ('Transition metals', CATEGORY_BG['Transition metal'], CATEGORY_BORDER['Transition metal']),
+    ('Post-transition metals', CATEGORY_BG['Post-transition metal'], CATEGORY_BORDER['Post-transition metal']),
+    ('Metalloids', CATEGORY_BG['Metalloid'], CATEGORY_BORDER['Metalloid']),
+    ('Reactive nonmetals', CATEGORY_BG['Reactive nonmetal'], CATEGORY_BORDER['Reactive nonmetal']),
+    ('Noble gases', CATEGORY_BG['Noble gas'], CATEGORY_BORDER['Noble gas']),
+    ('Lanthanides', CATEGORY_BG['Lanthanide'], CATEGORY_BORDER['Lanthanide']),
+    ('Actinides', CATEGORY_BG['Actinide'], CATEGORY_BORDER['Actinide']),
+    ('Unknown chemical properties', DEFAULT_BG, DEFAULT_BORDER),
+]
+
 CATEGORIES = [
     'Alkali metal', 'Alkaline earth metal', 'Transition metal',
     'Post-transition metal', 'Metalloid', 'Nonmetal', 'Halogen',
@@ -116,51 +129,130 @@ def _reset_filters() -> None:
     st.session_state.pt_state = 'All states'
 
 
-def _select_element(num: int) -> None:
-    st.session_state.pt_selected = int(num)
+def _render_poster_header_and_key() -> None:
+    chips_html = ''.join(
+        f'<span class="pt-chip"><i style="background:{bg};border-color:{bd};"></i>{html.escape(label)}</span>'
+        for label, bg, bd in LEGEND_ITEMS
+    )
+    grp_html = ''.join(
+        f'<div class="pt-grp-hdr">'
+        f'<span class="pt-grp-num">{g}</span>'
+        f'<span class="pt-grp-cas">{GROUP_LABELS[g]}</span>'
+        f'</div>'
+        for g in range(1, 19)
+    )
+
+    st.html(
+        '<style>'
+        '.pt-poster-hdr{'
+        'background:#ffffff;color:#111827;border-radius:14px 14px 0 0;'
+        'padding:20px 18px 10px;box-shadow:0 14px 36px rgba(2,6,23,0.35);'
+        '}'
+        '.pt-poster-title{'
+        'text-align:center;font-size:clamp(1.35rem,2.5vw,2.15rem);font-weight:900;'
+        'letter-spacing:-0.02em;color:#0f172a;margin:0 0 12px;'
+        '}'
+        '.pt-grp-row{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;margin-bottom:8px;}'
+        '.pt-grp-hdr{text-align:center;line-height:1.2;color:#111827;}'
+        '.pt-grp-num{display:block;font-size:11px;font-weight:800;}'
+        '.pt-grp-cas{display:block;font-size:8.5px;font-weight:700;color:#334155;}'
+        '.pt-key-legend-box{'
+        'display:grid;grid-template-columns:1fr 1.35fr;gap:12px;align-items:center;'
+        'background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;'
+        '}'
+        '.pt-key-strip{display:flex;align-items:center;justify-content:center;gap:10px;}'
+        '.pt-key-left,.pt-key-right{font-size:8.8px;font-weight:700;color:#1e293b;line-height:1.6;white-space:nowrap;}'
+        '.pt-key-left{text-align:right;}'
+        '.pt-key-right{text-align:left;}'
+        '.pt-key-sample{'
+        'width:72px;border:1.5px solid #64748b;background:#f1f5f9;'
+        'border-radius:4px;padding:4px;text-align:center;flex-shrink:0;'
+        '}'
+        '.pt-key-sample .s-num{font-size:8px;font-weight:700;}'
+        '.pt-key-sample .s-sym{font-size:18px;font-weight:900;line-height:1.05;}'
+        '.pt-key-sample .s-name{font-size:7.6px;font-weight:700;}'
+        '.pt-key-sample .s-mass{font-size:6.8px;color:#334155;}'
+        '.pt-legend-strip{display:flex;flex-direction:column;gap:5px;font-size:8.4px;}'
+        '.pt-legend-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;}'
+        '.pt-state-tag{font-weight:800;}'
+        '.pt-chip{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap;}'
+        '.pt-chip i{display:inline-block;width:9px;height:9px;border:1px solid;border-radius:2px;}'
+        '</style>'
+        '<div class="pt-poster-hdr">'
+        '<h2 class="pt-poster-title">Periodic Table of the Elements</h2>'
+        f'<div class="pt-grp-row">{grp_html}</div>'
+        '<div class="pt-key-legend-box">'
+        '<div class="pt-key-strip">'
+        '<div class="pt-key-left">Atomic Number &rarr;<br>Name &rarr;<br>Shells &rarr;</div>'
+        '<div class="pt-key-sample">'
+        '<div class="s-num">1</div><div class="s-sym">H</div>'
+        '<div class="s-name">Hydrogen</div><div class="s-mass">1.008</div>'
+        '</div>'
+        '<div class="pt-key-right">&larr; Symbol<br>&larr; Atomic Weight</div>'
+        '</div>'
+        '<div class="pt-legend-strip">'
+        '<div class="pt-legend-row">'
+        '<strong>State:</strong>'
+        f'<span class="pt-state-tag" style="color:{STATE_COLORS["gas"]};">GAS</span>'
+        f'<span class="pt-state-tag" style="color:{STATE_COLORS["liquid"]};">LIQUID</span>'
+        f'<span class="pt-state-tag" style="color:{STATE_COLORS["solid"]};">SOLID</span>'
+        f'<span class="pt-state-tag" style="color:{STATE_COLORS["unknown"]};">UNK</span>'
+        '</div>'
+        f'<div class="pt-legend-row">{chips_html}</div>'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
 
 
-def _inject_bulk_tile_css(selected_num: int, matched_nums: set[int], category_filter: str, state_filter: str, has_filter: bool) -> None:
-    rules = [
-        '<style>',
-        '.st-key-pt_grid_host{background:#ffffff;border-radius:14px;padding:14px 16px 20px;overflow-x:auto;}',
-        '.st-key-pt_grid_host [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;min-width:1080px !important;gap:4px !important;}',
-        '.st-key-pt_grid_host [data-testid="column"]{flex:1 1 0 !important;min-width:0 !important;}',
-        '.st-key-pt_grid_host button{min-height:74px !important;padding:3px 2px !important;line-height:1.12 !important;border-radius:3px !important;overflow:hidden !important;}',
-        '.st-key-pt_grid_host button p{font-size:7.6px !important;font-weight:700 !important;white-space:pre !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:100% !important;}',
-    ]
-    for e in ELEMENTS:
-        num = int(e['number'])
-        cat = e.get('category', 'Unknown')
-        bg = CATEGORY_BG.get(cat, DEFAULT_BG)
-        border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
-        fg = _state_color(e)
-        dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
-        sel = num == selected_num
-        outline = '3px solid #0f172a' if sel else f'1px solid {border}'
-        shadow = '0 0 0 2px #ffffff,0 0 0 5px #2563eb' if sel else 'none'
-        op = '0.25' if dimmed else '1'
-        rules.append(
-            f'.st-key-pt_cell_{num} button{{background:{bg} !important;border:{outline} !important;box-shadow:{shadow} !important;opacity:{op} !important;}}'
-            f'.st-key-pt_cell_{num} button p{{color:{fg} !important;}}'
-        )
-    rules.append('</style>')
-    st.html(''.join(rules))
+def _render_base_grid_css() -> None:
+    st.html(
+        '<style>'
+        '.pt-grid-card{background:#ffffff;border-radius:0 0 14px 14px;padding:6px 16px 20px;overflow-x:auto;}'
+        '.pt-grid-card [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;min-width:1080px !important;gap:4px !important;}'
+        '.pt-grid-card [data-testid="column"]{flex:1 1 0 !important;min-width:0 !important;}'
+        '.pt-grid-card [data-testid="stButton"] > button{'
+        'min-height:74px !important;padding:3px 2px !important;line-height:1.12 !important;'
+        'border-radius:3px !important;overflow:hidden !important;pointer-events:auto !important;'
+        '}'
+        '.pt-grid-card [data-testid="stButton"] > button p{'
+        'font-size:7.6px !important;font-weight:700 !important;white-space:pre !important;'
+        'overflow:hidden !important;text-overflow:ellipsis !important;max-width:100% !important;'
+        '}'
+        '</style>'
+    )
 
 
-def _tile_button(element: dict) -> None:
+def _tile_button(element: dict, selected_num: int, dimmed: bool) -> None:
     num = int(element['number'])
+    cat = element.get('category', 'Unknown')
+    border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
+    is_sel = num == selected_num
+
     short_name = str(element['name'])
     if len(short_name) > 10:
         short_name = short_name[:9] + '…'
     label = f"{num}\n{element['symbol']}\n{short_name}\n{element['mass']}"
-    with st.container(key=f'pt_cell_{num}'):
-        st.button(
-            label,
-            key=f'pt_btn_{num}',
-            use_container_width=True,
-            on_click=_select_element,
-            args=(num,),
+
+    clicked = st.button(
+        label,
+        key=f'pt_btn_{num}',
+        use_container_width=True,
+    )
+    if clicked:
+        st.session_state.pt_selected = num
+        try:
+            st.rerun(scope='fragment')
+        except TypeError:
+            st.rerun()
+
+    if is_sel or dimmed:
+        op = '0.28' if (dimmed and not is_sel) else '1'
+        ring = '0 0 0 2px #2563eb' if is_sel else 'none'
+        st.markdown(
+            f'<div style="height:3px;margin-top:-4px;border-radius:2px;'
+            f'background:{border};box-shadow:{ring};opacity:{op};"></div>',
+            unsafe_allow_html=True,
         )
 
 
@@ -182,6 +274,10 @@ def periodic_table_workspace() -> None:
         picked_num = LABEL_TO_NUM[picked]
         if picked_num != int(st.session_state.pt_selected):
             st.session_state.pt_selected = picked_num
+            try:
+                st.rerun(scope='fragment')
+            except TypeError:
+                st.rerun()
     with c_reset:
         st.button('Reset', use_container_width=True, on_click=_reset_filters)
 
@@ -192,47 +288,55 @@ def periodic_table_workspace() -> None:
 
     st.caption(f'Click any tile to inspect · Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements.')
 
-    _inject_bulk_tile_css(selected_num, matched_nums, category_filter, state_filter, has_filter)
+    _render_poster_header_and_key()
 
-    with st.container(key='pt_grid_host'):
-        p1_cols = st.columns(18, gap='small')
-        with p1_cols[0]:
-            if 1 in ELEMENTS_BY_NUM:
-                _tile_button(ELEMENTS_BY_NUM[1])
-        with p1_cols[17]:
-            if 2 in ELEMENTS_BY_NUM:
-                _tile_button(ELEMENTS_BY_NUM[2])
+    st.markdown('<div class="pt-grid-card">', unsafe_allow_html=True)
 
-        for period in range(2, 8):
-            row_cols = st.columns(18, gap='small')
-            by_col = {
-                int(e['column']): e
-                for e in ELEMENTS
-                if int(e.get('row', e.get('period', 1))) == period
-                and not (57 <= int(e['number']) <= 71 or 89 <= int(e['number']) <= 103)
-            }
-            for g in range(1, 19):
-                with row_cols[g - 1]:
-                    if period == 6 and g == 3:
-                        st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">57–71<br>La–Lu</div>', unsafe_allow_html=True)
-                    elif period == 7 and g == 3:
-                        st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">89–103<br>Ac–Lr</div>', unsafe_allow_html=True)
-                    elif g in by_col:
-                        _tile_button(by_col[g])
+    p1_cols = st.columns(18, gap='small')
+    with p1_cols[0]:
+        if 1 in ELEMENTS_BY_NUM:
+            e = ELEMENTS_BY_NUM[1]
+            _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
+    with p1_cols[17]:
+        if 2 in ELEMENTS_BY_NUM:
+            e = ELEMENTS_BY_NUM[2]
+            _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
 
-        st.markdown('**Lanthanides (57–71)**')
-        la_cols = st.columns(18, gap='small')
-        for idx, num in enumerate(range(57, 72)):
-            if num in ELEMENTS_BY_NUM:
-                with la_cols[2 + idx]:
-                    _tile_button(ELEMENTS_BY_NUM[num])
+    for period in range(2, 8):
+        row_cols = st.columns(18, gap='small')
+        by_col = {
+            int(e['column']): e
+            for e in ELEMENTS
+            if int(e.get('row', e.get('period', 1))) == period
+            and not (57 <= int(e['number']) <= 71 or 89 <= int(e['number']) <= 103)
+        }
+        for g in range(1, 19):
+            with row_cols[g - 1]:
+                if period == 6 and g == 3:
+                    st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">57–71<br>La–Lu</div>', unsafe_allow_html=True)
+                elif period == 7 and g == 3:
+                    st.markdown('<div style="font-size:9px;text-align:center;padding-top:20px;color:#334155;">89–103<br>Ac–Lr</div>', unsafe_allow_html=True)
+                elif g in by_col:
+                    e = by_col[g]
+                    _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
 
-        st.markdown('**Actinides (89–103)**')
-        ac_cols = st.columns(18, gap='small')
-        for idx, num in enumerate(range(89, 104)):
-            if num in ELEMENTS_BY_NUM:
-                with ac_cols[2 + idx]:
-                    _tile_button(ELEMENTS_BY_NUM[num])
+    st.markdown('**Lanthanides (57–71)**')
+    la_cols = st.columns(18, gap='small')
+    for idx, num in enumerate(range(57, 72)):
+        if num in ELEMENTS_BY_NUM:
+            e = ELEMENTS_BY_NUM[num]
+            with la_cols[2 + idx]:
+                _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
+
+    st.markdown('**Actinides (89–103)**')
+    ac_cols = st.columns(18, gap='small')
+    for idx, num in enumerate(range(89, 104)):
+        if num in ELEMENTS_BY_NUM:
+            e = ELEMENTS_BY_NUM[num]
+            with ac_cols[2 + idx]:
+                _tile_button(e, selected_num, has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter))
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.divider()
     st.subheader('Element Information')
@@ -271,6 +375,7 @@ def periodic_table_workspace() -> None:
             st.write(f'**Physical state:** {selected["state"]}')
 
 
+_render_base_grid_css()
 periodic_table_workspace()
 
 st.divider()
