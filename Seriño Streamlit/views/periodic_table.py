@@ -139,6 +139,7 @@ def _tile_html(
     col: int,
     row: int,
     selected: bool = False,
+    dimmed: bool = False,
 ) -> str:
     num = int(element['number'])
     sym = html.escape(str(element['symbol']))
@@ -150,7 +151,12 @@ def _tile_html(
     border = CATEGORY_BORDER.get(cat, DEFAULT_BORDER)
     name_color = _state_color(element)
 
-    cls = 'pt-tile is-selected' if selected else 'pt-tile'
+    cls = 'pt-tile'
+    if selected:
+        cls += ' is-selected'
+    if dimmed:
+        cls += ' is-dimmed'
+
     shells_html = f'<span class="pt-shells">{shells}</span>' if shells else ''
     return (
         f'<div class="{cls}" style="grid-column:{col};grid-row:{row};'
@@ -164,7 +170,13 @@ def _tile_html(
     )
 
 
-def render_poster_chart(selected_number: int) -> None:
+def render_poster_chart(
+    selected_number: int,
+    matched_nums: set[int],
+    category_filter: str,
+    state_filter: str,
+    has_filter: bool,
+) -> None:
     chips_html = ''.join(
         f'<span class="pt-chip"><i style="background:{bg};border-color:{bd};"></i>{html.escape(label)}</span>'
         for label, bg, bd in LEGEND_ITEMS
@@ -208,8 +220,9 @@ def render_poster_chart(selected_number: int) -> None:
         '.pt-tile{border:1px solid;border-radius:3px;padding:4px 2px;min-height:82px;'
         'display:flex;flex-direction:column;align-items:center;justify-content:space-between;'
         'box-sizing:border-box;min-width:0;overflow:hidden;}'
+        '.pt-tile.is-dimmed{opacity:0.22;filter:grayscale(0.65);}'
         '.pt-tile.is-selected{outline:3px solid #0f172a;outline-offset:-1px;'
-        'box-shadow:0 0 0 2px #ffffff,0 0 0 5px #2563eb;z-index:3;}'
+        'box-shadow:0 0 0 2px #ffffff,0 0 0 5px #2563eb;opacity:1;filter:none;z-index:3;}'
         '.pt-num{width:100%;text-align:center;font-size:9px;font-weight:700;color:#111827;line-height:1.1;}'
         '.pt-sym{font-size:19px;font-weight:900;color:#0f172a;line-height:1.05;letter-spacing:-0.03em;}'
         '.pt-name{font-size:7.8px;font-weight:700;line-height:1.1;text-align:center;max-width:100%;'
@@ -256,7 +269,8 @@ def render_poster_chart(selected_number: int) -> None:
             continue
         row = int(e.get('row', e.get('period', 1))) + 1
         col = int(e.get('column', 1))
-        parts.append(_tile_html(e, col, row, selected=(num == selected_number)))
+        dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+        parts.append(_tile_html(e, col, row, selected=(num == selected_number), dimmed=dimmed))
 
     parts.append(
         '<div class="pt-series-stub" style="grid-column:3;grid-row:7;">57–71<br>La–Lu</div>'
@@ -268,12 +282,14 @@ def render_poster_chart(selected_number: int) -> None:
     for idx, num in enumerate(range(57, 72)):
         e = ELEMENTS_BY_NUM.get(num)
         if e:
-            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number)))
+            dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 1, selected=(num == selected_number), dimmed=dimmed))
 
     for idx, num in enumerate(range(89, 104)):
         e = ELEMENTS_BY_NUM.get(num)
         if e:
-            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number)))
+            dimmed = has_filter and not _matches_filters(e, matched_nums, category_filter, state_filter)
+            parts.append(_tile_html(e, 4 + idx, 2, selected=(num == selected_number), dimmed=dimmed))
 
     parts.append('</div></div></div>')
     st.html(''.join(parts))
@@ -304,20 +320,26 @@ def periodic_table_workspace() -> None:
     with c_reset:
         st.button('Reset', use_container_width=True, on_click=_reset_filters)
 
-    matched_nums = (
-        {int(e['number']) for e in search_elements(search_query)}
-        if search_query.strip()
-        else set(ELEMENTS_BY_NUM.keys())
-    )
-    filtered_elements = [
-        e for e in ELEMENTS
-        if _matches_filters(e, matched_nums, category_filter, state_filter)
-    ]
+    matched_nums = {int(e['number']) for e in search_elements(search_query)} if search_query.strip() else set(ELEMENTS_BY_NUM.keys())
+    has_filter = len(matched_nums) < len(ELEMENTS) or category_filter != 'All families' or state_filter != 'All states'
+    filtered_elements = [e for e in ELEMENTS if _matches_filters(e, matched_nums, category_filter, state_filter)]
     selected_num = int(st.session_state.pt_selected)
 
     st.caption(f'Showing {len(filtered_elements)} of {len(ELEMENTS)} matching elements · Highlighted: #{selected_num}.')
 
-    render_poster_chart(selected_num)
+    if has_filter and filtered_elements:
+        quick_labels = [f"{e['number']} {e['symbol']}" for e in filtered_elements[:18]]
+        quick_map = {f"{e['number']} {e['symbol']}": int(e['number']) for e in filtered_elements[:18]}
+        picked_quick = st.pills('Matching elements', quick_labels, key='pt_quick_pills')
+        if picked_quick and quick_map[picked_quick] != selected_num:
+            st.session_state.pt_selected = quick_map[picked_quick]
+            selected_num = quick_map[picked_quick]
+            try:
+                st.rerun(scope='fragment')
+            except TypeError:
+                st.rerun()
+
+    render_poster_chart(selected_num, matched_nums, category_filter, state_filter, has_filter)
 
     st.divider()
     st.subheader('Element Information')
