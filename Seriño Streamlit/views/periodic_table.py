@@ -85,119 +85,185 @@ def render_periodic_table():
             """
         )
 
-    table_html = """
-    <style>
+table_html = """
+<style>
+    .periodic-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .periodic-table {
+        display: grid;
+        grid-template-columns: 32px repeat(18, minmax(0, 1fr));
+        grid-template-rows: 25px repeat(9, 105px);
+        gap: 5px;
+        width: 100%;
+        min-width: 850px;
+        box-sizing: border-box;
+    }
+
+    .axis-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #AEB9C8;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .element {
+        border: 1px solid;
+        border-radius: 7px;
+        padding: 5px 3px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .atomic-number {
+        align-self: flex-start;
+        font-size: 10px;
+        color: #AEB9C8;
+    }
+
+    .symbol {
+        font-size: clamp(15px, 1.6vw, 23px);
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .element-name {
+        font-size: clamp(7px, 0.7vw, 10px);
+        color: var(--text-color);
+        overflow-wrap: anywhere;
+    }
+
+    .atomic-mass {
+        font-size: 9px;
+        color: #AEB9C8;
+    }
+
+    .periodic-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+        margin-top: 18px;
+        padding: 15px;
+        border-top: 1px solid #66708555;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: var(--text-color);
+    }
+
+    .legend-color {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
         .periodic-table {
-            display: grid;
-            grid-template-columns: repeat(18, minmax(0, 1fr));
-            grid-template-rows: repeat(9, 105px);
-            gap: 5px;
-            width: 100%;
-            box-sizing: border-box;
+            grid-template-rows: 22px repeat(9, 75px);
+            gap: 3px;
         }
 
         .element {
-            border: 1px solid;
-            border-radius: 7px;
-            padding: 5px 3px;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            text-align: center;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
-
-        .atomic-number {
-            align-self: flex-start;
-            font-size: 10px;
-            color: #aeb9c8;
-        }
-
-        .symbol {
-            font-size: clamp(15px, 1.6vw, 23px);
-            font-weight: 800;
-            line-height: 1;
+            padding: 3px 1px;
         }
 
         .element-name {
-            font-size: clamp(7px, 0.7vw, 10px);
-            color: var(--text-color);
-            overflow-wrap: anywhere;
+            display: none;
         }
 
         .atomic-mass {
-            font-size: 9px;
-            color: #aeb9c8;
+            font-size: 7px;
         }
+    }
+</style>
 
-        .periodic-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px 18px;
-            margin-top: 18px;
-            padding: 15px;
-            border-top: 1px solid #66708555;
-        }
+<div class="periodic-wrapper">
+<div class="periodic-table">
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 12px;
-            color: var(--text-color);
-        }
-
-        .legend-color {
-            width: 11px;
-            height: 11px;
-            border-radius: 3px;
-            flex-shrink: 0;
-        }
-
-        @media (max-width: 900px) {
-            .periodic-table {
-                grid-template-rows: repeat(9, 75px);
-                gap: 3px;
-            }
-
-            .element {
-                padding: 3px 1px;
-            }
-
-            .element-name {
-                display: none;
-            }
-
-            .atomic-mass {
-                font-size: 7px;
-            }
-        }
-    </style>
-
-    <div class="periodic-table">
-    """ + ''.join(tiles) + """
+    <div class="axis-label" style="grid-column:1;grid-row:1;">
+        P
     </div>
+"""
 
-    <div class="periodic-legend">
+# Group labels: 1–18
+for group in range(1, 19):
+    table_html += f"""
+    <div class="axis-label"
+         style="grid-column:{group + 1};grid-row:1;">
+        {group}
+    </div>
     """
 
-    for category, color in CATEGORY_COLORS.items():
+# Period labels: 1–7
+for period in range(1, 8):
+    table_html += f"""
+    <div class="axis-label"
+         style="grid-column:1;grid-row:{period + 1};">
+        {period}
+    </div>
+    """
 
-        table_html += f"""
-        <div class="legend-item">
-            <span class="legend-color"
-                  style="background:{color};">
-            </span>
-            {html.escape(category)}
-        </div>
-        """
+# Shift element columns to accommodate the period labels.
+for element in ELEMENTS:
+    number = element['number']
+    symbol = html.escape(str(element['symbol']))
+    name = html.escape(str(element['name']))
+    mass = html.escape(str(element['mass']))
 
-    table_html += "</div>"
+    category = element.get('category', 'Unknown')
+    color = CATEGORY_COLORS.get(category, DEFAULT_COLOR)
 
-    st.html(table_html)
+    row = element.get('row', element.get('period', 1))
+    column = element.get('column', 1)
+
+    table_html += f"""
+    <div class="element"
+         style="
+            grid-column:{column + 1};
+            grid-row:{row + 1};
+            background:{color}22;
+            border-color:{color};
+         ">
+        <span class="atomic-number">{number}</span>
+        <span class="symbol" style="color:{color};">{symbol}</span>
+        <span class="element-name">{name}</span>
+        <span class="atomic-mass">{mass}</span>
+    </div>
+    """
+
+table_html += """
+</div>
+</div>
+
+<div class="periodic-legend">
+"""
+
+for category, color in CATEGORY_COLORS.items():
+    table_html += f"""
+    <div class="legend-item">
+        <span class="legend-color" style="background:{color};"></span>
+        {html.escape(category)}
+    </div>
+    """
+
+table_html += "</div>"
+
+st.html(table_html)
 
 
 # ============================================================
