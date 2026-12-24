@@ -270,386 +270,208 @@ def _tile_html(
 
 
 def render_poster_chart(selected_number: int) -> None:
-    chips_html = "".join(
-        f'<span class="pt-chip">'
-        f'<i style="background:{background};border-color:{border};"></i>'
-        f"{html.escape(label)}"
-        f"</span>"
-        for label, background, border in LEGEND_ITEMS
-    )
-
-    group_headers_html = "".join(
-        f'<div class="pt-grp-hdr">'
-        f'<span class="pt-grp-num">{group}</span>'
-        f'<span class="pt-grp-cas">{GROUP_LABELS[group]}</span>'
-        f"</div>"
-        for group in range(1, 19)
-    )
-
-    parts = [
+    st.markdown(
         """
         <style>
-        .pt-poster-wrap {
-            background: #ffffff;
-            color: #111827;
-            border-radius: 14px;
-            padding: 22px 18px 26px;
-            box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
-            overflow-x: auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .pt-poster-inner {
-            min-width: 1040px;
-        }
-
-        .pt-poster-title {
+        .pt-axis {
             text-align: center;
-            font-size: clamp(1.35rem, 2.5vw, 2.15rem);
-            font-weight: 900;
-            letter-spacing: -0.02em;
-            color: #0f172a;
-            margin: 0 0 14px;
-        }
-
-        .pt-top-meta {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 10px;
-        }
-
-        .pt-inset-box {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 12px 18px;
-        }
-
-        .pt-key-strip {
-            display: grid;
-            grid-template-columns: auto 76px auto;
-            gap: 10px;
-            align-items: stretch;
-        }
-
-        .pt-key-left,
-        .pt-key-right,
-        .pt-key-sample {
-            display: grid;
-            grid-template-rows: repeat(5, 16px);
-            align-items: center;
-        }
-
-        .pt-key-left,
-        .pt-key-right {
-            font-size: 9px;
-            font-weight: 700;
-            color: #1e293b;
-            white-space: nowrap;
-        }
-
-        .pt-key-left {
-            text-align: right;
-        }
-
-        .pt-key-right {
-            text-align: left;
-        }
-
-        .pt-key-sample {
-            width: 76px;
-            border: 1.5px solid #64748b;
-            background: #f1f5f9;
-            border-radius: 4px;
-            padding: 4px;
-            text-align: center;
-            box-sizing: border-box;
-        }
-
-        .pt-key-sample .s-num {
-            font-size: 8px;
-            font-weight: 700;
-        }
-
-        .pt-key-sample .s-sym {
-            font-size: 18px;
-            font-weight: 900;
-            line-height: 1;
-        }
-
-        .pt-key-sample .s-name {
-            font-size: 7.6px;
-            font-weight: 700;
-        }
-
-        .pt-key-sample .s-mass,
-        .pt-key-sample .s-shells {
-            font-size: 7px;
-            color: #334155;
-        }
-
-        .pt-legend-strip {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            font-size: 8.4px;
-        }
-
-        .pt-legend-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 4px 9px;
-        }
-
-        .pt-state-tag {
-            font-weight: 800;
-        }
-
-        .pt-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .pt-chip i {
-            display: inline-block;
-            width: 9px;
-            height: 9px;
-            border: 1px solid;
-            border-radius: 2px;
-        }
-
-        .pt-main-grid {
-            display: grid;
-            grid-template-columns: repeat(18, minmax(0, 1fr));
-            gap: 4px;
-            align-items: stretch;
-        }
-
-        .pt-grp-hdr {
-            text-align: center;
-            line-height: 1.2;
-            padding: 2px 0 6px;
-            color: #111827;
-        }
-
-        .pt-grp-num {
-            display: block;
             font-size: 11px;
             font-weight: 800;
+            color: var(--text-color);
+            padding: 5px 0;
         }
 
-        .pt-grp-cas {
-            display: block;
-            font-size: 8.5px;
+        .pt-group {
+            font-size: 10px;
+            text-align: center;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .pt-group small {
+            font-size: 8px;
+            opacity: 0.7;
+        }
+
+        div[class*="st-key-pt_btn_"] button {
+            min-height: 88px;
+            height: 88px;
+            padding: 3px 1px;
+            border-radius: 5px;
+            white-space: pre-line;
+            line-height: 1.25;
+            font-size: 10px;
             font-weight: 700;
-            color: #334155;
         }
 
-        .pt-tile {
-            border: 1px solid;
-            border-radius: 3px;
-            padding: 4px 2px;
-            min-height: 82px;
+        div[class*="st-key-pt_btn_"] button p {
+            font-size: 10px;
+            line-height: 1.25;
+        }
+
+        div[class*="st-key-pt_btn_"] button:hover {
+            border: 2px solid #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .pt-legend {
             display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            box-sizing: border-box;
-            min-width: 0;
-            overflow: hidden;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            padding: 14px 0;
         }
 
-        .pt-tile.is-selected {
-            outline: 3px solid #0f172a;
-            outline-offset: -1px;
-            box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #2563eb;
-            z-index: 3;
-        }
-
-        .pt-num {
-            width: 100%;
-            text-align: center;
-            font-size: 9px;
-            font-weight: 700;
-            color: #111827;
-            line-height: 1.1;
-        }
-
-        .pt-sym {
-            font-size: 19px;
-            font-weight: 900;
-            color: #0f172a;
-            line-height: 1.05;
-            letter-spacing: -0.03em;
-        }
-
-        .pt-name {
-            font-size: 7.8px;
-            font-weight: 700;
-            line-height: 1.1;
-            text-align: center;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .pt-mass {
-            font-size: 7.1px;
-            font-weight: 600;
-            color: #1f2937;
-            line-height: 1.1;
-        }
-
-        .pt-shells {
-            font-size: 6.5px;
-            font-weight: 600;
-            color: #334155;
-            line-height: 1.1;
-        }
-
-        .pt-series-stub {
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            border-radius: 3px;
+        .pt-legend-item {
             display: flex;
-            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            font-size: 8.2px;
-            font-weight: 700;
-            color: #1e293b;
-            text-align: center;
-            padding: 4px 2px;
-            gap: 2px;
+            gap: 6px;
+            font-size: 11px;
         }
 
-        .pt-fblock-grid {
-            display: grid;
-            grid-template-columns: repeat(18, minmax(0, 1fr));
-            gap: 4px;
-            margin-top: 16px;
+        .pt-legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
         }
         </style>
         """,
-        '<div class="pt-poster-wrap">',
-        '<div class="pt-poster-inner">',
-        '<h2 class="pt-poster-title">Periodic Table of the Elements</h2>',
-        '<div class="pt-top-meta">',
-        '<div class="pt-inset-box">',
-        '<div class="pt-key-strip">',
-        '<div class="pt-key-left">',
-        '<span style="grid-row:1;">Atomic number &rarr;</span>',
-        '<span style="grid-row:3;">Name &rarr;</span>',
-        '<span style="grid-row:5;">Shells &rarr;</span>',
-        "</div>",
-        '<div class="pt-key-sample">',
-        '<div class="s-num">1</div>',
-        '<div class="s-sym">H</div>',
-        '<div class="s-name">Hydrogen</div>',
-        '<div class="s-mass">1.008</div>',
-        '<div class="s-shells">1</div>',
-        "</div>",
-        '<div class="pt-key-right">',
-        '<span style="grid-row:2;">&larr; Symbol</span>',
-        '<span style="grid-row:4;">&larr; Atomic weight</span>',
-        "</div>",
-        "</div>",
-        '<div class="pt-legend-strip">',
-        '<div class="pt-legend-row">',
-        "<strong>State:</strong>",
-        (
-            f'<span class="pt-state-tag" '
-            f'style="color:{STATE_COLORS["gas"]};">GAS</span>'
-        ),
-        (
-            f'<span class="pt-state-tag" '
-            f'style="color:{STATE_COLORS["liquid"]};">LIQUID</span>'
-        ),
-        (
-            f'<span class="pt-state-tag" '
-            f'style="color:{STATE_COLORS["solid"]};">SOLID</span>'
-        ),
-        (
-            f'<span class="pt-state-tag" '
-            f'style="color:{STATE_COLORS["unknown"]};">UNK</span>'
-        ),
-        "</div>",
-        f'<div class="pt-legend-row">{chips_html}</div>',
-        "</div>",
-        "</div>",
-        "</div>",
-        f'<div class="pt-main-grid">{group_headers_html}',
-    ]
-
-    for element in ELEMENTS:
-        number = int(element["number"])
-
-        if 57 <= number <= 71 or 89 <= number <= 103:
-            continue
-
-        row = int(element.get("row", element.get("period", 1))) + 1
-        col = int(element.get("column", 1))
-
-        parts.append(
-            _tile_html(
-                element,
-                col,
-                row,
-                selected=(number == selected_number),
-            )
-        )
-
-    parts.append(
-        '<div class="pt-series-stub" '
-        'style="grid-column:3;grid-row:7;">'
-        "57–71<br>La–Lu</div>"
-        '<div class="pt-series-stub" '
-        'style="grid-column:3;grid-row:8;">'
-        "89–103<br>Ac–Lr</div>"
+        unsafe_allow_html=True,
     )
 
-    parts.append('</div><div class="pt-fblock-grid">')
+    # Group labels
+    group_columns = st.columns(18, gap="small")
 
-    for index, number in enumerate(range(57, 72)):
-        element = ELEMENTS_BY_NUM.get(number)
-
-        if element:
-            parts.append(
-                _tile_html(
-                    element,
-                    4 + index,
-                    1,
-                    selected=(number == selected_number),
-                )
+    for group, column in enumerate(group_columns, start=1):
+        with column:
+            st.markdown(
+                f"""
+                <div class="pt-group">
+                    {group}<br>
+                    <small>{GROUP_LABELS[group]}</small>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
 
-    for index, number in enumerate(range(89, 104)):
-        element = ELEMENTS_BY_NUM.get(number)
-
-        if element:
-            parts.append(
-                _tile_html(
-                    element,
-                    4 + index,
-                    2,
-                    selected=(number == selected_number),
-                )
+    # Main periodic table
+    for period in range(1, 8):
+        period_elements = {
+            int(element.get("column", 1)): element
+            for element in ELEMENTS
+            if int(element.get("row", element.get("period", 1))) == period
+            and not (
+                57 <= int(element["number"]) <= 71
+                or 89 <= int(element["number"]) <= 103
             )
+        }
 
-    parts.append("</div></div></div>")
+        columns = st.columns(18, gap="small")
 
-    st.html("".join(parts))
+        for group, column in enumerate(columns, start=1):
+            element = period_elements.get(group)
+
+            with column:
+                if element is None:
+                    st.empty()
+                    continue
+
+                number = int(element["number"])
+                symbol = element["symbol"]
+                name = element["name"]
+                mass = element["mass"]
+
+                category = element.get("category", "Unknown")
+                background = CATEGORY_BG.get(category, DEFAULT_BG)
+                border = CATEGORY_BORDER.get(category, DEFAULT_BORDER)
+
+                is_selected = number == selected_number
+
+                st.markdown(
+                    f"""
+                    <style>
+                    div[class*="st-key-pt_btn_{number}"] button {{
+                        background: {background} !important;
+                        border: {"3px solid #2563eb" if is_selected else f"1px solid {border}"} !important;
+                        color: #111827 !important;
+                    }}
+                    </style>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                with st.container(key=f"pt_btn_{number}"):
+                    if st.button(
+                        f"{number}\n{symbol}\n{name}\n{mass}",
+                        key=f"element_select_{number}",
+                        use_container_width=True,
+                    ):
+                        st.session_state.pt_selected = number
+                        st.rerun()
+
+    # Lanthanides and actinides
+    st.markdown("")
+
+    for series_name, start, end in [
+        ("Lanthanides", 57, 71),
+        ("Actinides", 89, 103),
+    ]:
+        st.caption(series_name)
+
+        columns = st.columns(18, gap="small")
+
+        for index, number in enumerate(range(start, end + 1)):
+            element = ELEMENTS_BY_NUM.get(number)
+
+            if not element:
+                continue
+
+            category = element.get("category", "Unknown")
+            background = CATEGORY_BG.get(category, DEFAULT_BG)
+            border = CATEGORY_BORDER.get(category, DEFAULT_BORDER)
+
+            is_selected = number == selected_number
+
+            with columns[index + 3]:
+                st.markdown(
+                    f"""
+                    <style>
+                    div[class*="st-key-pt_btn_{number}"] button {{
+                        background: {background} !important;
+                        border: {"3px solid #2563eb" if is_selected else f"1px solid {border}"} !important;
+                        color: #111827 !important;
+                    }}
+                    </style>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                with st.container(key=f"pt_btn_{number}"):
+                    if st.button(
+                        f"{number}\n{element['symbol']}\n{element['name']}\n{element['mass']}",
+                        key=f"element_select_{number}",
+                        use_container_width=True,
+                    ):
+                        st.session_state.pt_selected = number
+                        st.rerun()
+
+    # Category legend
+    st.markdown("### Element Categories")
+
+    legend_html = '<div class="pt-legend">'
+
+    for label, background, border in LEGEND_ITEMS:
+        legend_html += f"""
+        <div class="pt-legend-item">
+            <span class="pt-legend-color"
+                style="background:{background};border:1px solid {border};">
+            </span>
+            {html.escape(label)}
+        </div>
+        """
+
+    legend_html += "</div>"
+
+    st.html(legend_html)
 
 
 @st.fragment
