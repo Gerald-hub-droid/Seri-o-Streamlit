@@ -148,39 +148,51 @@ def render_reference_chart(selected_number: int) -> None:
             background: #ffffff;
             color: #111827;
             border-radius: 14px;
-            padding: 22px 20px 26px;
+            padding: 28px 26px 32px;
             box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35);
             overflow-x: auto;
         }
         .pt-poster-title {
             text-align: center;
-            font-size: clamp(1.5rem, 3.2vw, 2.55rem);
+            font-size: clamp(1.6rem, 3vw, 2.5rem);
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #0f172a;
-            margin: 0 0 18px;
+            margin: 0 0 22px;
         }
         .pt-chart-grid {
             display: grid;
-            grid-template-columns: repeat(18, minmax(56px, 1fr));
-            row-gap: 6px;
-            column-gap: 3px;
-            min-width: 1060px;
+            grid-template-columns: repeat(18, minmax(66px, 1fr));
+            grid-template-rows:
+                auto
+                minmax(96px, auto)
+                minmax(96px, auto)
+                minmax(96px, auto)
+                minmax(96px, auto)
+                minmax(96px, auto)
+                minmax(96px, auto)
+                minmax(96px, auto)
+                26px
+                minmax(96px, auto)
+                minmax(96px, auto);
+            row-gap: 8px;
+            column-gap: 5px;
+            min-width: 1280px;
         }
         .pt-grp-hdr {
             text-align: center;
-            line-height: 1.2;
-            padding: 4px 0 8px;
+            line-height: 1.25;
+            padding: 4px 0 10px;
             color: #111827;
         }
-        .pt-grp-num { display: block; font-size: 11px; font-weight: 800; }
-        .pt-grp-cas { display: block; font-size: 9.5px; font-weight: 700; color: #334155; margin-top: 1px; }
+        .pt-grp-num { display: block; font-size: 11.5px; font-weight: 800; }
+        .pt-grp-cas { display: block; font-size: 9.5px; font-weight: 700; color: #334155; margin-top: 2px; }
 
         .pt-tile {
             border: 1px solid;
-            border-radius: 3px;
-            padding: 4px 3px 5px;
-            min-height: 82px;
+            border-radius: 4px;
+            padding: 5px 4px 6px;
+            min-height: 94px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -196,21 +208,21 @@ def render_reference_chart(selected_number: int) -> None:
         .pt-num {
             width: 100%;
             text-align: center;
-            font-size: 9.5px;
+            font-size: 10px;
             font-weight: 700;
             color: #111827;
             line-height: 1.1;
         }
         .pt-sym {
-            font-size: 20px;
+            font-size: 22px;
             font-weight: 900;
             color: #0f172a;
             line-height: 1.05;
             letter-spacing: -0.03em;
-            margin: 1px 0;
+            margin: 2px 0;
         }
         .pt-name {
-            font-size: 8.2px;
+            font-size: 8.8px;
             font-weight: 700;
             line-height: 1.15;
             text-align: center;
@@ -220,75 +232,77 @@ def render_reference_chart(selected_number: int) -> None:
             white-space: nowrap;
         }
         .pt-mass {
-            font-size: 7.6px;
+            font-size: 8px;
             font-weight: 600;
             color: #1f2937;
             line-height: 1.15;
         }
         .pt-shells {
-            font-size: 7px;
+            font-size: 7.4px;
             font-weight: 600;
             color: #334155;
-            line-height: 1.1;
+            line-height: 1.15;
             letter-spacing: -0.02em;
         }
 
         .pt-series-stub {
             border: 1px solid #cbd5e1;
             background: #f8fafc;
-            border-radius: 3px;
+            border-radius: 4px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 9px;
+            font-size: 9.5px;
             font-weight: 700;
             color: #1e293b;
             text-align: center;
-            padding: 4px 2px;
-            gap: 2px;
+            padding: 6px 4px;
+            gap: 3px;
         }
 
         .pt-key-box {
             grid-column: 3 / 13;
             grid-row: 2 / 4;
             display: grid;
-            grid-template-columns: minmax(110px, 1fr) auto minmax(110px, 1fr);
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            column-gap: 14px;
-            padding: 8px 18px;
+            column-gap: 20px;
+            padding: 14px 28px;
+            margin: 4px 12px;
             background: #ffffff;
+            border-radius: 8px;
         }
         .pt-key-left {
             text-align: right;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             color: #1e293b;
-            line-height: 2.05;
+            line-height: 2.25;
             white-space: nowrap;
         }
         .pt-key-right {
             text-align: left;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             color: #1e293b;
-            line-height: 2.05;
+            line-height: 2.25;
             white-space: nowrap;
         }
         .pt-key-sample {
-            width: 88px;
+            width: 96px;
             border: 1.5px solid #64748b;
             background: #f1f5f9;
-            border-radius: 4px;
-            padding: 6px 5px;
+            border-radius: 5px;
+            padding: 8px 6px;
             text-align: center;
             flex-shrink: 0;
         }
-        .pt-key-sample .s-num { font-size: 9.5px; font-weight: 700; }
-        .pt-key-sample .s-sym { font-size: 24px; font-weight: 900; line-height: 1.1; }
-        .pt-key-sample .s-name { font-size: 9.5px; font-weight: 700; margin-top: 1px; }
-        .pt-key-sample .s-mass { font-size: 8.5px; color: #334155; margin-top: 1px; }
-        .pt-key-sample .s-sh { font-size: 8px; color: #475569; margin-top: 1px; }
+        .pt-key-sample .s-num { font-size: 10px; font-weight: 700; }
+        .pt-key-sample .s-sym { font-size: 26px; font-weight: 900; line-height: 1.1; }
+        .pt-key-sample .s-name { font-size: 10px; font-weight: 700; margin-top: 2px; }
+        .pt-key-sample .s-mass { font-size: 9px; color: #334155; margin-top: 2px; }
+        .pt-key-sample .s-sh { font-size: 8.5px; color: #475569; margin-top: 2px; }
 
         .pt-legend-panel {
             grid-column: 3 / 18;
@@ -296,39 +310,43 @@ def render_reference_chart(selected_number: int) -> None:
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 10px;
-            padding: 12px 18px 8px;
-            font-size: 10px;
+            gap: 14px;
+            padding: 18px 26px;
+            margin: 8px 10px;
+            font-size: 11px;
             color: #111827;
-            background: #ffffff;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
         }
         .pt-legend-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            column-gap: 14px;
-            row-gap: 8px;
+            column-gap: 18px;
+            row-gap: 10px;
         }
         .pt-state-tag { font-weight: 800; letter-spacing: 0.04em; }
         .pt-chip {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             font-weight: 600;
             white-space: nowrap;
         }
         .pt-chip i {
             display: inline-block;
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
             border: 1px solid;
-            border-radius: 2px;
+            border-radius: 3px;
             flex-shrink: 0;
         }
 
         .pt-fblock-spacer {
             grid-column: 1 / -1;
-            height: 22px;
+            grid-row: 9;
+            height: 26px;
         }
         </style>
         <div class="pt-poster-wrap">
