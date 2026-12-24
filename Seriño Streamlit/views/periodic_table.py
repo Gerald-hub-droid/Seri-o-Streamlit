@@ -119,7 +119,7 @@ def _state_color(element: dict) -> str:
 
 def _matches_filters(
     element: dict,
-    matched_nums: set[int],
+    matched_nums: set,
     category_filter: str,
     state_filter: str,
 ) -> bool:
@@ -170,11 +170,10 @@ def _base_periodic_table_css() -> str:
         ".pt-banner-sub{font-size:12px;color:#475569;margin-top:3px;}"
         ".pt-selected-pill{font-size:12px;font-weight:800;color:#0F172A;background:#FFFFFF;border:1.5px solid #2563EB;"
         "border-radius:999px;padding:5px 12px;}"
-        ".pt-group-hdr{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.15;"
-        "padding:4px 0 10px 0;min-height:36px;display:flex;flex-direction:column;justify-content:flex-end;"
-        "background:linear-gradient(180deg,transparent 0%,transparent 78%,rgba(96,165,250,0.85) 78%,rgba(96,165,250,0.85) 100%) "
-        "center/1.5px 100% no-repeat;}"
+        ".pt-group-hdr{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.1;"
+        "padding:4px 0 2px 0;}"
         ".pt-group-hdr span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:1px;}"
+        ".pt-hdr-rail{font-size:9px;line-height:0.85;color:#60A5FA;margin-top:2px;user-select:none;}"
         "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_']){"
         "gap:2px !important;margin-bottom:4px !important;align-items:flex-start !important;}"
         "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}"
@@ -260,7 +259,11 @@ def _render_element_button(element: dict, visible_numbers: set):
 
 
 def _render_group_header(group: int):
-    st.markdown(f'<div class="pt-group-hdr">{group}<span>{GROUP_LABELS[group]}</span></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="pt-group-hdr">{group}<span>{GROUP_LABELS[group]}</span>'
+        f'<div class="pt-hdr-rail">│<br>↓</div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_poster_chart(selected_number: int, visible_numbers: set):
