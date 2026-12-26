@@ -237,7 +237,12 @@ def _base_css() -> str:
         row-gap:0 !important;
         column-gap:0 !important;
         margin:0 !important;
+        margin-bottom:-1px !important;
         padding:0 !important;
+        min-height:48px !important;
+        height:48px !important;
+        line-height:0 !important;
+        overflow:hidden !important;
     }
     .st-key-sdk_grid_box [data-testid="stColumn"],
     .st-key-sdk_grid_box [data-testid="stElementContainer"],
@@ -254,9 +259,10 @@ def _base_css() -> str:
     .st-key-sdk_countdown_slot > div,
     .st-key-sdk_countdown_slot [data-testid="stMarkdown"]{
         position:absolute !important;
-        inset:0 !important;
-        width:100% !important;
-        height:100% !important;
+        top:0 !important;
+        left:0 !important;
+        right:0 !important;
+        height:436px !important;
         z-index:40 !important;
         pointer-events:none !important;
         margin:0 !important;
@@ -324,8 +330,15 @@ def _inject_css(
             if not is_counting and val != 0 and val != sol[r][c]:
                 bg, fg = "#7F1D1D", "#FECACA"
 
-            bt = "none" if r == 0 else ("2px solid #94A3B8" if r in (3, 6) else "1px solid #334155")
-            bl = "none" if c == 0 else ("2px solid #94A3B8" if c in (3, 6) else "1px solid #334155")
+            if r in (3, 6) and c in (3, 6):
+                box_shadow = "inset 2px 2px 0 #94A3B8"
+            elif r in (3, 6):
+                box_shadow = "inset 0 2px 0 #94A3B8"
+            elif c in (3, 6):
+                box_shadow = "inset 2px 0 0 #94A3B8"
+            else:
+                box_shadow = "none"
+
             fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "20px"
             extra_btn = "pointer-events:none !important;" if is_counting else ""
 
@@ -334,9 +347,10 @@ def _inject_css(
                 f".st-key-sdk_c_{r}_{c} > div{{width:100% !important;height:100% !important;margin:0 !important;padding:0 !important;}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
-                f"border-top:{bt} !important;border-left:{bl} !important;border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;width:100% !important;height:48px !important;min-height:48px !important;max-height:48px !important;"
-                f"padding:0 !important;margin:0 !important;box-shadow:none !important;display:flex !important;align-items:center !important;justify-content:center !important;{extra_btn}}}"
+                f"border:none !important;border-radius:0 !important;"
+                f"width:100% !important;height:48px !important;min-height:48px !important;max-height:48px !important;"
+                f"padding:0 !important;margin:0 !important;box-shadow:{box_shadow} !important;"
+                f"display:flex !important;align-items:center !important;justify-content:center !important;{extra_btn}}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{color:{fg} !important;font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
             )
 
