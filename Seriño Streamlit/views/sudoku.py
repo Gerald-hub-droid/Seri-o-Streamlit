@@ -8,7 +8,7 @@ from core.ui import setup_page
 
 
 # =========================================================
-# PAGE SETUP
+# PAGE CONFIGURATION
 # =========================================================
 
 setup_page(
@@ -20,109 +20,44 @@ setup_page(
 
 
 # =========================================================
-# SUDOKU ENGINE
+# SUDOKU GENERATOR
 # =========================================================
 
-def get_candidates(board, row, col):
-    used = set(board[row])
-    used.update(board[r][col] for r in range(9))
-
-    box_row = (row // 3) * 3
-    box_col = (col // 3) * 3
-
-    for r in range(box_row, box_row + 3):
-        for c in range(box_col, box_col + 3):
-            used.add(board[r][c])
-
-    return [n for n in range(1, 10) if n not in used]
-
-
-def find_empty_cell(board):
-    best = None
-    best_options = None
-
-    for row in range(9):
-        for col in range(9):
-            if board[row][col] == 0:
-                options = get_candidates(board, row, col)
-
-                if not options:
-                    return row, col, []
-
-                if best_options is None or len(options) < len(best_options):
-                    best = (row, col)
-                    best_options = options
-
-                    if len(options) == 1:
-                        return row, col, options
-
-    if best is None:
-        return None
-
-    return best[0], best[1], best_options
-
-
-def solve_board(board, randomize=False):
-    empty = find_empty_cell(board)
-
-    if empty is None:
-        return True
-
-    row, col, options = empty
-
-    if randomize:
-        random.shuffle(options)
-
-    for number in options:
-        board[row][col] = number
-
-        if solve_board(board, randomize):
-            return True
-
-        board[row][col] = 0
-
-    return False
-
-
-def count_solutions(board, limit=2):
-    empty = find_empty_cell(board)
-
-    if empty is None:
-        return 1
-
-    row, col, options = empty
-
-    if not options:
-        return 0
-
-    total = 0
-
-    for number in options:
-        board[row][col] = number
-        total += count_solutions(board, limit - total)
-        board[row][col] = 0
-
-        if total >= limit:
-            return total
-
-    return total
-
-
 def generate_solution():
-    board = [[0 for _ in range(9)] for _ in range(9)]
-    solve_board(board, randomize=True)
-    return board
+    """Generate a complete valid Sudoku solution."""
+
+    base = 3
+    side = base * base
+
+    def pattern(row, col):
+        return (base * (row % base) + row // base + col) % side
+
+    def shuffled_groups():
+        groups = [
+            [base * group + i for i in random.sample(range(base), base)]
+            for group in random.sample(range(base), base)
+        ]
+        return [item for group in groups for item in group]
+
+    rows = shuffled_groups()
+    cols = shuffled_groups()
+    numbers = random.sample(range(1, 10), 9)
+
+    return [
+        [numbers[pattern(r, c)] for c in cols]
+        for r in rows
+    ]
 
 
 def generate_puzzle(difficulty):
     solution = generate_solution()
     puzzle = [row[:] for row in solution]
 
-    holes = {
-        "Easy": 36,
-        "Medium": 45,
-        "Hard": 52,
-    }[difficulty]
+    empty_cells = {
+        "Easy": 40,
+        "Medium": 48,
+        "Hard": 54,
+    }
 
     positions = [
         (r, c)
@@ -131,27 +66,15 @@ def generate_puzzle(difficulty):
     ]
 
     random.shuffle(positions)
-    removed = 0
 
-    for row, col in positions:
-        if removed >= holes:
-            break
-
-        original = puzzle[row][col]
-        puzzle[row][col] = 0
-
-        test_board = [line[:] for line in puzzle]
-
-        if count_solutions(test_board) == 1:
-            removed += 1
-        else:
-            puzzle[row][col] = original
+    for r, c in positions[:empty_cells[difficulty]]:
+        puzzle[r][c] = 0
 
     return puzzle, solution
 
 
 # =========================================================
-# SESSION STATE AND GAME CALLBACKS
+# GAME STATE
 # =========================================================
 
 def reset_game():
@@ -164,96 +87,97 @@ def reset_game():
 
     st.session_state.sdk_puzzle = puzzle
     st.session_state.sdk_solution = solution
-    st.session_state.sdk_difficulty = difficulty
-    st.session_state.sdk_started = time.time()
-    st.session_state.sdk_completed = False
-    st.session_state.sdk_revealed = False
-    st.session_state.sdk_incorrect = 0
-    st.session_state.sdk_empty = 0
+    st.session_state.sdk_values = [row[:] for row in puzzle]
 
-    for r in range(9):
-        for c in range(9):
-            st.session_state[f"sdk_cell_{r}_{c}"] = puzzle[r][c]
-
-
-def current_board():
-    return [
-        [
-            int(st.session_state.get(f"sdk_cell_{r}_{c}", 0) or 0)
-            for c in range(9)
-        ]
-        for r in range(9)
+    st.session_state.sdk_notes = [
+        [set() for _ in range(9)]
+        for _ in range(9)
     ]
 
+    st.session_state.sdk_selected = None
+    st.session_state.sdk_mistakes = 0
+    st.session_state.sdk_note_mode = False
+    st.session_state.sdk_game_over = False
+    st.session_state.sdk_won = False
+    st.session_state.sdk_started = time.time()
 
-def give_hint():
-    if st.session_state.sdk_completed:
-        return
-
-    board = current_board()
-    solution = st.session_state.sdk_solution
-    choices = []
-
-    for r in range(9):
-        for c in range(9):
-            if st.session_state.sdk_puzzle[r][c] == 0:
-                if board[r][c] != solution[r][c]:
-                    choices.append((r, c))
-
-    if choices:
-        r, c = random.choice(choices)
-        st.session_state[f"sdk_cell_{r}_{c}"] = solution[r][c]
-
-
-def check_answers():
-    board = current_board()
-    solution = st.session_state.sdk_solution
-
-    incorrect = 0
-    empty = 0
-
-    for r in range(9):
-        for c in range(9):
-            if board[r][c] == 0:
-                empty += 1
-            elif board[r][c] != solution[r][c]:
-                incorrect += 1
-
-    st.session_state.sdk_incorrect = incorrect
-    st.session_state.sdk_empty = empty
-
-    if incorrect == 0 and empty == 0:
-        st.session_state.sdk_completed = True
-
-
-def reveal_solution():
-    for r in range(9):
-        for c in range(9):
-            st.session_state[f"sdk_cell_{r}_{c}"] = (
-                st.session_state.sdk_solution[r][c]
-            )
-
-    st.session_state.sdk_revealed = True
-    st.session_state.sdk_completed = True
-
-
-# =========================================================
-# INITIALIZE GAME
-# =========================================================
 
 if "sdk_puzzle" not in st.session_state:
-    st.session_state.sdk_difficulty_picker = "Medium"
+    st.session_state.sdk_difficulty_picker = "Hard"
     reset_game()
 
-for key, default in {
-    "sdk_completed": False,
-    "sdk_revealed": False,
-    "sdk_incorrect": 0,
-    "sdk_empty": 0,
-    "sdk_started": time.time(),
-}.items():
-    if key not in st.session_state:
-        st.session_state[key] = default
+
+# =========================================================
+# GAME HELPERS
+# =========================================================
+
+def select_cell(row, col):
+    if st.session_state.sdk_game_over:
+        return
+
+    st.session_state.sdk_selected = (row, col)
+
+
+def enter_number(number):
+    if st.session_state.sdk_game_over:
+        return
+
+    selected = st.session_state.sdk_selected
+
+    if selected is None:
+        return
+
+    row, col = selected
+
+    if st.session_state.sdk_puzzle[row][col] != 0:
+        return
+
+    if st.session_state.sdk_note_mode:
+        notes = st.session_state.sdk_notes[row][col]
+
+        if number in notes:
+            notes.remove(number)
+        else:
+            notes.add(number)
+
+        return
+
+    if number == st.session_state.sdk_solution[row][col]:
+        st.session_state.sdk_values[row][col] = number
+        st.session_state.sdk_notes[row][col].clear()
+
+        if st.session_state.sdk_values == st.session_state.sdk_solution:
+            st.session_state.sdk_won = True
+            st.session_state.sdk_game_over = True
+
+    else:
+        st.session_state.sdk_mistakes += 1
+
+        if st.session_state.sdk_mistakes >= 3:
+            st.session_state.sdk_game_over = True
+
+
+def erase_selected():
+    selected = st.session_state.sdk_selected
+
+    if selected is None or st.session_state.sdk_game_over:
+        return
+
+    row, col = selected
+
+    if st.session_state.sdk_puzzle[row][col] == 0:
+        st.session_state.sdk_values[row][col] = 0
+        st.session_state.sdk_notes[row][col].clear()
+
+
+def toggle_notes():
+    st.session_state.sdk_note_mode = not st.session_state.sdk_note_mode
+
+
+def get_elapsed_time():
+    elapsed = int(time.time() - st.session_state.sdk_started)
+    minutes, seconds = divmod(elapsed, 60)
+    return f"{minutes:02d}:{seconds:02d}"
 
 
 # =========================================================
@@ -263,32 +187,33 @@ for key, default in {
 st.markdown(
     """
     <div style="
-        background: linear-gradient(120deg, #142d3d, #205568);
-        padding: 28px;
-        border-radius: 18px;
-        margin-bottom: 22px;
-        color: #ffffff;
+        margin-bottom: 24px;
+        padding: 25px 28px;
+        border-radius: 16px;
+        background: linear-gradient(120deg, #263d83, #174f77);
+        color: white;
     ">
         <div style="
-            font-size: 12px;
+            font-size: 11px;
             letter-spacing: 3px;
-            color: #b9d8df;
+            color: #c4d5f4;
+            font-weight: 600;
         ">
             THE ENGINEER'S HUB · INTERESTS
         </div>
 
         <h1 style="
             color: #ffffff;
-            margin: 10px 0 5px 0;
             font-size: 34px;
+            margin: 10px 0 5px 0;
         ">
             🔢 Sudoku Corner
         </h1>
 
         <p style="
-            color: #d6e8ed;
-            margin: 0;
+            color: #d6e5fa;
             font-size: 15px;
+            margin: 0;
         ">
             Train your concentration, reasoning, and problem-solving skills.
         </p>
@@ -299,287 +224,412 @@ st.markdown(
 
 
 # =========================================================
-# BOARD STYLING
+# BOARD CSS
 # =========================================================
 
-cell_styles = []
+cell_css = []
 
 for row in range(9):
     for col in range(9):
 
-        fixed = bool(st.session_state.sdk_puzzle[row][col])
+        fixed = st.session_state.sdk_puzzle[row][col] != 0
+        selected = st.session_state.sdk_selected == (row, col)
+        value = st.session_state.sdk_values[row][col]
 
-        background = "#DADADA" if fixed else "#FFFFFF"
-        text_color = "#111111"
+        if selected:
+            background = "#535d8b"
+            text_color = "#ffffff"
+        elif fixed:
+            background = "#303c60"
+            text_color = "#f4f6ff"
+        elif value:
+            background = "#252f50"
+            text_color = "#dce7ff"
+        else:
+            background = "#1a2442"
+            text_color = "#e6ebff"
 
-        right = (
-            "4px solid #000000"
-            if col in (2, 5, 8)
-            else "1px solid #333333"
+        right_border = (
+            "3px solid #7180a9"
+            if col in (2, 5)
+            else "1px solid #414d70"
         )
 
-        bottom = (
-            "4px solid #000000"
-            if row in (2, 5, 8)
-            else "1px solid #333333"
+        bottom_border = (
+            "3px solid #7180a9"
+            if row in (2, 5)
+            else "1px solid #414d70"
         )
 
-        left = "4px solid #000000" if col == 0 else "0"
-        top = "4px solid #000000" if row == 0 else "0"
+        left_border = "2px solid #7180a9" if col == 0 else "0"
+        top_border = "2px solid #7180a9" if row == 0 else "0"
 
-        cell_styles.append(f"""
-        .st-key-sdk_cell_wrap_{row}_{col} {{
-            background: {background} !important;
-            border-right: {right} !important;
-            border-bottom: {bottom} !important;
-            border-left: {left} !important;
-            border-top: {top} !important;
-            padding: 2px !important;
+        cell_css.append(f"""
+        .st-key-sdk_cell_{row}_{col} {{
+            padding: 0 !important;
             margin: 0 !important;
+            border-right: {right_border} !important;
+            border-bottom: {bottom_border} !important;
+            border-left: {left_border} !important;
+            border-top: {top_border} !important;
+            background: {background} !important;
             border-radius: 0 !important;
+            min-width: 0 !important;
         }}
 
-        .st-key-sdk_cell_wrap_{row}_{col} [data-testid="stNumberInput"] {{
+        .st-key-sdk_cell_{row}_{col} [data-testid="stButton"] {{
             width: 100% !important;
         }}
 
-        .st-key-sdk_cell_wrap_{row}_{col} [data-testid="stNumberInput"] input {{
+        .st-key-sdk_cell_{row}_{col} [data-testid="stButton"] button {{
+            width: 100% !important;
+            height: 51px !important;
+            min-height: 51px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
             background: {background} !important;
             color: {text_color} !important;
-            -webkit-text-fill-color: {text_color} !important;
-            font-size: 25px !important;
-            font-weight: 800 !important;
-            text-align: center !important;
-            height: 62px !important;
-            min-height: 62px !important;
-            padding: 0 !important;
-            border: 0 !important;
-            border-radius: 0 !important;
+            font-size: 21px !important;
+            font-weight: 600 !important;
             box-shadow: none !important;
         }}
 
-        .st-key-sdk_cell_wrap_{row}_{col} [data-testid="stNumberInput"] button {{
-            display: none !important;
-        }}
-
-        .st-key-sdk_cell_wrap_{row}_{col} [data-testid="stNumberInput"] > div {{
-            border: 0 !important;
-            box-shadow: none !important;
-            background: {background} !important;
+        .st-key-sdk_cell_{row}_{col} [data-testid="stButton"] button:hover {{
+            background: #535d8b !important;
+            color: #ffffff !important;
+            border: none !important;
         }}
         """)
 
-st.markdown(
-    "<style>\n"
-    ".st-key-sdk_board [data-testid='stHorizontalBlock'] "
-    "{ gap: 0 !important; }\n"
-    ".st-key-sdk_board { "
-    "max-width: 850px; width: 100%; margin: 0 auto; }\n"
-    + "\n".join(cell_styles)
-    + "</style>",
-    unsafe_allow_html=True,
-)
-
-
-# =========================================================
-# GAME SETTINGS
-# =========================================================
-
-st.markdown("### Game Settings")
-
-settings_col, button_col = st.columns([2, 1])
-
-with settings_col:
-    st.selectbox(
-        "Difficulty",
-        ["Easy", "Medium", "Hard"],
-        key="sdk_difficulty_picker",
-    )
-
-with button_col:
-    st.markdown(
-        "<div style='height: 28px'></div>",
-        unsafe_allow_html=True,
-    )
-
-    st.button(
-        "＋ New Game",
-        key="sdk_new_game",
-        type="primary",
-        use_container_width=True,
-        on_click=reset_game,
-    )
-
-
-# =========================================================
-# GAME INFORMATION
-# =========================================================
-
-elapsed = max(
-    0,
-    int(time.time() - st.session_state.sdk_started)
-)
-
-minutes, seconds = divmod(elapsed, 60)
-
-filled_count = sum(
-    value != 0
-    for line in current_board()
-    for value in line
-)
-
-m1, m2, m3 = st.columns(3)
-
-m1.metric("Difficulty", st.session_state.sdk_difficulty)
-m2.metric("Elapsed Time", f"{minutes:02d}:{seconds:02d}")
-m3.metric("Filled Cells", f"{filled_count}/81")
-
-st.divider()
-
-
-# =========================================================
-# SUDOKU BOARD
-# =========================================================
-
-st.markdown("### Sudoku Puzzle")
-
-with st.container(key="sdk_board"):
-
-    for row in range(9):
-
-        columns = st.columns(9, gap=None)
-
-        for col in range(9):
-
-            fixed = bool(st.session_state.sdk_puzzle[row][col])
-
-            with columns[col]:
-
-                with st.container(
-                    key=f"sdk_cell_wrap_{row}_{col}"
-                ):
-
-                    st.number_input(
-                        f"Row {row + 1}, Column {col + 1}",
-                        min_value=0,
-                        max_value=9,
-                        step=1,
-                        key=f"sdk_cell_{row}_{col}",
-                        disabled=(
-                            fixed or st.session_state.sdk_completed
-                        ),
-                        label_visibility="collapsed",
-                    )
-
-
-# =========================================================
-# BOARD LEGEND
-# =========================================================
 
 st.markdown(
     """
-    <div style="
-        display: flex;
-        justify-content: center;
-        gap: 24px;
-        flex-wrap: wrap;
-        margin: 16px 0;
-        font-size: 14px;
-    ">
-        <span>
-            <span style="
-                display: inline-block;
-                width: 14px;
-                height: 14px;
-                background: #DADADA;
-                border: 1px solid #000;
-                vertical-align: middle;
-                margin-right: 6px;
-            "></span>
-            Original numbers
-        </span>
+    <style>
+    .st-key-sdk_game_card {
+        background: #141a32 !important;
+        border: 2px solid #343b5c !important;
+        border-radius: 20px !important;
+        padding: 28px !important;
+        width: 100% !important;
+    }
 
-        <span>
-            <span style="
-                display: inline-block;
-                width: 14px;
-                height: 14px;
-                background: #FFFFFF;
-                border: 1px solid #000;
-                vertical-align: middle;
-                margin-right: 6px;
-            "></span>
-            Your entries
-        </span>
-    </div>
-    """,
+    .st-key-sdk_board {
+        background: #10162c !important;
+        border: 3px solid #7180a9 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 540px !important;
+        margin: auto !important;
+    }
+
+    .st-key-sdk_board [data-testid="stHorizontalBlock"] {
+        gap: 0 !important;
+    }
+
+    .st-key-sdk_side_panel {
+        background: #202a49 !important;
+        border: 1px solid #414d70 !important;
+        border-radius: 18px !important;
+        padding: 22px !important;
+    }
+
+    .st-key-sdk_side_panel [data-testid="stButton"] button {
+        background: #192340 !important;
+        color: #f3f5ff !important;
+        border: 1px solid #303c60 !important;
+        border-radius: 10px !important;
+        font-size: 19px !important;
+        font-weight: 700 !important;
+        min-height: 52px !important;
+    }
+
+    .st-key-sdk_side_panel [data-testid="stButton"] button:hover {
+        background: #535d8b !important;
+        border-color: #7785b5 !important;
+        color: white !important;
+    }
+
+    .st-key-sdk_side_panel [data-testid="stSelectbox"] {
+        margin-bottom: 8px;
+    }
+
+    .st-key-sdk_side_panel [data-testid="stSelectbox"] label {
+        color: #dce4fa !important;
+    }
+
+    .sdk-panel-text {
+        color: #c1cbe0;
+        font-size: 14px;
+    }
+
+    .sdk-panel-title {
+        color: #f4f5ff;
+        font-size: 21px;
+        font-weight: 750;
+    }
+
+    .sdk-panel-time {
+        color: #f4f5ff;
+        font-size: 24px;
+        font-weight: 750;
+        text-align: right;
+    }
+
+    .sdk-mistake-text {
+        color: #c1cbe0;
+        font-size: 17px;
+        margin-top: 12px;
+        margin-bottom: 18px;
+    }
+
+    .sdk-note-active {
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+    }
+
+    @media (max-width: 700px) {
+        .st-key-sdk_game_card {
+            padding: 12px !important;
+        }
+
+        .st-key-sdk_side_panel {
+            padding: 12px !important;
+        }
+    }
+    </style>
+    """
+    + "\n".join(cell_css),
     unsafe_allow_html=True,
 )
 
 
 # =========================================================
-# GAME ACTIONS
+# GAME CARD
 # =========================================================
 
-st.divider()
-st.markdown("### Puzzle Actions")
+with st.container(key="sdk_game_card"):
 
-action1, action2, action3 = st.columns(3)
+    # -----------------------------------------------------
+    # GAME TITLE
+    # -----------------------------------------------------
 
-with action1:
-    st.button(
-        "💡 Give Hint",
-        key="sdk_hint_button",
-        use_container_width=True,
-        disabled=st.session_state.sdk_completed,
-        on_click=give_hint,
+    st.markdown(
+        """
+        <h1 style="
+            color: #f2f3ff;
+            font-size: 40px;
+            margin: 0 0 26px 0;
+            font-weight: 750;
+        ">
+            Indigo Hour
+        </h1>
+        """,
+        unsafe_allow_html=True,
     )
 
-with action2:
-    st.button(
-        "✓ Check Answers",
-        key="sdk_check_button",
-        use_container_width=True,
-        disabled=st.session_state.sdk_completed,
-        on_click=check_answers,
+    board_column, panel_column = st.columns(
+        [1.12, 1],
+        gap="large",
+        vertical_alignment="center",
     )
 
-with action3:
-    st.button(
-        "👁 Reveal Solution",
-        key="sdk_reveal_button",
-        use_container_width=True,
-        disabled=st.session_state.sdk_completed,
-        on_click=reveal_solution,
-    )
+    # -----------------------------------------------------
+    # LEFT: SUDOKU BOARD
+    # -----------------------------------------------------
+
+    with board_column:
+
+        with st.container(key="sdk_board"):
+
+            for row in range(9):
+
+                columns = st.columns(9, gap=None)
+
+                for col in range(9):
+
+                    value = st.session_state.sdk_values[row][col]
+                    notes = st.session_state.sdk_notes[row][col]
+
+                    if value:
+                        label = str(value)
+                    elif notes:
+                        label = "·".join(str(n) for n in sorted(notes))
+                    else:
+                        label = "\u00a0"
+
+                    with columns[col]:
+
+                        with st.container(key=f"sdk_cell_{row}_{col}"):
+
+                            st.button(
+                                label,
+                                key=f"sdk_select_{row}_{col}",
+                                use_container_width=True,
+                                disabled=st.session_state.sdk_game_over,
+                                on_click=select_cell,
+                                args=(row, col),
+                            )
+
+    # -----------------------------------------------------
+    # RIGHT: CONTROL PANEL
+    # -----------------------------------------------------
+
+    with panel_column:
+
+        with st.container(key="sdk_side_panel"):
+
+            # Difficulty and timer
+            info_left, info_right = st.columns([1, 1])
+
+            with info_left:
+                st.markdown(
+                    f"""
+                    <div class="sdk-panel-title">
+                        {st.session_state.sdk_difficulty.upper()}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            with info_right:
+                st.markdown(
+                    f"""
+                    <div class="sdk-panel-time">
+                        {get_elapsed_time()}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            # Mistakes
+            mistakes = st.session_state.sdk_mistakes
+
+            st.markdown(
+                f"""
+                <div class="sdk-mistake-text">
+                    Mistakes
+                    <strong style="color:#f4f5ff;">
+                        {mistakes} / 3
+                    </strong>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # Number pad
+            for row in range(3):
+
+                number_columns = st.columns(3, gap="small")
+
+                for col in range(3):
+
+                    number = row * 3 + col + 1
+
+                    with number_columns[col]:
+                        st.button(
+                            str(number),
+                            key=f"sdk_number_{number}",
+                            use_container_width=True,
+                            disabled=st.session_state.sdk_game_over,
+                            on_click=enter_number,
+                            args=(number,),
+                        )
+
+            st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+
+            # Notes and new game
+            note_col, new_col = st.columns(2, gap="small")
+
+            with note_col:
+                st.button(
+                    "Notes",
+                    key="sdk_notes_toggle",
+                    use_container_width=True,
+                    type=(
+                        "primary"
+                        if st.session_state.sdk_note_mode
+                        else "secondary"
+                    ),
+                    disabled=st.session_state.sdk_game_over,
+                    on_click=toggle_notes,
+                )
+
+            with new_col:
+                st.button(
+                    "New game",
+                    key="sdk_new_game",
+                    use_container_width=True,
+                    on_click=reset_game,
+                )
+
+            # Erase selected cell
+            st.button(
+                "⌫ Erase",
+                key="sdk_erase",
+                use_container_width=True,
+                disabled=st.session_state.sdk_game_over,
+                on_click=erase_selected,
+            )
+
+            # Difficulty selection
+            st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+
+            st.selectbox(
+                "Puzzle difficulty",
+                ["Easy", "Medium", "Hard"],
+                key="sdk_difficulty_picker",
+            )
+
+            # Note mode indicator
+            if st.session_state.sdk_note_mode:
+                st.markdown(
+                    '<div class="sdk-note-active">NOTES MODE ACTIVE</div>',
+                    unsafe_allow_html=True,
+                )
+
+            # Selected cell
+            selected = st.session_state.sdk_selected
+
+            if selected is None:
+                selected_text = "Select a cell to begin."
+            else:
+                selected_text = (
+                    f"Selected cell: Row {selected[0] + 1}, "
+                    f"Column {selected[1] + 1}"
+                )
+
+            st.markdown(
+                f"""
+                <div class="sdk-panel-text" style="margin-top:14px;">
+                    {selected_text}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 # =========================================================
 # GAME RESULTS
 # =========================================================
 
-if st.session_state.sdk_completed:
+if st.session_state.sdk_won:
 
-    if st.session_state.sdk_revealed:
-        st.warning(
-            "The solution has been revealed. "
-            "Start a new game to play again."
-        )
-    else:
-        st.success(
-            "🎉 Congratulations! You successfully completed "
-            "the Sudoku puzzle!"
-        )
-
-elif st.session_state.sdk_incorrect:
-    st.error(
-        f"You have {st.session_state.sdk_incorrect} incorrect "
-        "entries. Please review your answers."
+    st.success(
+        f"🎉 Excellent! You completed the puzzle in "
+        f"{get_elapsed_time()} with "
+        f"{st.session_state.sdk_mistakes} mistakes."
     )
 
-elif st.session_state.sdk_empty:
-    st.info(
-        f"You still have {st.session_state.sdk_empty} empty cells."
+elif st.session_state.sdk_game_over:
+
+    st.error(
+        "Game over! You reached the maximum of three mistakes. "
+        "Start a new game to try again."
     )
 
 
@@ -587,24 +637,28 @@ elif st.session_state.sdk_empty:
 # HOW TO PLAY
 # =========================================================
 
-with st.expander("📖 How to Play Sudoku"):
+with st.expander("How to Play"):
 
     st.markdown(
         """
-        **Objective:** Fill the 9×9 grid with numbers from 1 to 9.
+        **Objective**
 
-        **Rules:**
+        Fill every empty cell with the correct number from 1 to 9.
 
-        1. Every row must contain numbers 1–9 without repetition.
-        2. Every column must contain numbers 1–9 without repetition.
-        3. Every 3×3 square must contain numbers 1–9 without repetition.
-        4. Original puzzle numbers cannot be changed.
+        **Rules**
 
-        **Controls:**
+        1. Each row must contain numbers 1–9 without repetition.
+        2. Each column must contain numbers 1–9 without repetition.
+        3. Each 3×3 square must contain numbers 1–9 without repetition.
+        4. Original numbers cannot be changed.
+        5. You have a maximum of three mistakes.
 
-        - **New Game:** Generates a new puzzle.
-        - **Give Hint:** Fills one incorrect or empty cell.
-        - **Check Answers:** Checks your current entries.
-        - **Reveal Solution:** Displays the completed puzzle.
+        **Controls**
+
+        - Select a cell on the board.
+        - Select a number from the number pad.
+        - Activate Notes to add or remove candidate numbers.
+        - Use Erase to clear an editable cell.
+        - Select New game to generate another puzzle.
         """
     )
