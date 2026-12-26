@@ -122,7 +122,7 @@ def _init_game(difficulty: str = "HARD"):
     st.session_state.sdk_max_mistakes = 3
     st.session_state.sdk_elapsed = 0
     st.session_state.sdk_last_tick = time.monotonic()
-    st.session_state.sdk_status = "playing"  # playing | won | lost
+    st.session_state.sdk_status = "playing"
 
 
 if (
@@ -151,7 +151,7 @@ def _format_timer(seconds: int) -> str:
 def _snapshot_state() -> dict:
     return {
         "board": [row[:] for row in st.session_state.sdk_board],
-        "notes": {k: set(v) for k, v in st.session_state.sdk_notes.items()},
+        "notes": {k: set(v) for k, v in st.session_state.setdefault("sdk_notes", {}).items()},
         "mistakes": st.session_state.get("sdk_mistakes", 0),
         "status": st.session_state.get("sdk_status", "playing"),
     }
@@ -364,10 +364,42 @@ def _base_indigo_css() -> str:
         box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
     }
     .sdk-grid-frame {
+        position: relative;
         border-radius: 10px;
         overflow: hidden;
-        border: 3px solid #A5B4FC;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+        border: 3px solid #C7D2FE;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    /* Continuous 3x3 major grid lines across all 9 rows */
+    .sdk-grid-frame::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 6;
+        background:
+            linear-gradient(
+                to right,
+                transparent calc(33.3333% - 1.5px),
+                #D8E0FF calc(33.3333% - 1.5px),
+                #D8E0FF calc(33.3333% + 1.5px),
+                transparent calc(33.3333% + 1.5px),
+                transparent calc(66.6666% - 1.5px),
+                #D8E0FF calc(66.6666% - 1.5px),
+                #D8E0FF calc(66.6666% + 1.5px),
+                transparent calc(66.6666% + 1.5px)
+            ),
+            linear-gradient(
+                to bottom,
+                transparent calc(33.3333% - 1.5px),
+                #D8E0FF calc(33.3333% - 1.5px),
+                #D8E0FF calc(33.3333% + 1.5px),
+                transparent calc(33.3333% + 1.5px),
+                transparent calc(66.6666% - 1.5px),
+                #D8E0FF calc(66.6666% - 1.5px),
+                #D8E0FF calc(66.6666% + 1.5px),
+                transparent calc(66.6666% + 1.5px)
+            );
     }
     .sdk-grid-wrap [data-testid='stHorizontalBlock'] {
         gap: 0 !important;
@@ -466,10 +498,9 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            border_top = "3px solid #A5B4FC" if (r > 0 and r % 3 == 0) else ("1px solid #5B699E" if r > 0 else "none")
-            border_left = "3px solid #A5B4FC" if (c > 0 and c % 3 == 0) else ("1px solid #5B699E" if c > 0 else "none")
-            border_right = "none"
-            border_bottom = "none"
+            # Uniform 1px inner cell grid; major 3x3 lines come from .sdk-grid-frame::before
+            border_top = "1px solid #4A5785" if r > 0 else "none"
+            border_left = "1px solid #4A5785" if c > 0 else "none"
 
             font_size = "10.5px" if has_notes else "21px"
             line_height = "1.08" if has_notes else "1.0"
@@ -478,7 +509,7 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 f".st-key-{key} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
                 f"border-top:{border_top} !important;border-left:{border_left} !important;"
-                f"border-right:{border_right} !important;border-bottom:{border_bottom} !important;"
+                f"border-right:none !important;border-bottom:none !important;"
                 f"border-radius:0 !important;height:54px !important;min-height:54px !important;"
                 f"padding:0 !important;margin:0 !important;box-shadow:none !important;"
                 f"transition:background 0.12s ease !important;}}"
