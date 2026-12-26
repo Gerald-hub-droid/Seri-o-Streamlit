@@ -211,15 +211,20 @@ def _base_css() -> str:
     <style>
     .stApp{background:#0D1120;}
     .block-container{max-width:860px !important;padding-top:1rem !important;}
+    header[data-testid="stHeader"]{z-index:100 !important;}
     .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 18px 0;letter-spacing:-0.02em;}
-    .sdk-board-wrap{position:relative;}
-    .st-key-sdk_grid_box{border:2px solid #64748B;border-radius:14px;overflow:hidden;background:#334155;box-shadow:0 12px 28px rgba(0,0,0,0.35);}
+    .sdk-board-wrap{position:relative;overflow:hidden;border-radius:14px;}
+    [data-testid="stMarkdown"]:has(.sdk-countdown-overlay){
+        position:absolute !important;inset:0 !important;z-index:50 !important;
+        pointer-events:none !important;margin:0 !important;padding:0 !important;
+    }
+    .st-key-sdk_grid_box{border:2px solid #64748B;border-radius:14px;overflow:hidden;background:#13182C;box-shadow:0 12px 28px rgba(0,0,0,0.35);}
     .st-key-sdk_grid_box [data-testid='stVerticalBlock'],.st-key-sdk_grid_box [data-testid='stHorizontalBlock']{gap:0 !important;margin:0 !important;}
     .st-key-sdk_grid_box [data-testid='stColumn']{padding:0 !important;margin:0 !important;}
     .sdk-countdown-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-        background:rgba(15,23,42,0.46);backdrop-filter:blur(2px);border-radius:14px;z-index:10;pointer-events:none;}
+        background:#13182C;border-radius:14px;z-index:50;pointer-events:none;}
     .sdk-countdown-num{font-size:74px;font-weight:800;color:#FFFFFF;line-height:1;text-shadow:0 6px 24px rgba(0,0,0,0.45);}
-    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#F8FAFC;margin-top:6px;text-shadow:0 2px 12px rgba(0,0,0,0.5);}
+    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#E2E8F0;margin-top:8px;}
     .sdk-stat-card{background:#182038;border:1px solid #2D395E;border-radius:14px;padding:12px 14px;margin-bottom:10px;}
     .sdk-stat-label{font-size:12px;font-weight:600;color:#94A3B8;margin-bottom:2px;}
     .sdk-stat-val{font-size:22px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1;}
@@ -231,19 +236,29 @@ def _base_css() -> str:
     """
 
 
-def _inject_css(selected: tuple[int, int], active_num: int, notes_mode: bool, difficulty: str):
+def _inject_css(
+    selected: tuple[int, int],
+    active_num: int,
+    notes_mode: bool,
+    difficulty: str,
+    countdown: int = 0,
+):
     st.markdown(_base_css(), unsafe_allow_html=True)
     sel_r, sel_c = selected
     givens, board, sol = st.session_state.sdk_givens, st.session_state.sdk_board, st.session_state.sdk_solution
     notes_map = st.session_state.setdefault("sdk_notes", {})
     rules: list[str] = []
+    is_counting = countdown > 0
 
     for r in range(9):
         for c in range(9):
             val = board[r][c]
             is_given = givens[r][c] != 0
             same_area = (r // 3 == sel_r // 3 and c // 3 == sel_c // 3) or r == sel_r or c == sel_c
-            if (r, c) == (sel_r, sel_c):
+
+            if is_counting:
+                bg, fg, fw = "#13182C", "transparent", "500"
+            elif (r, c) == (sel_r, sel_c):
                 bg, fg, fw = "#4F5D92", "#FFFFFF", "800"
             elif val != 0 and val == active_num:
                 bg, fg, fw = "#3A4673", "#FFFFFF", "700"
@@ -253,20 +268,20 @@ def _inject_css(selected: tuple[int, int], active_num: int, notes_mode: bool, di
                 bg, fg, fw = "#2B3554", "#F8FAFC", "700"
             else:
                 bg, fg, fw = "#1B233B", "#CBD5E1", "500"
-            if val != 0 and val != sol[r][c]:
+
+            if not is_counting and val != 0 and val != sol[r][c]:
                 bg, fg = "#7F1D1D", "#FECACA"
-            bt = "2.5px solid #94A3B8" if r in (3, 6) else "1px solid #334155"
-            bl = "2.5px solid #94A3B8" if c in (3, 6) else "1px solid #334155"
-            if r == 0:
-                bt = "none"
-            if c == 0:
-                bl = "none"
+
+            bt = "none" if r == 0 else ("2.5px solid #94A3B8" if r in (3, 6) else "1px solid #334155")
+            bl = "none" if c == 0 else ("2.5px solid #94A3B8" if c in (3, 6) else "1px solid #334155")
             fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "22px"
+            extra_btn = "pointer-events:none !important;" if is_counting else ""
+
             rules.append(
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
                 f"border-top:{bt} !important;border-left:{bl} !important;border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;height:52px !important;min-height:52px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;}}"
-                f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
+                f"border-radius:0 !important;height:52px !important;min-height:52px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;{extra_btn}}}"
+                f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{color:{fg} !important;font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
             )
 
     rem = _remaining_counts()
@@ -323,7 +338,7 @@ def render_sudoku():
     elapsed = st.session_state.get("sdk_elapsed", 0.0)
     rem = _remaining_counts()
 
-    _inject_css(selected, active_num, notes_mode, difficulty)
+    _inject_css(selected, active_num, notes_mode, difficulty, countdown=countdown)
     st.markdown('<h1 class="sdk-title">Sudoku</h1>', unsafe_allow_html=True)
 
     board_col, side_col = st.columns([1.35, 1.0], gap="large", vertical_alignment="top")
