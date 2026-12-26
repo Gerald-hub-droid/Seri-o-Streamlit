@@ -28,12 +28,50 @@ so clicking a tile opens its element page inside the app.
 
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import math
+import os
+import sys
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import streamlit as st
 
-import element_data as ed
+
+def _load_element_data():
+    """Find element_data.py whatever layout this file sits in.
+
+    Works for `streamlit run periodic_table.py`, as a plain sibling module, and when both
+    files are dropped into a package (e.g. ``core/element_data.py`` + ``core/periodic_table.py``
+    imported as ``core.periodic_table``).
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        import element_data as module
+        return module
+    except ImportError:
+        pass
+    if __package__:
+        try:
+            return importlib.import_module("%s.element_data" % __package__)
+        except ImportError:
+            pass
+    sys.path.insert(0, here)
+    try:
+        return importlib.import_module("element_data")
+    except ImportError:
+        spec = importlib.util.spec_from_file_location(
+            "element_data", os.path.join(here, "element_data.py"))
+        if spec is None or spec.loader is None:
+            raise ImportError("periodic_table.py needs element_data.py next to it "
+                              "(nothing found in %r or on sys.path)." % here)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["element_data"] = module
+        spec.loader.exec_module(module)
+        return module
+
+
+ed = _load_element_data()
 
 # ---------------------------------------------------------------------------------------
 # Geometry taken from the reference picture
@@ -509,6 +547,32 @@ def about_view() -> None:
 # ---------------------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------------------
+def render_periodic_table(colour_by: str = "category", third_line: str = "name",
+                          needle: str = "", show_group_numbers: bool = False) -> str:
+    """The table as a self-contained HTML/CSS grid string (needs no Streamlit context).
+
+    `colour_by` takes any key of ``TREND_TYPES``: category, family, state, block, group,
+    period, or one of the numeric fields listed in ``SCALES``.
+    """
+    kind = TREND_TYPES.get(colour_by, colour_by if colour_by in TREND_TYPES else "category")
+    return table_html(kind, third_line, needle, show_group_numbers)
+
+
+def periodic_table_css() -> str:
+    """The stylesheet the app injects, so the HTML above looks right anywhere."""
+    return page_css()
+
+
+def legend(colour_by: str = "category") -> List[Tuple[str, str]]:
+    """(colour, label) pairs for the legend of a view."""
+    return legend_items(TREND_TYPES.get(colour_by, colour_by))
+
+
+def element_page_rows(number_or_symbol: Any) -> List[Tuple[str, str]]:
+    """The RSC fact box of one element as [(label, value)]."""
+    return site_facts(ed.get(number_or_symbol) or {})
+
+
 def in_streamlit() -> bool:
     try:
         from streamlit.runtime import exists
