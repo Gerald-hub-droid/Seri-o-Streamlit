@@ -357,8 +357,8 @@ def _base_indigo_css() -> str:
     .sdk-grid-frame {
         border-radius: 10px;
         overflow: hidden;
-        border: 2px solid #6673A3;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+        border: 3px solid #A5B4FC;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
     }
     .sdk-grid-wrap [data-testid='stHorizontalBlock'] {
         gap: 0 !important;
@@ -457,8 +457,9 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            border_top = "2px solid #6673A3" if r % 3 != 0 else "none"
-            border_left = "2px solid #6673A3" if c % 3 != 0 else "none"
+            # High-contrast 3x3 block dividers + crisp 1px inner cell lines
+            border_top = "3px solid #A5B4FC" if (r > 0 and r % 3 == 0) else ("1px solid #5B699E" if r > 0 else "none")
+            border_left = "3px solid #A5B4FC" if (c > 0 and c % 3 == 0) else ("1px solid #5B699E" if c > 0 else "none")
             border_right = "none"
             border_bottom = "none"
 
