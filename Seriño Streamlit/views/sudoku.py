@@ -473,14 +473,14 @@ for row in range(9):
 
 st.markdown(f"""
 <style>
-.st-key-sdk_board_container {
+.st-key-sdk_board_container {{
     background: #FFFFFF !important;
     border: 4px solid #000000 !important;
     padding: 0 !important;
     width: 100% !important;
     max-width: 850px !important;
     margin: 0 auto !important;
-}
+}}
 
 .st-key-sdk_board_container [data-testid="stHorizontalBlock"] {
     gap: 0 !important;
