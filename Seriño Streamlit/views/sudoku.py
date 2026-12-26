@@ -1,4 +1,4 @@
-"""Indigo Hour — Compact Streamlit Sudoku view."""
+"""Sudoku — Compact Streamlit view matching the reference dashboard layout."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ import streamlit as st
 from core.ui import setup_page
 
 
-setup_page("sudoku", "Indigo Hour", "Dark indigo Sudoku board.", "🧩")
+setup_page("sudoku", "Sudoku", "Fill every row, column, and 3x3 box with numbers 1-9.", "🧩")
 
-DIFFICULTY_CLUES = {"EASY": 42, "MEDIUM": 34, "HARD": 28}
+DIFFICULTY_CLUES = {"Easy": 42, "Medium": 34, "Hard": 28}
 
 
 def _find_empty(board: list[list[int]]) -> tuple[int, int] | None:
@@ -23,7 +23,7 @@ def _find_empty(board: list[list[int]]) -> tuple[int, int] | None:
 
 
 def _is_valid(board: list[list[int]], row: int, col: int, val: int) -> bool:
-    if any(board[row][c] == val or board[r][col] == val for r, c in [(row, i) for i in range(9)] + [(i, col) for i in range(9)]):
+    if any(board[row][i] == val or board[i][col] == val for i in range(9)):
         return False
     br, bc = (row // 3) * 3, (col // 3) * 3
     return all(board[r][c] != val for r in range(br, br + 3) for c in range(bc, bc + 3))
@@ -46,14 +46,14 @@ def _solve_board(board: list[list[int]], shuffle: bool = False, rng: random.Rand
     return False
 
 
-def _generate_puzzle(difficulty: str = "HARD", seed: int | None = None) -> tuple[list[list[int]], list[list[int]]]:
+def _generate_puzzle(difficulty: str = "Easy", seed: int | None = None) -> tuple[list[list[int]], list[list[int]]]:
     rng = random.Random(seed)
     solution = [[0] * 9 for _ in range(9)]
     _solve_board(solution, shuffle=True, rng=rng)
     puzzle = [row[:] for row in solution]
     cells = [(r, c) for r in range(9) for c in range(9)]
     rng.shuffle(cells)
-    removals = 81 - DIFFICULTY_CLUES.get(difficulty.upper(), 28)
+    removals = 81 - DIFFICULTY_CLUES.get(difficulty, 42)
     for r, c in cells:
         if removals <= 0:
             break
@@ -67,33 +67,50 @@ def _generate_puzzle(difficulty: str = "HARD", seed: int | None = None) -> tuple
     return puzzle, solution
 
 
-def _init_game(difficulty: str = "HARD"):
+def _init_game(difficulty: str = "Easy", countdown: bool = True):
     seed = random.SystemRandom().randrange(1, 10**9)
     puzzle, solution = _generate_puzzle(difficulty=difficulty, seed=seed)
+    now = time.monotonic()
     st.session_state.update({
-        "sdk_difficulty": difficulty.upper(),
+        "sdk_difficulty": difficulty,
         "sdk_givens": puzzle,
         "sdk_solution": solution,
         "sdk_board": [row[:] for row in puzzle],
         "sdk_notes": {f"{r}_{c}": set() for r in range(9) for c in range(9)},
         "sdk_history": [],
         "sdk_selected": (0, 0),
-        "sdk_active_num": 5,
+        "sdk_active_num": 0,
         "sdk_notes_mode": False,
         "sdk_mistakes": 0,
         "sdk_max_mistakes": 3,
         "sdk_elapsed": 0.0,
-        "sdk_last_tick": time.monotonic(),
+        "sdk_last_tick": now,
+        "sdk_countdown_end": now + 3.0 if countdown else 0.0,
         "sdk_status": "playing",
     })
 
 
 if not all(k in st.session_state for k in ("sdk_board", "sdk_history", "sdk_notes", "sdk_solution", "sdk_givens")):
-    _init_game("HARD")
+    _init_game("Easy", countdown=False)
+
+
+def _countdown_remaining() -> int:
+    end = float(st.session_state.get("sdk_countdown_end", 0.0))
+    if end <= 0.0:
+        return 0
+    rem = end - time.monotonic()
+    if rem <= 0.0:
+        st.session_state.sdk_countdown_end = 0.0
+        st.session_state.sdk_last_tick = time.monotonic()
+        return 0
+    return max(1, int(rem + 0.999))
 
 
 def _sync_timer():
     now = time.monotonic()
+    if _countdown_remaining() > 0:
+        st.session_state.sdk_last_tick = now
+        return
     last = st.session_state.get("sdk_last_tick", now)
     if st.session_state.get("sdk_status", "playing") == "playing":
         st.session_state.sdk_elapsed = st.session_state.get("sdk_elapsed", 0.0) + max(0.0, now - last)
@@ -102,7 +119,7 @@ def _sync_timer():
 
 def _format_timer(seconds: float) -> str:
     mins, secs = divmod(max(0, int(seconds)), 60)
-    return f"{mins:02d}:{secs:02d}"
+    return f"{mins}:{secs:02d}"
 
 
 def _push_history():
@@ -117,21 +134,9 @@ def _push_history():
         del hist[0]
 
 
-def _undo_move():
+def _clear_cell():
     _sync_timer()
-    hist = st.session_state.setdefault("sdk_history", [])
-    if not hist:
-        return
-    snap = hist.pop()
-    st.session_state.sdk_board = snap["board"]
-    st.session_state.sdk_notes = snap["notes"]
-    st.session_state.sdk_mistakes = snap["mistakes"]
-    st.session_state.sdk_status = snap["status"]
-
-
-def _erase_cell():
-    _sync_timer()
-    if st.session_state.get("sdk_status", "playing") != "playing":
+    if _countdown_remaining() > 0 or st.session_state.get("sdk_status", "playing") != "playing":
         return
     r, c = st.session_state.get("sdk_selected", (0, 0))
     if st.session_state.sdk_givens[r][c] != 0:
@@ -159,7 +164,7 @@ def _clear_related_notes(row: int, col: int, num: int):
 def _apply_number(num: int):
     _sync_timer()
     st.session_state.sdk_active_num = num
-    if st.session_state.get("sdk_status", "playing") != "playing":
+    if _countdown_remaining() > 0 or st.session_state.get("sdk_status", "playing") != "playing":
         return
     r, c = st.session_state.get("sdk_selected", (0, 0))
     if st.session_state.sdk_givens[r][c] != 0:
@@ -206,25 +211,27 @@ def _base_css() -> str:
     <style>
     .stApp{background:#0D1120;}
     .block-container{max-width:860px !important;padding-top:1rem !important;}
-    .sdk-shell{background:#13182C;border:1px solid #232C4E;border-radius:18px;padding:20px 22px;}
-    .sdk-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
-    .sdk-title{font-size:28px;font-weight:800;color:#F4F6FC;margin:0;}
-    .sdk-pill{font-size:11px;font-weight:700;color:#C7D2FE;background:#1D2542;border:1px solid #313D6B;border-radius:999px;padding:4px 10px;}
-    .sdk-panel{background:#1B223D;border:1px solid #2A3459;border-radius:14px;padding:14px;}
-    .sdk-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px;}
-    .sdk-diff{font-size:11px;font-weight:800;letter-spacing:.08em;color:#E2E8F0;}
-    .sdk-timer{font-size:20px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;}
-    .sdk-err{font-size:13px;color:#B7C2DF;margin-bottom:10px;}
-    .st-key-sdk_grid_box{border:2px solid #7C8BBF;border-radius:6px;overflow:hidden;background:#1B223D;}
+    .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 18px 0;letter-spacing:-0.02em;}
+    .sdk-board-wrap{position:relative;}
+    .st-key-sdk_grid_box{border:2px solid #64748B;border-radius:14px;overflow:hidden;background:#334155;box-shadow:0 12px 28px rgba(0,0,0,0.35);}
     .st-key-sdk_grid_box [data-testid='stVerticalBlock'],.st-key-sdk_grid_box [data-testid='stHorizontalBlock']{gap:0 !important;margin:0 !important;}
     .st-key-sdk_grid_box [data-testid='stColumn']{padding:0 !important;margin:0 !important;}
-    .sdk-pad [data-testid='stHorizontalBlock'],.sdk-act [data-testid='stHorizontalBlock']{gap:6px !important;margin-bottom:6px !important;}
-    .sdk-diff-row [data-testid='stHorizontalBlock']{gap:6px !important;margin-top:6px !important;}
+    .sdk-countdown-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:rgba(15,23,42,0.46);backdrop-filter:blur(2px);border-radius:14px;z-index:10;pointer-events:none;}
+    .sdk-countdown-num{font-size:74px;font-weight:800;color:#FFFFFF;line-height:1;text-shadow:0 6px 24px rgba(0,0,0,0.45);}
+    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#F8FAFC;margin-top:6px;text-shadow:0 2px 12px rgba(0,0,0,0.5);}
+    .sdk-stat-card{background:#182038;border:1px solid #2D395E;border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+    .sdk-stat-label{font-size:12px;font-weight:600;color:#94A3B8;margin-bottom:2px;}
+    .sdk-stat-val{font-size:22px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1;}
+    .sdk-hint-card{background:#141B30;border:1px solid #283457;border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.45;color:#94A3B8;margin-top:8px;}
+    .sdk-footer{text-align:center;font-size:13px;color:#94A3B8;margin-top:18px;}
+    .sdk-pad [data-testid='stHorizontalBlock']{gap:8px !important;margin-bottom:8px !important;}
+    .sdk-diff-row [data-testid='stHorizontalBlock'],.sdk-act-row [data-testid='stHorizontalBlock']{gap:8px !important;margin-bottom:10px !important;}
     </style>
     """
 
 
-def _inject_css(selected: tuple[int, int], active_num: int, notes_mode: bool):
+def _inject_css(selected: tuple[int, int], active_num: int, notes_mode: bool, difficulty: str):
     st.markdown(_base_css(), unsafe_allow_html=True)
     sel_r, sel_c = selected
     givens, board, sol = st.session_state.sdk_givens, st.session_state.sdk_board, st.session_state.sdk_solution
@@ -237,41 +244,59 @@ def _inject_css(selected: tuple[int, int], active_num: int, notes_mode: bool):
             is_given = givens[r][c] != 0
             same_area = (r // 3 == sel_r // 3 and c // 3 == sel_c // 3) or r == sel_r or c == sel_c
             if (r, c) == (sel_r, sel_c):
-                bg, fg, fw = "#5D6591", "#FFFFFF", "800"
+                bg, fg, fw = "#4F5D92", "#FFFFFF", "800"
             elif val != 0 and val == active_num:
-                bg, fg, fw = "#434C78", "#FFFFFF", "700"
+                bg, fg, fw = "#3A4673", "#FFFFFF", "700"
             elif same_area:
-                bg, fg, fw = "#2A3256", "#E6EBF8" if is_given else "#CBD5F5", "700" if is_given else "500"
+                bg, fg, fw = "#252F4D", "#F8FAFC" if is_given else "#CBD5E1", "700" if is_given else "500"
             elif is_given:
-                bg, fg, fw = "#323C66", "#E6EBF8", "700"
+                bg, fg, fw = "#2B3554", "#F8FAFC", "700"
             else:
-                bg, fg, fw = "#1D2442", "#C5D0EC", "500"
+                bg, fg, fw = "#1B233B", "#CBD5E1", "500"
             if val != 0 and val != sol[r][c]:
-                bg, fg = "#6B2737", "#FECDD3"
-            bt = "2px solid #7C8BBF" if r in (3, 6) else "none"
-            bl = "2px solid #7C8BBF" if c in (3, 6) else "none"
-            fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "17px"
+                bg, fg = "#7F1D1D", "#FECACA"
+            bt = "2.5px solid #94A3B8" if r in (3, 6) else "1px solid #334155"
+            bl = "2.5px solid #94A3B8" if c in (3, 6) else "1px solid #334155"
+            if r == 0:
+                bt = "none"
+            if c == 0:
+                bl = "none"
+            fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "22px"
             rules.append(
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
                 f"border-top:{bt} !important;border-left:{bl} !important;border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;height:40px !important;min-height:40px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;}}"
+                f"border-radius:0 !important;height:52px !important;min-height:52px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
             )
 
     rem = _remaining_counts()
     for n in range(1, 10):
-        bg, fg, bd = ("#5D6591", "#FFFFFF", "#7C86B8") if n == active_num else (("#141930", "#5B658E", "#222B4D") if rem[n] == 0 else ("#151B33", "#E2E8F0", "#262F54"))
-        rules.append(f".st-key-sdk_n_{n} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;border:1px solid {bd} !important;border-radius:9px !important;height:40px !important;min-height:40px !important;font-size:16px !important;font-weight:700 !important;}}")
+        selected_pad = n == active_num
+        bg = "#2563EB" if selected_pad else "#182038"
+        fg = "#FFFFFF" if selected_pad else ("#64748B" if rem[n] == 0 else "#F8FAFC")
+        bd = "#3B82F6" if selected_pad else "#2D395E"
+        rules.append(
+            f".st-key-sdk_n_{n} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;border:1px solid {bd} !important;"
+            f"border-radius:12px !important;height:54px !important;min-height:54px !important;padding:4px 0 !important;}}"
+            f".st-key-sdk_n_{n} [data-testid='stButton'] button p{{white-space:pre-line !important;line-height:1.15 !important;margin:0 !important;}}"
+            f".st-key-sdk_n_{n} [data-testid='stButton'] button p::first-line{{font-size:18px !important;font-weight:700 !important;}}"
+        )
 
-    cur_diff = st.session_state.get("sdk_difficulty", "HARD")
     for d in DIFFICULTY_CLUES:
-        bg, fg, bd = ("#3A446E", "#FFFFFF", "#6E7BB0") if d == cur_diff else ("#151B33", "#9AA7CC", "#252F52")
-        rules.append(f".st-key-sdk_diff_{d.lower()} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;border:1px solid {bd} !important;border-radius:8px !important;height:28px !important;min-height:28px !important;font-size:10px !important;font-weight:700 !important;}}")
+        active = d == difficulty
+        bg = "#2563EB" if active else "#182038"
+        fg = "#FFFFFF" if active else "#E2E8F0"
+        bd = "#2563EB" if active else "#334155"
+        rules.append(
+            f".st-key-sdk_diff_{d.lower()} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;"
+            f"border:1px solid {bd} !important;border-radius:10px !important;height:40px !important;font-weight:700 !important;font-size:14px !important;}}"
+        )
 
-    notes_bg = "#5D6591" if notes_mode else "#293152"
-    rules.append(f".st-key-sdk_notes_btn [data-testid='stButton'] button{{background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid #3A446E !important;border-radius:10px !important;height:38px !important;font-weight:700 !important;}}")
-    rules.append(".st-key-sdk_new_btn [data-testid='stButton'] button{background:#2C3559 !important;color:#F8FAFC !important;border:1px solid #3C4773 !important;border-radius:10px !important;height:38px !important;font-weight:700 !important;}")
-    rules.append(".st-key-sdk_undo_btn [data-testid='stButton'] button,.st-key-sdk_erase_btn [data-testid='stButton'] button{background:#171E38 !important;color:#CFD8F2 !important;border:1px solid #2A345C !important;border-radius:9px !important;height:32px !important;font-size:12px !important;}")
+    notes_bg = "#2563EB" if notes_mode else "#182038"
+    notes_bd = "#3B82F6" if notes_mode else "#334155"
+    rules.append(f".st-key-sdk_notes_btn [data-testid='stButton'] button{{background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid {notes_bd} !important;border-radius:12px !important;height:46px !important;font-weight:700 !important;}}")
+    rules.append(".st-key-sdk_clear_btn [data-testid='stButton'] button{background:#182038 !important;color:#E2E8F0 !important;border:1px solid #334155 !important;border-radius:12px !important;height:46px !important;font-weight:700 !important;}")
+    rules.append(".st-key-sdk_new_btn [data-testid='stButton'] button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #475569 !important;border-radius:12px !important;height:48px !important;font-weight:800 !important;font-size:15px !important;}")
     st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
 
 
@@ -287,23 +312,29 @@ def _cell_label(r: int, c: int) -> str:
 
 @st.fragment(run_every=1)
 def render_sudoku():
+    countdown = _countdown_remaining()
     _sync_timer()
+
     selected = st.session_state.get("sdk_selected", (0, 0))
-    active_num = st.session_state.get("sdk_active_num", 5)
+    active_num = st.session_state.get("sdk_active_num", 0)
     notes_mode = st.session_state.get("sdk_notes_mode", False)
-    difficulty = st.session_state.get("sdk_difficulty", "HARD")
+    difficulty = st.session_state.get("sdk_difficulty", "Easy")
     mistakes = st.session_state.get("sdk_mistakes", 0)
-    max_mistakes = st.session_state.get("sdk_max_mistakes", 3)
     elapsed = st.session_state.get("sdk_elapsed", 0.0)
-    history = st.session_state.setdefault("sdk_history", [])
     rem = _remaining_counts()
-    solved = sum(1 for r in range(9) for c in range(9) if st.session_state.sdk_board[r][c] == st.session_state.sdk_solution[r][c])
 
-    _inject_css(selected, active_num, notes_mode)
-    st.markdown(f'<div class="sdk-shell"><div class="sdk-head"><h1 class="sdk-title">Indigo Hour</h1><span class="sdk-pill">{solved}/81</span></div>', unsafe_allow_html=True)
+    _inject_css(selected, active_num, notes_mode, difficulty)
+    st.markdown('<h1 class="sdk-title">Sudoku</h1>', unsafe_allow_html=True)
 
-    board_col, side_col = st.columns([1.15, 1.0], gap="medium", vertical_alignment="top")
+    board_col, side_col = st.columns([1.35, 1.0], gap="large", vertical_alignment="top")
+
     with board_col:
+        st.markdown('<div class="sdk-board-wrap">', unsafe_allow_html=True)
+        if countdown > 0:
+            st.markdown(
+                f'<div class="sdk-countdown-overlay"><div class="sdk-countdown-num">{countdown}</div><div class="sdk-countdown-sub">Starting in</div></div>',
+                unsafe_allow_html=True,
+            )
         with st.container(key="sdk_grid_box"):
             for r in range(9):
                 cols = st.columns(9, gap="small")
@@ -316,56 +347,71 @@ def render_sudoku():
                             if val != 0:
                                 st.session_state.sdk_active_num = val
                             st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
 
     with side_col:
-        st.markdown(
-            f'<div class="sdk-panel"><div class="sdk-meta"><span class="sdk-diff">{difficulty}</span><span class="sdk-timer">{_format_timer(elapsed)}</span></div>'
-            f'<div class="sdk-err">Mistakes {mistakes}/{max_mistakes}</div><div class="sdk-pad">',
-            unsafe_allow_html=True,
-        )
+        st.markdown('<div class="sdk-diff-row">', unsafe_allow_html=True)
+        d_cols = st.columns(3, gap="small")
+        for i, level in enumerate(DIFFICULTY_CLUES):
+            with d_cols[i], st.container(key=f"sdk_diff_{level.lower()}"):
+                if st.button(level, key=f"btn_sdk_diff_{level}", use_container_width=True):
+                    _init_game(level, countdown=True)
+                    st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        m_left, m_right = st.columns(2, gap="small")
+        with m_left:
+            st.markdown(
+                f'<div class="sdk-stat-card"><div class="sdk-stat-label">Time</div><div class="sdk-stat-val">{_format_timer(elapsed)}</div></div>',
+                unsafe_allow_html=True,
+            )
+        with m_right:
+            st.markdown(
+                f'<div class="sdk-stat-card"><div class="sdk-stat-label">Mistakes</div><div class="sdk-stat-val">{mistakes}</div></div>',
+                unsafe_allow_html=True,
+            )
+
+        st.markdown('<div class="sdk-pad">', unsafe_allow_html=True)
         for row_idx in range(3):
             pad_cols = st.columns(3, gap="small")
             for col_idx in range(3):
                 num = row_idx * 3 + col_idx + 1
                 with pad_cols[col_idx], st.container(key=f"sdk_n_{num}"):
-                    if st.button(f"{num}\n·" if rem[num] == 0 else str(num), key=f"pad_sdk_{num}", use_container_width=True):
+                    if st.button(f"{num}\n{rem[num]}", key=f"pad_sdk_{num}", use_container_width=True):
                         _apply_number(num)
                         st.rerun()
-        st.markdown('</div><div class="sdk-act">', unsafe_allow_html=True)
-        a1, a2 = st.columns(2, gap="small")
-        with a1, st.container(key="sdk_notes_btn"):
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown('<div class="sdk-act-row">', unsafe_allow_html=True)
+        a_left, a_right = st.columns(2, gap="small")
+        with a_left, st.container(key="sdk_notes_btn"):
             if st.button("Notes ✓" if notes_mode else "Notes", key="btn_sdk_notes", use_container_width=True):
                 _sync_timer()
                 st.session_state.sdk_notes_mode = not notes_mode
                 st.rerun()
-        with a2, st.container(key="sdk_new_btn"):
-            if st.button("New game", key="btn_sdk_new", use_container_width=True):
-                _init_game(difficulty)
+        with a_right, st.container(key="sdk_clear_btn"):
+            if st.button("Clear cell", key="btn_sdk_clear", use_container_width=True):
+                _clear_cell()
                 st.rerun()
-        u1, u2 = st.columns(2, gap="small")
-        with u1, st.container(key="sdk_undo_btn"):
-            if st.button("Undo", key="btn_sdk_undo", use_container_width=True, disabled=not history):
-                _undo_move()
-                st.rerun()
-        with u2, st.container(key="sdk_erase_btn"):
-            if st.button("Erase", key="btn_sdk_erase", use_container_width=True):
-                _erase_cell()
-                st.rerun()
-        st.markdown('</div><div class="sdk-diff-row">', unsafe_allow_html=True)
-        d_cols = st.columns(3, gap="small")
-        for i, level in enumerate(DIFFICULTY_CLUES):
-            with d_cols[i], st.container(key=f"sdk_diff_{level.lower()}"):
-                if st.button(level, key=f"btn_sdk_diff_{level}", use_container_width=True):
-                    _init_game(level)
-                    st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
+
+        with st.container(key="sdk_new_btn"):
+            if st.button("New game", key="btn_sdk_new", use_container_width=True):
+                _init_game(difficulty, countdown=True)
+                st.rerun()
+
+        st.markdown(
+            '<div class="sdk-hint-card">Keyboard: arrows move, 1-9 fill, N notes, Backspace clears.</div>',
+            unsafe_allow_html=True,
+        )
+
         status = st.session_state.get("sdk_status", "playing")
         if status == "won":
             st.success(f"Solved in {_format_timer(elapsed)}!")
         elif status == "lost":
-            st.error("Out of mistakes.")
-        st.markdown("</div>", unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+            st.error("Out of mistakes — click New game to try again.")
+
+    st.markdown('<div class="sdk-footer">Fill every row, column, and 3x3 box with numbers 1-9.</div>', unsafe_allow_html=True)
 
 
 render_sudoku()
