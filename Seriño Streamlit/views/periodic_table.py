@@ -1,625 +1,594 @@
-"""Modern interactive Periodic Table of Elements."""
 
-import html
+"""Interactive Periodic Table of Elements."""
+
 import streamlit as st
 
-from core.element_data import ELEMENTS, find_element, search_elements
 from core.ui import setup_page
+from core.element_data import (
+    ELEMENTS,
+    CATEGORY_COLORS,
+    LANTHANIDES,
+    ACTINIDES,
+    search_elements,
+)
 
+
+# =========================================================
+# PAGE SETUP
+# =========================================================
 
 setup_page(
     "periodic_table",
     "Periodic Table of Elements",
-    "Interactive reference with IUPAC/CAS group labels, state-colored names, and f-block rows.",
+    "Explore all 118 chemical elements and their properties.",
     "⚛️",
 )
 
 
-# ============================================================
-# PERIODIC TABLE DATA
-# ============================================================
+# =========================================================
+# SESSION STATE
+# =========================================================
 
-GROUP_LABELS = {
-    1: "IA", 2: "IIA", 3: "IIIB", 4: "IVB",
-    5: "VB", 6: "VIB", 7: "VIIB", 8: "VIIIB",
-    9: "VIIIB", 10: "VIIIB", 11: "IB", 12: "IIB",
-    13: "IIIA", 14: "IVA", 15: "VA", 16: "VIA",
-    17: "VIIA", 18: "VIIIA",
+if "pt_selected_element" not in st.session_state:
+    st.session_state.pt_selected_element = 1
+
+
+if "pt_search" not in st.session_state:
+    st.session_state.pt_search = ""
+
+
+# =========================================================
+# PAGE STYLING
+# =========================================================
+
+st.markdown(
+    """
+    <style>
+    .pt-hero {
+        background: linear-gradient(120deg, #173e58, #176b72);
+        padding: 25px 28px;
+        border-radius: 18px;
+        margin-bottom: 22px;
+        color: white;
+    }
+
+    .pt-hero h1 {
+        color: white;
+        font-size: 30px;
+        margin: 0 0 8px 0;
+    }
+
+    .pt-hero p {
+        color: #d4f0ed;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .pt-section-title {
+        font-size: 19px;
+        font-weight: 750;
+        margin: 20px 0 12px 0;
+        color: inherit;
+    }
+
+    .pt-detail-symbol {
+        font-size: 55px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .pt-detail-name {
+        font-size: 23px;
+        font-weight: 750;
+        margin-top: 8px;
+    }
+
+    .pt-detail-number {
+        font-size: 13px;
+        opacity: .75;
+    }
+
+    .pt-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px 15px;
+        margin: 15px 0 22px 0;
+    }
+
+    .pt-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-color);
+    }
+
+    .pt-legend-color {
+        height: 10px;
+        width: 10px;
+        border-radius: 3px;
+        display: inline-block;
+    }
+
+    .pt-series-label {
+        font-size: 12px;
+        font-weight: 700;
+        opacity: .75;
+        padding: 5px 0;
+    }
+
+    [class*="st-key-element_"] button {
+        min-height: 65px !important;
+        height: 65px !important;
+        padding: 3px 1px !important;
+        border-radius: 7px !important;
+        border-width: 1px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        white-space: pre-line !important;
+    }
+
+    [class*="st-key-element_"] button p {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+    }
+
+    [class*="st-key-element_"] button:hover {
+        filter: brightness(1.18);
+        transform: translateY(-2px);
+        transition: .15s ease;
+    }
+
+    .pt-filter-note {
+        font-size: 12px;
+        opacity: .7;
+        margin-top: -5px;
+        margin-bottom: 12px;
+    }
+
+    @media (max-width: 900px) {
+        [class*="st-key-element_"] button {
+            min-height: 47px !important;
+            height: 47px !important;
+            font-size: 9px !important;
+        }
+
+        [class*="st-key-element_"] button p {
+            font-size: 9px !important;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# HERO
+# =========================================================
+
+st.markdown(
+    """
+    <div class="pt-hero">
+        <h1>⚛️ Periodic Table of Elements</h1>
+        <p>
+            Discover the building blocks of matter.
+            Explore the properties and classifications of all 118 elements.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# OVERVIEW METRICS
+# =========================================================
+
+metric1, metric2, metric3 = st.columns(3)
+
+metric1.metric("Total Elements", "118")
+metric2.metric("Groups", "18")
+metric3.metric("Periods", "7")
+
+
+# =========================================================
+# SEARCH AND FILTERS
+# =========================================================
+
+st.markdown(
+    '<div class="pt-section-title">Explore the elements</div>',
+    unsafe_allow_html=True,
+)
+
+search_col, category_col, block_col = st.columns([2, 1.5, 1])
+
+with search_col:
+    search_query = st.text_input(
+        "Search elements",
+        placeholder="Search name, symbol, or atomic number...",
+        key="pt_search",
+    )
+
+with category_col:
+    category_options = [
+        "All classifications",
+        *CATEGORY_COLORS.keys(),
+    ]
+
+    selected_category = st.selectbox(
+        "Classification",
+        category_options,
+    )
+
+with block_col:
+    selected_block = st.selectbox(
+        "Block",
+        ["All blocks", "s", "p", "d", "f"],
+    )
+
+
+period_col, group_col, reset_col = st.columns([1, 1, 1])
+
+with period_col:
+    selected_period = st.selectbox(
+        "Period",
+        ["All periods", 1, 2, 3, 4, 5, 6, 7],
+    )
+
+with group_col:
+    selected_group = st.selectbox(
+        "Group",
+        ["All groups", *range(1, 19)],
+    )
+
+with reset_col:
+    st.write("")
+    if st.button("Reset filters", use_container_width=True):
+        st.session_state.pt_search = ""
+        st.session_state.pt_selected_element = 1
+        st.rerun()
+
+
+# =========================================================
+# FILTER ELEMENTS
+# =========================================================
+
+matching_elements = search_elements(search_query)
+
+filtered_elements = []
+
+for element in matching_elements:
+
+    if (
+        selected_category != "All classifications"
+        and element["category"] != selected_category
+    ):
+        continue
+
+    if (
+        selected_block != "All blocks"
+        and element["block"] != selected_block
+    ):
+        continue
+
+    if (
+        selected_period != "All periods"
+        and element["period"] != selected_period
+    ):
+        continue
+
+    if (
+        selected_group != "All groups"
+        and element["group"] != selected_group
+    ):
+        continue
+
+    filtered_elements.append(element)
+
+
+visible_numbers = {
+    element["number"] for element in filtered_elements
 }
 
-CATEGORY_BG = {
-    "Alkali metal": "#F7B7BC",
-    "Alkaline earth metal": "#F7DC94",
-    "Transition metal": "#AED6EA",
-    "Post-transition metal": "#CEC0EE",
-    "Metalloid": "#EABFA0",
-    "Nonmetal": "#B8E5B3",
-    "Reactive nonmetal": "#B8E5B3",
-    "Halogen": "#A9DFBE",
-    "Noble gas": "#F0B9DA",
-    "Lanthanide": "#A4DED6",
-    "Actinide": "#BCE0A3",
-}
 
-CATEGORY_BORDER = {
-    "Alkali metal": "#CE6D76",
-    "Alkaline earth metal": "#C7A049",
-    "Transition metal": "#5E9FBE",
-    "Post-transition metal": "#8E77C2",
-    "Metalloid": "#B6825B",
-    "Nonmetal": "#64A55D",
-    "Reactive nonmetal": "#64A55D",
-    "Halogen": "#5BA572",
-    "Noble gas": "#C578A6",
-    "Lanthanide": "#54A79C",
-    "Actinide": "#72A252",
-}
+# =========================================================
+# ELEMENT LOOKUP
+# =========================================================
 
-DEFAULT_BG = "#D6DEE7"
-DEFAULT_BORDER = "#8C9BAA"
-
-STATE_COLORS = {
-    "gas": "#B91C1C",
-    "liquid": "#1D4ED8",
-    "solid": "#0F172A",
-    "unknown": "#475569",
-}
-
-CATEGORIES = [
-    "Alkali metal",
-    "Alkaline earth metal",
-    "Transition metal",
-    "Post-transition metal",
-    "Metalloid",
-    "Nonmetal",
-    "Halogen",
-    "Noble gas",
-    "Lanthanide",
-    "Actinide",
-]
-
-LEGEND_ITEMS = [
-    ("Alkali metals", "Alkali metal"),
-    ("Alkaline earth metals", "Alkaline earth metal"),
-    ("Transition metals", "Transition metal"),
-    ("Post-transition metals", "Post-transition metal"),
-    ("Metalloids", "Metalloid"),
-    ("Reactive nonmetals", "Reactive nonmetal"),
-    ("Halogens", "Halogen"),
-    ("Noble gases", "Noble gas"),
-    ("Lanthanides", "Lanthanide"),
-    ("Actinides", "Actinide"),
-    ("Unknown", "Unknown"),
-]
-
-ELEMENTS_BY_NUM = {
-    int(element["number"]): element
+element_by_position = {
+    (element["table_row"], element["table_col"]): element
     for element in ELEMENTS
 }
 
-st.session_state.setdefault(
-    "pt_selected",
-    26 if 26 in ELEMENTS_BY_NUM else min(ELEMENTS_BY_NUM),
-)
-st.session_state.setdefault("pt_search", "")
-st.session_state.setdefault("pt_category", "All families")
-st.session_state.setdefault("pt_state", "All states")
+element_by_number = {
+    element["number"]: element
+    for element in ELEMENTS
+}
 
 
-# ============================================================
-# HELPERS
-# ============================================================
-
-def _shells_text(element: dict) -> str:
-    shells = element.get("shells") or element.get("electron_shells")
-    if isinstance(shells, (list, tuple)) and shells:
-        return "-".join(str(value) for value in shells)
-    return str(element.get("shells_text") or "")
-
-
-def _state_bucket(element: dict) -> str:
-    raw = str(element.get("state") or "solid").strip().lower()
-    if "gas" in raw:
-        return "gas"
-    if "liq" in raw:
-        return "liquid"
-    if "unk" in raw:
-        return "unknown"
-    return "solid"
-
-
-def _state_color(element: dict) -> str:
-    return STATE_COLORS[_state_bucket(element)]
-
-
-def _matches_filters(
-    element: dict,
-    matched_nums: set[int],
-    category_filter: str,
-    state_filter: str,
-) -> bool:
-    number = int(element["number"])
-    if number not in matched_nums:
-        return False
-    if category_filter != "All families" and element.get("category") != category_filter:
-        return False
-    if state_filter != "All states" and _state_bucket(element) != state_filter.lower():
-        return False
-    return True
-
-
-def _reset_filters():
-    st.session_state.pt_search = ""
-    st.session_state.pt_category = "All families"
-    st.session_state.pt_state = "All states"
-
-
-def _format_mass(mass) -> str:
-    text = str(mass).strip()
-    if text.endswith("u"):
-        return text
-    if len(text) > 6:
-        try:
-            return f"{float(text):.2f} u"
-        except ValueError:
-            return f"{text[:6]} u"
-    return f"{text} u"
-
-
-def _element_label(element: dict) -> str:
-    name = str(element["name"]).strip()
-    return (
-        f"{element['number']}\n\n"
-        f"{element['symbol']}\n"
-        f"{name}\n\n"
-        f"{_format_mass(element['mass'])}"
-    )
-
-
-# ============================================================
-# PERIODIC TABLE STYLING
-# ============================================================
-
-@st.cache_data(show_spinner=False)
-def _base_periodic_table_css() -> str:
-    parts = [
-        "<style>",
-        # Full-bleed container width for the poster grid
-        ".stMainBlockContainer,[data-testid='stAppViewBlockContainer'],"
-        "[data-testid='stAppViewContainer'] .main .block-container{"
-        "max-width:100% !important;width:100% !important;"
-        "padding-left:10px !important;padding-right:10px !important;}",
-        ".pt-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"
-        "background:linear-gradient(135deg,#F8FAFC 0%,#EEF2F7 100%);color:#0F172A;border:1px solid #CBD5E1;"
-        "border-radius:14px 14px 0 0;padding:16px 20px 12px 20px;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
-        ".pt-banner-title{font-size:21px;font-weight:900;letter-spacing:-0.03em;line-height:1.1;color:#0F172A;}",
-        ".pt-banner-sub{font-size:12px;color:#475569;margin-top:3px;}",
-        ".pt-selected-pill{font-size:12px;font-weight:800;color:#0F172A;background:#FFFFFF;border:1.5px solid #2563EB;"
-        "border-radius:999px;padding:5px 12px;box-shadow:0 2px 6px rgba(37,99,235,0.14);}",
-        ".pt-group-label{text-align:center;font-size:10px;font-weight:800;color:#E2E8F0;line-height:1.2;"
-        "padding:8px 0 6px 0;border-bottom:1px solid rgba(148,163,184,0.22);margin-bottom:8px;}",
-        ".pt-group-label span{display:block;font-size:8px;font-weight:600;color:#94A3B8;margin-top:2px;}",
-        "[data-testid='stVerticalBlock'] [data-testid='stHorizontalBlock']:has(div[class*='st-key-pt_btn_'])"
-        "{gap:5px !important;margin-bottom:18px !important;padding-bottom:8px !important;"
-        "align-items:flex-start !important;}",
-        "div[class*='st-key-pt_btn_']{width:100%;margin:0 !important;padding:0 !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton']{width:100%;margin:0 !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button{"
-        "min-height:144px !important;height:144px !important;width:100% !important;"
-        "padding:10px 4px 10px 4px !important;border-radius:6px !important;"
-        "display:flex !important;flex-direction:column !important;"
-        "justify-content:flex-end !important;align-items:center !important;"
-        "white-space:pre-line !important;overflow:hidden !important;"
-        "box-sizing:border-box !important;transition:transform 0.12s ease,box-shadow 0.12s ease !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p{"
-        "white-space:pre-line !important;overflow-wrap:anywhere !important;word-break:break-word !important;"
-        "line-height:1.35 !important;font-size:8.3px !important;font-weight:700 !important;"
-        "margin:0 !important;text-align:center !important;max-width:100% !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button p::first-line{"
-        "font-family:inherit !important;font-size:9.2px !important;font-weight:900 !important;"
-        "letter-spacing:0.05em !important;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:hover:not(:disabled)"
-        "{transform:translateY(-1px);z-index:4;}",
-        "div[class*='st-key-pt_btn_'] [data-testid='stButton'] button:disabled"
-        "{opacity:0.22 !important;filter:saturate(0.3) !important;}",
-        # NIST-style f-block pointer tiles inside Period 6 & 7 group 3
-        ".pt-fblock-arrow{position:relative;min-height:144px;height:144px;border-radius:6px;"
-        "border:1.5px solid rgba(148,163,184,0.65);background:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);"
-        "color:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;"
-        "gap:2px;padding:4px 2px;text-align:center;box-sizing:border-box;}",
-        ".pt-fblock-arrow::after{content:'⤵';font-size:12px;line-height:1;color:#60A5FA;margin-top:1px;}",
-        ".pt-fblock-range{font-size:8.5px;font-weight:800;letter-spacing:0.02em;color:#93C5FD;}",
-        ".pt-fblock-sub{font-size:7.8px;font-weight:700;color:#E2E8F0;}",
-        # NIST-style boxed f-block header strips
-        ".pt-fblock-header{display:flex;align-items:center;gap:10px;margin:18px 0 10px 0;"
-        "padding:6px 12px;border-left:4px solid #60A5FA;border-radius:0 8px 8px 0;"
-        "background:rgba(30,41,59,0.72);border-top:1px solid rgba(148,163,184,0.22);"
-        "border-right:1px solid rgba(148,163,184,0.22);border-bottom:1px solid rgba(148,163,184,0.22);}",
-        ".pt-fblock-tag{font-size:10px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:#F8FAFC;}",
-        ".pt-fblock-line{flex:1;height:1px;background:repeating-linear-gradient(90deg,"
-        "rgba(148,163,184,0.5) 0 6px,transparent 6px 11px);}",
-        ".pt-legend-panel{margin-top:16px;padding:14px 18px;border:1px solid #CBD5E1;border-radius:0 0 14px 14px;"
-        "background:#F8FAFC;color:#0F172A;box-shadow:0 10px 26px rgba(2,6,23,0.22);}",
-        ".pt-legend-title{font-size:10.5px;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;"
-        "color:#334155;margin-bottom:9px;}",
-        ".pt-legend-grid{display:flex;flex-wrap:wrap;gap:7px 14px;}",
-        ".pt-legend-item{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#1E293B;}",
-        ".pt-legend-swatch{width:12px;height:12px;min-width:12px;border-radius:3px;border:1px solid rgba(15,23,42,0.25);}",
-        ".pt-state-legend{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:11px;padding-top:9px;"
-        "border-top:1px solid #E2E8F0;}",
-        ".pt-state-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}",
-        ".pt-table-note{font-size:10.5px;color:#64748B;margin-left:auto;}",
-        ".pt-meta-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px 0;}",
-        ".pt-meta-pill{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;"
-        "background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.26);color:var(--text-color);}",
-        ".pt-filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}",
-        ".pt-filter-chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;"
-        "background:rgba(37,99,235,0.16);border:1px solid rgba(96,165,250,0.35);color:var(--text-color);}",
-    ]
-
-    buckets: dict[tuple[str, str], list[int]] = {}
-    for number, element in ELEMENTS_BY_NUM.items():
-        key = (element.get("category", "Unknown"), _state_bucket(element))
-        buckets.setdefault(key, []).append(number)
-
-    for (category, bucket), numbers in buckets.items():
-        bg = CATEGORY_BG.get(category, DEFAULT_BG)
-        border = CATEGORY_BORDER.get(category, DEFAULT_BORDER)
-        fg = STATE_COLORS.get(bucket, STATE_COLORS["unknown"])
-        btn_sel = ",".join(f".st-key-pt_btn_{n} [data-testid='stButton'] button" for n in numbers)
-        p_sel = ",".join(f".st-key-pt_btn_{n} [data-testid='stButton'] button p" for n in numbers)
-        parts.append(
-            f"{btn_sel}{{background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,{bg} 38%,{bg} 100%) !important;"
-            f"border:1px solid {border} !important;color:{fg} !important;"
-            f"box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 1px 2px rgba(15,23,42,0.14) !important;}}"
-            f"{p_sel}{{color:{fg} !important;}}"
-        )
-
-    parts.append("</style>")
-    return "".join(parts)
-
-
-def _periodic_table_css(selected_number: int):
-    st.markdown(_base_periodic_table_css(), unsafe_allow_html=True)
-    st.markdown(
-        f"<style>"
-        f".st-key-pt_btn_{selected_number} [data-testid='stButton'] button{{"
-        f"border:2px solid #1D4ED8 !important;"
-        f"box-shadow:0 0 0 2px #FFFFFF,0 0 0 3px #1D4ED8 !important;"
-        f"transform:translateY(-1px);z-index:3;}}"
-        f"</style>",
-        unsafe_allow_html=True,
-    )
-
-
-# ============================================================
-# INTERACTIVE ELEMENT TILE
-# ============================================================
-
-def _render_element_button(element: dict, visible_numbers: set[int]):
-    number = int(element["number"])
-    with st.container(key=f"pt_btn_{number}"):
-        if st.button(
-            _element_label(element),
-            key=f"element_select_{number}",
-            use_container_width=True,
-            disabled=number not in visible_numbers,
-            help=f"#{number} {element['name']} ({element['symbol']}) · {_format_mass(element['mass'])}",
-        ):
-            st.session_state.pt_selected = number
-            try:
-                st.rerun(scope="fragment")
-            except TypeError:
-                st.rerun()
-
-
-# ============================================================
+# =========================================================
 # PERIODIC TABLE
-# ============================================================
+# =========================================================
 
-def render_poster_chart(
-    selected_number: int,
-    visible_numbers: set[int],
-):
-    _periodic_table_css(selected_number)
+st.markdown(
+    '<div class="pt-section-title">Periodic table</div>',
+    unsafe_allow_html=True,
+)
 
-    selected_elem = ELEMENTS_BY_NUM.get(selected_number, {})
-    selected_label = (
-        f"#{selected_number} · {selected_elem.get('symbol', '')} {selected_elem.get('name', '')}".strip()
-    )
+st.caption(
+    "Select any element tile to view its information. "
+    "Use the filters above to highlight matching elements."
+)
 
-    st.html(
+
+# Create CSS for each element's classification color.
+element_css = []
+
+for element in ELEMENTS:
+    number = element["number"]
+    color = element["color"]
+
+    element_css.append(
         f"""
-        <div class="pt-banner">
-            <div>
-                <div class="pt-banner-title">PERIODIC TABLE OF ELEMENTS</div>
-                <div class="pt-banner-sub">
-                    IUPAC &amp; CAS groups · State-coded element names · Lanthanide &amp; Actinide rows
-                </div>
-            </div>
-            <div class="pt-selected-pill">{html.escape(selected_label)}</div>
-        </div>
+        [class*="st-key-element_{number}"] button {{
+            background: {color}22 !important;
+            border-color: {color} !important;
+            color: var(--text-color) !important;
+        }}
+
+        [class*="st-key-element_{number}"] button:hover {{
+            background: {color}55 !important;
+        }}
         """
     )
 
-    group_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for group, column in enumerate(group_columns, start=1):
-        with column:
-            st.markdown(
-                f'<div class="pt-group-label">{group}<span>{GROUP_LABELS[group]}</span></div>',
-                unsafe_allow_html=True,
+st.markdown(
+    "<style>" + "\n".join(element_css) + "</style>",
+    unsafe_allow_html=True,
+)
+
+
+# ---------------------------------------------------------
+# RENDER ONE TABLE ROW
+# ---------------------------------------------------------
+
+def render_table_row(row_number, columns_to_show=range(1, 19)):
+    columns = st.columns(
+        18,
+        gap="small",
+    )
+
+    for column_number in range(1, 19):
+
+        with columns[column_number - 1]:
+
+            if column_number not in columns_to_show:
+                st.empty()
+                continue
+
+            element = element_by_position.get(
+                (row_number, column_number)
             )
 
-    for period in range(1, 8):
-        period_elements = {
-            int(element.get("column", 1)): element
-            for element in ELEMENTS
-            if int(element.get("row", element.get("period", 1))) == period
-            and not (
-                57 <= int(element["number"]) <= 71
-                or 89 <= int(element["number"]) <= 103
+            if not element:
+                st.empty()
+                continue
+
+            number = element["number"]
+
+            if number not in visible_numbers:
+                st.empty()
+                continue
+
+            is_selected = (
+                st.session_state.pt_selected_element == number
             )
-        }
-        columns = st.columns(18, gap="small", vertical_alignment="top")
-        for group, column in enumerate(columns, start=1):
-            element = period_elements.get(group)
-            with column:
-                if element is not None:
-                    _render_element_button(element, visible_numbers)
-                elif period == 6 and group == 3:
-                    st.markdown(
-                        '<div class="pt-fblock-arrow">'
-                        '<span class="pt-fblock-range">57–71</span>'
-                        '<span class="pt-fblock-sub">La–Lu</span>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-                elif period == 7 and group == 3:
-                    st.markdown(
-                        '<div class="pt-fblock-arrow">'
-                        '<span class="pt-fblock-range">89–103</span>'
-                        '<span class="pt-fblock-sub">Ac–Lr</span>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
 
-    st.markdown(
-        '<div class="pt-fblock-header">'
-        '<span class="pt-fblock-tag">Lanthanides</span>'
-        '<span class="pt-fblock-line"></span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-    lanthanide_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for number in range(57, 72):
-        element = ELEMENTS_BY_NUM.get(number)
-        if element:
-            with lanthanide_columns[number - 54]:
-                _render_element_button(element, visible_numbers)
+            mass = element["mass"]
 
-    st.markdown(
-        '<div class="pt-fblock-header">'
-        '<span class="pt-fblock-tag">Actinides</span>'
-        '<span class="pt-fblock-line"></span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-    actinide_columns = st.columns(18, gap="small", vertical_alignment="top")
-    for number in range(89, 104):
-        element = ELEMENTS_BY_NUM.get(number)
-        if element:
-            with actinide_columns[number - 86]:
-                _render_element_button(element, visible_numbers)
-
-    legend_html = [
-        '<div class="pt-legend-panel">',
-        '<div class="pt-legend-title">Element Classification &amp; State Key</div>',
-        '<div class="pt-legend-grid">',
-    ]
-    for label, category in LEGEND_ITEMS:
-        background = DEFAULT_BG if category == "Unknown" else CATEGORY_BG.get(category, DEFAULT_BG)
-        border = DEFAULT_BORDER if category == "Unknown" else CATEGORY_BORDER.get(category, DEFAULT_BORDER)
-        legend_html.append(
-            f'<div class="pt-legend-item">'
-            f'<span class="pt-legend-swatch" style="background:{background};border-color:{border};"></span>'
-            f'{html.escape(label)}</div>'
-        )
-
-    legend_html.extend(
-        [
-            '</div>',
-            '<div class="pt-state-legend">',
-            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#B91C1C;"></span>Gas</div>',
-            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#1D4ED8;"></span>Liquid</div>',
-            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#0F172A;"></span>Solid</div>',
-            '<div class="pt-legend-item"><span class="pt-state-dot" style="background:#475569;"></span>Unknown</div>',
-            '<span class="pt-table-note">Name color = physical state · Mass in u · Click any active tile to inspect</span>',
-            '</div>',
-            '</div>',
-        ]
-    )
-    st.html("".join(legend_html))
-
-
-# ============================================================
-# ELEMENT INFORMATION
-# ============================================================
-
-def render_element_information(selected: dict):
-    category = selected.get("category", "Unknown")
-    background = CATEGORY_BG.get(category, DEFAULT_BG)
-    border = CATEGORY_BORDER.get(category, DEFAULT_BORDER)
-    name_color = _state_color(selected)
-    shells = _shells_text(selected)
-    group = selected.get("group")
-    cas_label = GROUP_LABELS.get(group, "") if group else ""
-    group_display = f"{group} ({cas_label})" if group else "f-block"
-    state_display = str(selected.get("state") or "Unknown").capitalize()
-
-    left, right = st.columns([1, 2], vertical_alignment="top")
-
-    with left:
-        st.html(
-            f"""
-            <div style="
-                background: linear-gradient(160deg, {background} 0%, #FFFFFF 185%);
-                border: 2px solid {border};
-                border-radius: 16px;
-                padding: 24px 16px;
-                text-align: center;
-                color: #0F172A;
-                box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-            ">
-                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.12em; opacity: 0.75;">
-                    ATOMIC NUMBER {selected["number"]}
-                </div>
-                <div style="font-size: 68px; font-weight: 900; line-height: 1.05; margin: 8px 0 4px 0;">
-                    {html.escape(str(selected["symbol"]))}
-                </div>
-                <div style="font-size: 21px; font-weight: 850; color: {name_color};">
-                    {html.escape(str(selected["name"]))}
-                </div>
-                <div style="font-size: 13px; font-weight: 700; margin-top: 6px; opacity: 0.85;">
-                    {html.escape(_format_mass(selected["mass"]))}
-                </div>
-                <div style="
-                    display: inline-block;
-                    margin-top: 10px;
-                    padding: 4px 10px;
-                    border-radius: 999px;
-                    background: rgba(255, 255, 255, 0.65);
-                    border: 1px solid rgba(15, 23, 42, 0.14);
-                    font-size: 11px;
-                    font-weight: 700;
-                ">
-                    {html.escape(str(category))}
-                </div>
-            </div>
-            """,
-        )
-
-    with right:
-        st.markdown("#### General Properties")
-        st.markdown(
-            f"""
-            <div class="pt-meta-pills">
-                <span class="pt-meta-pill">Period {html.escape(str(selected.get("period", "—")))}</span>
-                <span class="pt-meta-pill">Group {html.escape(group_display)}</span>
-                <span class="pt-meta-pill">State: {html.escape(state_display)}</span>
-                {f'<span class="pt-meta-pill">Shells: {html.escape(shells)}</span>' if shells else ''}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        properties = [
-            ("Element", selected["name"]),
-            ("Symbol", selected["symbol"]),
-            ("Atomic number", selected["number"]),
-            ("Atomic mass", _format_mass(selected["mass"])),
-            ("Category", category),
-            ("Period", selected.get("period", "—")),
-            ("Group", group_display),
-            ("Physical state", state_display),
-        ]
-        if shells:
-            properties.append(("Electrons per shell", shells))
-
-        col_a, col_b = st.columns(2)
-        for idx, (label, value) in enumerate(properties):
-            target = col_a if idx % 2 == 0 else col_b
-            target.markdown(f"**{label}:** {value}")
-
-
-# ============================================================
-# WORKSPACE
-# ============================================================
-
-@st.fragment
-def periodic_table_workspace():
-    c_search, c_cat, c_state, c_reset = st.columns(
-        [2.2, 1.6, 1.1, 0.8],
-        vertical_alignment="bottom",
-    )
-
-    with c_search:
-        search_query = st.text_input(
-            "Search",
-            placeholder="Name, symbol, or atomic number...",
-            key="pt_search",
-        )
-    with c_cat:
-        category_filter = st.selectbox(
-            "Element family",
-            ["All families"] + CATEGORIES,
-            key="pt_category",
-        )
-    with c_state:
-        state_filter = st.selectbox(
-            "Physical state",
-            ["All states", "Gas", "Liquid", "Solid", "Unknown"],
-            key="pt_state",
-        )
-    with c_reset:
-        st.button(
-            "Reset",
-            use_container_width=True,
-            on_click=_reset_filters,
-        )
-
-    matched_nums = (
-        {int(element["number"]) for element in search_elements(search_query)}
-        if search_query.strip()
-        else set(ELEMENTS_BY_NUM)
-    )
-
-    filtered_elements = [
-        element
-        for element in ELEMENTS
-        if _matches_filters(element, matched_nums, category_filter, state_filter)
-    ]
-    visible_numbers = {int(element["number"]) for element in filtered_elements}
-    selected_num = int(st.session_state.pt_selected)
-
-    st.caption(
-        f"Showing {len(filtered_elements)} of {len(ELEMENTS)} elements"
-        f" · Selected element: #{selected_num}"
-    )
-
-    filters_active = (
-        bool(search_query.strip())
-        or category_filter != "All families"
-        or state_filter != "All states"
-    )
-    if filters_active:
-        if filtered_elements:
-            chips = "".join(
-                f'<span class="pt-filter-chip">{element["number"]} {html.escape(str(element["symbol"]))}</span>'
-                for element in filtered_elements[:30]
+            label = (
+                f"{number}\n"
+                f"**{element['symbol']}**\n"
+                f"{mass:g}"
             )
-            extra = (
-                f'<span class="pt-filter-chip">+{len(filtered_elements) - 30} more</span>'
-                if len(filtered_elements) > 30
-                else ""
-            )
-            st.markdown(f'<div class="pt-filter-chips">{chips}{extra}</div>', unsafe_allow_html=True)
-        else:
-            st.info("No elements match your selected filters.")
 
-    render_poster_chart(selected_num, visible_numbers)
-
-    st.divider()
-    st.subheader("Element Information")
-
-    selected = find_element(selected_num) or ELEMENTS_BY_NUM[selected_num]
-    render_element_information(selected)
+            if st.button(
+                label,
+                key=f"element_{number}",
+                help=(
+                    f"{element['name']} | "
+                    f"Atomic number: {number} | "
+                    f"{element['category']}"
+                ),
+                use_container_width=True,
+                type="primary" if is_selected else "secondary",
+            ):
+                st.session_state.pt_selected_element = number
+                st.rerun()
 
 
-# ============================================================
-# PAGE
-# ============================================================
+# ---------------------------------------------------------
+# MAIN TABLE: PERIODS 1–7
+# ---------------------------------------------------------
 
-periodic_table_workspace()
+for period in range(1, 8):
+    render_table_row(period)
+
+
+# ---------------------------------------------------------
+# LANTHANIDES AND ACTINIDES
+# ---------------------------------------------------------
+
+st.markdown(
+    '<div class="pt-series-label">LANTHANIDES</div>',
+    unsafe_allow_html=True,
+)
+
+render_table_row(8)
+
+st.markdown(
+    '<div class="pt-series-label">ACTINIDES</div>',
+    unsafe_allow_html=True,
+)
+
+render_table_row(9)
+
+
+# =========================================================
+# LEGEND
+# =========================================================
+
+st.markdown(
+    '<div class="pt-section-title">Element classification</div>',
+    unsafe_allow_html=True,
+)
+
+legend_html = '<div class="pt-legend">'
+
+for category, color in CATEGORY_COLORS.items():
+    legend_html += f"""
+        <div class="pt-legend-item">
+            <span class="pt-legend-color"
+                  style="background:{color};"></span>
+            <span>{category}</span>
+        </div>
+    """
+
+legend_html += "</div>"
+
+st.markdown(
+    legend_html,
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# SELECTED ELEMENT DETAILS
+# =========================================================
+
+selected_element = element_by_number.get(
+    st.session_state.pt_selected_element,
+    ELEMENTS[0],
+)
 
 st.divider()
-st.caption("THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS")
+
+st.markdown(
+    '<div class="pt-section-title">Element information</div>',
+    unsafe_allow_html=True,
+)
+
+detail_col, properties_col = st.columns([1, 2])
+
+with detail_col:
+    color = selected_element["color"]
+
+    st.markdown(
+        f"""
+        <div style="
+            background:{color}22;
+            border:2px solid {color};
+            border-radius:18px;
+            padding:25px;
+            text-align:center;
+        ">
+            <div style="
+                font-size:14px;
+                text-align:left;
+                opacity:.8;
+            ">
+                {selected_element['number']}
+            </div>
+
+            <div class="pt-detail-symbol">
+                {selected_element['symbol']}
+            </div>
+
+            <div class="pt-detail-name">
+                {selected_element['name']}
+            </div>
+
+            <div style="
+                margin-top:10px;
+                font-size:13px;
+                opacity:.8;
+            ">
+                {selected_element['category']}
+            </div>
+
+            <div style="
+                margin-top:14px;
+                font-size:13px;
+            ">
+                Atomic mass: {selected_element['mass']:g} u
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+with properties_col:
+    st.markdown("#### Basic properties")
+
+    property1, property2 = st.columns(2)
+
+    with property1:
+        st.metric(
+            "Atomic number",
+            selected_element["number"],
+        )
+
+        st.metric(
+            "Group",
+            selected_element["group"],
+        )
+
+    with property2:
+        st.metric(
+            "Atomic mass",
+            f"{selected_element['mass']:g} u",
+        )
+
+        st.metric(
+            "Period",
+            selected_element["period"],
+        )
+
+    st.markdown(
+        f"""
+        | Property | Information |
+        |---|---|
+        | Element name | {selected_element['name']} |
+        | Chemical symbol | {selected_element['symbol']} |
+        | Classification | {selected_element['category']} |
+        | Atomic number | {selected_element['number']} |
+        | Relative atomic mass | {selected_element['mass']:g} u |
+        | Group | {selected_element['group']} |
+        | Period | {selected_element['period']} |
+        | Block | {selected_element['block'].upper()} |
+        """
+    )
+
+
+# =========================================================
+# SEARCH RESULTS
+# =========================================================
+
+if search_query:
+    st.caption(
+        f"Search results: {len(filtered_elements)} matching element(s)."
+    )
+
+
+# =========================================================
+# FOOTER
+# =========================================================
+
+st.divider()
+
+st.caption(
+    "The Engineer's Hub • Periodic Table of Elements • "
+    "Reference data for educational use."
+)
