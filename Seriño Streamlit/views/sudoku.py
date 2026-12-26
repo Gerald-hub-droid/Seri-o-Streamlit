@@ -439,7 +439,7 @@ for row in range(9):
             background: {background} !important;
             border-right: {right_border} !important;
             border-bottom: {bottom_border} !important;
-            padding: 2px !important;
+            padding: 3px !important;
             border-radius: 0 !important;
         }}
 
@@ -451,13 +451,14 @@ for row in range(9):
             background: {background} !important;
             color: {text_color} !important;
             -webkit-text-fill-color: {text_color} !important;
-            font-size: 19px !important;
-            font-weight: 700 !important;
+            font-size: 25px !important;
+            font-weight: 800 !important;
             text-align: center !important;
             border: none !important;
             border-radius: 0 !important;
             padding: 0 !important;
-            height: 43px !important;
+            height: 62px !important;
+            min-height: 62px !important;
         }}
 
         .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] button {{
@@ -472,17 +473,18 @@ for row in range(9):
 
 st.markdown(f"""
 <style>
-.st-key-sdk_board_container {{
+.st-key-sdk_board_container {
     background: #FFFFFF !important;
-    border: 3px solid #000000 !important;
+    border: 4px solid #000000 !important;
     padding: 0 !important;
-    max-width: 650px;
-    margin: 0 auto;
-}}
+    width: 100% !important;
+    max-width: 850px !important;
+    margin: 0 auto !important;
+}
 
-.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {{
+.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {
     gap: 0 !important;
-}}
+}
 
 {''.join(cell_css)}
 </style>
