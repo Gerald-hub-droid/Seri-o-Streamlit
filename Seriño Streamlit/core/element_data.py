@@ -34,15 +34,33 @@ Two other classifications are kept per element so nothing from the site is lost:
   (hydrogen, alkali metals ..., chalcogens, pnictogens, halogens, noble gases).
 * ``type``   -- the RSC "metal / non-metal / metalloid / unknown" switch.
 
+Each record
+----------
+One dict per element, 41 fields. ``number``, ``symbol``, ``name``, ``mass``, ``group``,
+``group_label``, ``period``, ``block``, ``category``, ``category_key``, ``family``,
+``type``, ``state``, ``electron_configuration`` and so on - see ``FACT_BOX_FIELDS``,
+``EXTRA_FIELDS`` and ``SECTIONS`` for the exact list and wording.
+
+``category`` carries the human label ("Noble gas", "Nonmetal", "Alkali metal", ...) because
+that is what a page or a chat reply prints; ``category_key`` carries the key of
+``CATEGORIES`` ("noble-gas", "reactive-non-metal", ...) that the colours are indexed by.
+Both spellings are accepted by ``colour_of``, ``elements_in``, ``labels`` and ``get``.
+
 Usage
 -----
-    >>> from element_data import ELEMENTS, get
+    >>> from element_data import ELEMENTS, get, find_element, search_elements
     >>> get("Fe")["name"]
     'Iron'
     >>> get(26)["melting_point_c"]
     '1538'
     >>> len(ELEMENTS)
     118
+    >>> find_element("iron")["symbol"], find_element(2)["name"], find_element("nope") is None
+    ('Fe', 'Helium', True)
+    >>> [e["symbol"] for e in search_elements("noble gas", 3)]
+    ['He', 'Ne', 'Ar']
+    >>> colour_of("Noble gas")
+    '#A699B8'
 """
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -55,8 +73,14 @@ __all__ = [
     "GROUPS", "PERIODS", "SERIES_RANGES", "SYMBOLS", "NAMES", "NUMBERS", "ATOMIC_NUMBERS",
     "SYMBOL_TO_NAME", "NAME_TO_SYMBOL", "SYMBOL_TO_NUMBER", "NUMBER_TO_SYMBOL",
     "CATEGORY_COLOURS", "CATEGORY_COLORS", "CATEGORY_LABELS", "CATEGORY_NUMBERS",
+    "MASSES", "MELTING_POINTS_C", "BOILING_POINTS_C", "DENSITIES", "STATES",
+    "ELECTRON_CONFIGURATIONS", "CATEGORIES_OF", "COLOUR_BY_SYMBOL", "COLOR_BY_SYMBOL",
+    "PERIOD_LENGTHS", "GROUP_LABELS", "available",
     "get_element", "element_by_symbol", "element_by_name", "element_by_number",
-    "elements_by_category", "colour_by_category", "ALIASES",
+    "elements_by_category", "elements_by_period", "elements_by_group",
+    "colour_by_category", "ALIASES",
+    "find_element", "search_elements", "category_key_of", "CATEGORY_KEYS",
+    "CATEGORY_KEYS_OF", "CATEGORY_LABEL_TO_KEY",
 ]
 
 EXPORTS = tuple(sorted(__all__))
@@ -70,9 +94,11 @@ N_ELEMENTS = 118
 # --------------------------------------------------------------------------------------
 CATEGORIES: Dict[str, Dict[str, Any]] = {
     "reactive-non-metal": {
-        "label": "Reactive non-metal",
+        "label": "Nonmetal",
         "colour": "#D8858E",
-        "note": "Hydrogen, carbon, nitrogen, oxygen, phosphorus, sulfur, selenium.",
+        "note": "Reactive non-metals: hydrogen, carbon, nitrogen, oxygen, phosphorus, "
+                "sulfur, selenium. RSC writes this as 'non-metal'.",
+        "rsc_label": "Non-metal",
     },
     "alkali-metal": {
         "label": "Alkali metal",
@@ -176,6 +202,7 @@ FACT_BOX_FIELDS: Tuple[Tuple[str, str, str], ...] = (
 
 EXTRA_FIELDS: Tuple[Tuple[str, str, str], ...] = (
     ("category", "Category", ""),
+    ("category_key", "Category key", ""),
     ("family", "RSC tile family", ""),
     ("type", "RSC metal/non-metal", ""),
     ("oxidation_states", "Common oxidation states", ""),
@@ -215,7 +242,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 1,
         "block": "s",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "hydrogen",
         "type": "non-metal",
         "state": "Gas",
@@ -306,7 +334,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 1,
         "block": "s",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -393,7 +422,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 2,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -479,7 +509,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 2,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -555,7 +586,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 2,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "boron-family",
         "type": "metalloid",
         "state": "Solid",
@@ -639,7 +671,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 2,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "carbon-family",
         "type": "non-metal",
         "state": "Solid",
@@ -763,7 +796,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 2,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "pnictogen",
         "type": "non-metal",
         "state": "Gas",
@@ -851,7 +885,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 2,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "chalcogen",
         "type": "non-metal",
         "state": "Gas",
@@ -939,7 +974,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 2,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "non-metal",
         "state": "Gas",
@@ -1028,7 +1064,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 2,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -1097,7 +1134,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 3,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -1183,7 +1221,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 3,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -1273,7 +1312,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 3,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "boron-family",
         "type": "metal",
         "state": "Solid",
@@ -1369,7 +1409,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 3,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "carbon-family",
         "type": "metalloid",
         "state": "Solid",
@@ -1466,7 +1507,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 3,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "pnictogen",
         "type": "non-metal",
         "state": "Solid",
@@ -1560,7 +1602,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 3,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "chalcogen",
         "type": "non-metal",
         "state": "Solid",
@@ -1659,7 +1702,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 3,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "non-metal",
         "state": "Gas",
@@ -1748,7 +1792,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 3,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -1824,7 +1869,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 4,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -1911,7 +1957,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 4,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -2000,7 +2047,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "3",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2077,7 +2125,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "4",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2167,7 +2216,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "5",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2245,7 +2295,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "6",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2322,7 +2373,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "7",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2417,7 +2469,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "8",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2514,7 +2567,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "9",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2598,7 +2652,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "10",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2685,7 +2740,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "11",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2770,7 +2826,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "12",
         "period": 4,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -2854,7 +2911,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 4,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "boron-family",
         "type": "metal",
         "state": "Solid",
@@ -2930,7 +2988,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 4,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "carbon-family",
         "type": "metalloid",
         "state": "Solid",
@@ -3007,7 +3066,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 4,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "pnictogen",
         "type": "metalloid",
         "state": "Solid",
@@ -3092,7 +3152,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 4,
         "block": "p",
-        "category": "reactive-non-metal",
+        "category": "Nonmetal",
+        "category_key": "reactive-non-metal",
         "family": "chalcogen",
         "type": "non-metal",
         "state": "Solid",
@@ -3173,7 +3234,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 4,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "non-metal",
         "state": "Liquid",
@@ -3252,7 +3314,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 4,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -3325,7 +3388,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 5,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -3399,7 +3463,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 5,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -3483,7 +3548,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "3",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3560,7 +3626,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "4",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3646,7 +3713,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "5",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3722,7 +3790,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "6",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3801,7 +3870,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "7",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3873,7 +3943,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "8",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -3949,7 +4020,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "9",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -4021,7 +4093,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "10",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -4094,7 +4167,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "11",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -4182,7 +4256,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "12",
         "period": 5,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -4261,7 +4336,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 5,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "boron-family",
         "type": "metal",
         "state": "Solid",
@@ -4339,7 +4415,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 5,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "carbon-family",
         "type": "metal",
         "state": "Solid",
@@ -4419,7 +4496,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 5,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "pnictogen",
         "type": "metalloid",
         "state": "Solid",
@@ -4491,7 +4569,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 5,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "chalcogen",
         "type": "metalloid",
         "state": "Solid",
@@ -4566,7 +4645,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 5,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "non-metal",
         "state": "Solid",
@@ -4647,7 +4727,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 5,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -4722,7 +4803,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 6,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -4799,7 +4881,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 6,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -4876,7 +4959,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "d",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -4959,7 +5043,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5041,7 +5126,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5115,7 +5201,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5194,7 +5281,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5272,7 +5360,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5352,7 +5441,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5419,7 +5509,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5486,7 +5577,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5558,7 +5650,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5633,7 +5726,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5700,7 +5794,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5768,7 +5863,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5834,7 +5930,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5898,7 +5995,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Lanthanides",
         "period": 6,
         "block": "f",
-        "category": "lanthanide",
+        "category": "Lanthanide",
+        "category_key": "lanthanide",
         "family": "lanthanide",
         "type": "metal",
         "state": "Solid",
@@ -5960,7 +6058,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "4",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6027,7 +6126,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "5",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6108,7 +6208,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "6",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6184,7 +6285,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "7",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6256,7 +6358,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "8",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6323,7 +6426,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "9",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6400,7 +6504,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "10",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6473,7 +6578,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "11",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -6564,7 +6670,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "12",
         "period": 6,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Liquid",
@@ -6652,7 +6759,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 6,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "boron-family",
         "type": "metal",
         "state": "Solid",
@@ -6728,7 +6836,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 6,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "carbon-family",
         "type": "metal",
         "state": "Solid",
@@ -6806,7 +6915,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 6,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "pnictogen",
         "type": "metal",
         "state": "Solid",
@@ -6875,7 +6985,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 6,
         "block": "p",
-        "category": "metalloid",
+        "category": "Metalloid",
+        "category_key": "metalloid",
         "family": "chalcogen",
         "type": "metal",
         "state": "Solid",
@@ -6950,7 +7061,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 6,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "non-metal",
         "state": "Solid",
@@ -7018,7 +7130,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 6,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "non-metal",
         "state": "Gas",
@@ -7097,7 +7210,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "1",
         "period": 7,
         "block": "s",
-        "category": "alkali-metal",
+        "category": "Alkali metal",
+        "category_key": "alkali-metal",
         "family": "alkali-metal",
         "type": "metal",
         "state": "Solid",
@@ -7160,7 +7274,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "2",
         "period": 7,
         "block": "s",
-        "category": "alkaline-earth-metal",
+        "category": "Alkaline earth metal",
+        "category_key": "alkaline-earth-metal",
         "family": "alkaline-earth-metal",
         "type": "metal",
         "state": "Solid",
@@ -7233,7 +7348,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "d",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7297,7 +7413,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7371,7 +7488,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7439,7 +7557,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7523,7 +7642,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7588,7 +7708,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7664,7 +7785,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7731,7 +7853,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7793,7 +7916,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7858,7 +7982,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7924,7 +8049,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -7989,7 +8115,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -8050,7 +8177,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -8108,7 +8236,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -8179,7 +8308,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "Actinides",
         "period": 7,
         "block": "f",
-        "category": "actinide",
+        "category": "Actinide",
+        "category_key": "actinide",
         "family": "actinide",
         "type": "metal",
         "state": "Solid",
@@ -8242,7 +8372,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "4",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8307,7 +8438,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "5",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8365,7 +8497,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "6",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8426,7 +8559,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "7",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8488,7 +8622,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "8",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8551,7 +8686,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "9",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8605,7 +8741,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "10",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8670,7 +8807,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "11",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8731,7 +8869,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "12",
         "period": 7,
         "block": "d",
-        "category": "transition-metal",
+        "category": "Transition metal",
+        "category_key": "transition-metal",
         "family": "transition-metal",
         "type": "metal",
         "state": "Solid",
@@ -8795,7 +8934,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "13",
         "period": 7,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "boron-family",
         "type": "unknown",
         "state": "Solid",
@@ -8846,7 +8986,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "14",
         "period": 7,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "carbon-family",
         "type": "unknown",
         "state": "Solid",
@@ -8910,7 +9051,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "15",
         "period": 7,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "pnictogen",
         "type": "unknown",
         "state": "Solid",
@@ -8967,7 +9109,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "16",
         "period": 7,
         "block": "p",
-        "category": "post-transition-metal",
+        "category": "Post-transition metal",
+        "category_key": "post-transition-metal",
         "family": "chalcogen",
         "type": "unknown",
         "state": "Solid",
@@ -9032,7 +9175,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "17",
         "period": 7,
         "block": "p",
-        "category": "halogen",
+        "category": "Halogen",
+        "category_key": "halogen",
         "family": "halogen",
         "type": "unknown",
         "state": "Solid",
@@ -9088,7 +9232,8 @@ ELEMENTS: Tuple[Dict[str, Any], ...] = (
         "group_label": "18",
         "period": 7,
         "block": "p",
-        "category": "noble-gas",
+        "category": "Noble gas",
+        "category_key": "noble-gas",
         "family": "noble-gas",
         "type": "unknown",
         "state": "Solid",
@@ -9144,43 +9289,75 @@ BY_SYMBOL: Dict[str, Dict[str, Any]] = {e["symbol"].lower(): e for e in ELEMENTS
 BY_NUMBER: Dict[int, Dict[str, Any]] = {e["number"]: e for e in ELEMENTS}
 BY_NAME: Dict[str, Dict[str, Any]] = {e["name"].lower(): e for e in ELEMENTS}
 BY_CATEGORY: Dict[str, List[Dict[str, Any]]] = {
-    c: [e for e in ELEMENTS if e["category"] == c] for c in CATEGORY_ORDER
+    c: [e for e in ELEMENTS if e["category_key"] == c] for c in CATEGORY_ORDER
 }
+
+
+#: label -> kebab key, so callers can hand over either spelling
+CATEGORY_LABEL_TO_KEY: Dict[str, str] = {v["label"]: k for k, v in CATEGORIES.items()}
+CATEGORY_KEYS: Tuple[str, ...] = CATEGORY_ORDER
+
+
+def category_key_of(value: Any) -> str:
+    """Normalise a category key, a category label, or an element dict to the key."""
+    if isinstance(value, dict):
+        value = value.get("category_key") or value.get("category") or ""
+    if value in CATEGORIES:
+        return str(value)
+    return CATEGORY_LABEL_TO_KEY.get(str(value), CATEGORY_LABEL_TO_KEY.get(
+        str(value).replace("-", " ").title(), ""))
+
+
+def find_element(query: Any) -> Optional[Dict[str, Any]]:
+    """One element for a symbol, name or atomic number - ``None`` if there is no match.
+
+    Tolerant on purpose: "Fe", "fe", " FE ", "iron", "Iron", 26, "26" all work. A
+    multi-word question returns ``None`` unless it is exactly one element's name.
+    """
+    if query is None:
+        return None
+    if isinstance(query, dict) and "symbol" in query:
+        return query
+    text = str(query).strip().lower()
+    if not text:
+        return None
+    if text.isdigit():
+        return BY_NUMBER.get(int(text))
+    element = BY_SYMBOL.get(text) or BY_NAME.get(text)
+    if element:
+        return element
+    # last resort: a single clean token that only differs by spacing/hyphens
+    tidy = text.replace("-", " ").replace("_", " ").strip()
+    return BY_NAME.get(tidy)
+
+
+def search_elements(query: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+    """Every element matching a free-text query (name, symbol, number, category, state)."""
+    hits = search(str(query or ""))
+    return hits[:limit] if limit else hits
 
 
 def get(key: Any) -> Optional[Dict[str, Any]]:
     """Look an element up by atomic number, symbol or name (case-insensitive)."""
-    if isinstance(key, dict):
-        return key
-    if isinstance(key, int):
-        return BY_NUMBER.get(key)
-    text = str(key).strip().lower()
-    if text.isdigit():
-        return BY_NUMBER.get(int(text))
-    if text in BY_SYMBOL:
-        return BY_SYMBOL[text]
-    if text in BY_NAME:
-        return BY_NAME[text]
-    if text in BY_CATEGORY:
-        return None
-    return None
+    element = find_element(key)
+    return element
 
 
 def colour_of(key: Any, default: str = "#FFFFFF") -> str:
-    """The reference image colour for an element (or for a category name)."""
-    if isinstance(key, dict):
-        return CATEGORIES.get(key.get("category", ""), {}).get("colour", default)
-    if key in CATEGORIES:
-        return CATEGORIES[key]["colour"]
-    element = get(key)
+    """Tile colour for an element, a category key ("noble-gas") or a label ("Noble gas")."""
+    cat = category_key_of(key)
+    if cat:
+        return CATEGORIES[cat]["colour"]
+    element = find_element(key)
     if element:
-        return CATEGORIES[element["category"]]["colour"]
+        return CATEGORIES[category_key_of(element)]["colour"]
     return default
 
 
 def elements_in(category: str) -> List[Dict[str, Any]]:
-    """All elements painted with `category` colour."""
-    return list(BY_CATEGORY.get(category, []))
+    """All elements painted with `category` colour (key or label accepted)."""
+    cat = category_key_of(category) or category
+    return list(BY_CATEGORY.get(cat, []))
 
 
 def search(text: str) -> List[Dict[str, Any]]:
@@ -9188,8 +9365,9 @@ def search(text: str) -> List[Dict[str, Any]]:
     needle = text.strip().lower()
     hits = []
     for e in ELEMENTS:
-        hay = " ".join([e["name"], e["symbol"], e["category"], e["family"], e["type"],
-                        str(e["group_label"]), e["state"], e["block"]]).lower()
+        hay = " ".join([e["name"], e["symbol"], e["category"], e["category_key"],
+                        e["family"], e["type"], str(e["group_label"]), e["state"],
+                        e["block"]]).lower()
         if needle in hay:
             hits.append(e)
     return hits
@@ -9214,9 +9392,10 @@ def facts(key: Any) -> List[Tuple[str, str]]:
 
 
 def labels(key: Any) -> str:
-    """Human label for a category/family/type/block code."""
-    if key in CATEGORIES:
-        return CATEGORIES[key]["label"]
+    """Human label for a category (key or label), family, type or block code."""
+    cat = category_key_of(key)
+    if cat:
+        return CATEGORIES[cat]["label"]
     if key in FAMILIES:
         return FAMILIES[key]
     if key in TYPES:
@@ -9251,7 +9430,7 @@ CATEGORY_COLORS: Dict[str, str] = CATEGORY_COLOURS
 CATEGORY_LABELS: Dict[str, str] = {c: v["label"] for c, v in CATEGORIES.items()}
 #: category key -> atomic numbers painted with that colour
 CATEGORY_NUMBERS: Dict[str, Tuple[int, ...]] = {
-    c: tuple(e["number"] for e in ELEMENTS if e["category"] == c) for c in CATEGORY_ORDER
+    c: tuple(e["number"] for e in ELEMENTS if e["category_key"] == c) for c in CATEGORY_ORDER
 }
 
 
@@ -9281,6 +9460,49 @@ def elements_by_category(category: str) -> List[Dict[str, Any]]:
 
 def colour_by_category(category: str) -> str:
     return CATEGORY_COLOURS.get(category, "#FFFFFF")
+
+
+def elements_by_period(period: int) -> List[Dict[str, Any]]:
+    """Every element in a period (1-7)."""
+    return [e for e in ELEMENTS if e["period"] == int(period)]
+
+
+def elements_by_group(group: int) -> List[Dict[str, Any]]:
+    """Every element in a group (1-18); the two series report no group."""
+    return [e for e in ELEMENTS if e["group"] == int(group)]
+
+
+#: simple value maps, one per fact-box column - handy for tables and charts
+MASSES: Dict[str, str] = {e["symbol"]: e["mass"] for e in ELEMENTS}
+MELTING_POINTS_C: Dict[str, str] = {e["symbol"]: e["melting_point_c"] for e in ELEMENTS}
+BOILING_POINTS_C: Dict[str, str] = {e["symbol"]: e["boiling_point_c"] for e in ELEMENTS}
+DENSITIES: Dict[str, str] = {e["symbol"]: e["density"] for e in ELEMENTS}
+STATES: Dict[str, str] = {e["symbol"]: e["state"] for e in ELEMENTS}
+ELECTRON_CONFIGURATIONS: Dict[str, str] = {
+    e["symbol"]: e["electron_configuration"] for e in ELEMENTS}
+#: symbol -> category label ("Noble gas") - what a reader wants to see
+CATEGORIES_OF: Dict[str, str] = {e["symbol"]: e["category"] for e in ELEMENTS}
+#: symbol -> palette key ("noble-gas") - what CATEGORIES/CATEGORY_COLOURS are indexed by
+CATEGORY_KEYS_OF: Dict[str, str] = {e["symbol"]: e["category_key"] for e in ELEMENTS}
+#: symbol -> tile colour, the shortest form a renderer usually wants
+COLOUR_BY_SYMBOL: Dict[str, str] = {
+    e["symbol"]: CATEGORY_COLOURS[e["category_key"]] for e in ELEMENTS
+}
+COLOR_BY_SYMBOL: Dict[str, str] = COLOUR_BY_SYMBOL
+#: how many elements each period holds (the series rows add 15 to periods 6 and 7)
+PERIOD_LENGTHS: Tuple[int, ...] = tuple(
+    sum(1 for e in ELEMENTS if e["period"] == p) for p in range(1, PERIODS + 1))
+#: RSC's own wording for each of the 18 columns
+GROUP_LABELS: Dict[int, str] = {
+    1: "Alkali metals", 2: "Alkali earth metals", 13: "Boron family", 14: "Carbon family",
+    15: "Pnictogens", 16: "Chalcogens", 17: "Halogens", 18: "Noble gases"}
+for _g in range(3, 13):
+    GROUP_LABELS.setdefault(_g, "Transition metals")
+
+
+def available() -> List[str]:
+    """Every name that can be imported from this module, aliases included."""
+    return sorted(set(EXPORTS) | set(ALIASES))
 
 
 #: Names other modules may import under a different spelling. Kept explicit on purpose:
@@ -9317,6 +9539,35 @@ ALIASES: Dict[str, Any] = {
     "categories": lambda: dict(CATEGORIES),
     "category_names": lambda: [CATEGORIES[c]["label"] for c in CATEGORY_ORDER],
     "periodic_table": lambda: ELEMENTS,
+    "ELEMENT_COLOURS": COLOUR_BY_SYMBOL,
+    "ELEMENT_COLORS": COLOR_BY_SYMBOL,
+    "COLOUR_MAP": CATEGORY_COLOURS,
+    "COLOR_MAP": CATEGORY_COLOURS,
+    "HEX_COLOURS": CATEGORY_COLOURS,
+    "HEX_COLORS": CATEGORY_COLOURS,
+    "CATEGORY_HEX": CATEGORY_COLOURS,
+    "CATEGORY_COLOR_MAP": CATEGORY_COLOURS,
+    "PERIODIC_TABLE_DATA": ELEMENTS,
+    "TABLE_DATA": ELEMENTS,
+    "GROUP_NAMES": GROUP_LABELS,
+    "SERIES": SERIES_RANGES,
+    "SERIES_RANGES_RSC": SERIES_RANGES,
+    "by_symbol": lambda key: element_by_symbol(key),
+    "by_name": lambda key: element_by_name(key),
+    "by_number": lambda key: element_by_number(key),
+    "element_names": lambda: list(NAMES),
+    "element_symbols": lambda: list(SYMBOLS),
+    "get_colour": colour_of,
+    "get_color": colour_of,
+    "periodic_elements": lambda: ELEMENTS,
+    "find_by_name": find_element,
+    "lookup_element": find_element,
+    "element": find_element,
+    "match_elements": search_elements,
+    "filter_elements": search_elements,
+    "CATEGORY_LABELS_BY_KEY": {c: v["label"] for c, v in CATEGORIES.items()},
+    "CATEGORY_KEYS_BY_LABEL": CATEGORY_LABEL_TO_KEY,
+    "get_all": lambda: list(ELEMENTS),
 }
 
 
@@ -9335,7 +9586,15 @@ def __getattr__(name: str) -> Any:
 
 
 if __name__ == "__main__":  # pragma: no cover
+    import sys
     from collections import Counter
+
+    if "--names" in sys.argv or "-n" in sys.argv:
+        print("importable from element_data (%d names):" % len(available()))
+        names = available()
+        for row in range(0, len(names), 4):
+            print("   " + "".join(n.ljust(26) for n in names[row:row + 4]))
+        raise SystemExit(0)
 
     print("%d elements from %s" % (N_ELEMENTS, SOURCE))
     for cat, n in sorted(Counter(e["category"] for e in ELEMENTS).items()):
