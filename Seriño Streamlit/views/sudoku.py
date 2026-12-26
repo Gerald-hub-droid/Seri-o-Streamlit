@@ -120,7 +120,7 @@ def _init_game(difficulty: str = "HARD"):
     st.session_state.sdk_notes_mode = False
     st.session_state.sdk_mistakes = 0
     st.session_state.sdk_max_mistakes = 3
-    st.session_state.sdk_elapsed = 0
+    st.session_state.sdk_elapsed = 0.0
     st.session_state.sdk_last_tick = time.monotonic()
     st.session_state.sdk_status = "playing"
 
@@ -136,14 +136,15 @@ if (
 
 
 def _sync_timer():
+    now = time.monotonic()
+    last = st.session_state.get("sdk_last_tick", now)
     if st.session_state.get("sdk_status", "playing") == "playing":
-        now = time.monotonic()
-        last = st.session_state.get("sdk_last_tick", now)
-        st.session_state.sdk_elapsed = st.session_state.get("sdk_elapsed", 0) + max(0, int(now - last))
-        st.session_state.sdk_last_tick = now
+        delta = max(0.0, now - last)
+        st.session_state.sdk_elapsed = st.session_state.get("sdk_elapsed", 0.0) + delta
+    st.session_state.sdk_last_tick = now
 
 
-def _format_timer(seconds: int) -> str:
+def _format_timer(seconds: float) -> str:
     mins, secs = divmod(max(0, int(seconds)), 60)
     return f"{mins:02d}:{secs:02d}"
 
@@ -363,27 +364,24 @@ def _base_indigo_css() -> str:
         border-color: #FDA4AF;
         box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
     }
-    .sdk-grid-wrap {
+    /* Zero gaps & padding inside the 9x9 board container */
+    .st-key-sdk_grid_box {
         border-radius: 10px;
         overflow: hidden;
-        border: 3px solid #D8E0FF;
+        border: 3px solid #E2E8FF;
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+        background: #1C2341;
     }
-    .sdk-grid-wrap [data-testid='stHorizontalBlock'] {
+    .st-key-sdk_grid_box [data-testid='stVerticalBlock'] {
+        gap: 0 !important;
+    }
+    .st-key-sdk_grid_box [data-testid='stHorizontalBlock'] {
         gap: 0 !important;
         margin-bottom: 0 !important;
     }
-    .sdk-grid-wrap [data-testid='stColumn'] {
+    .st-key-sdk_grid_box [data-testid='stColumn'] {
         padding: 0 !important;
-    }
-    /* Solid 3x3 box dividers across rows and columns */
-    .sdk-grid-wrap [data-testid='stVerticalBlock'] > [data-testid='stHorizontalBlock']:nth-child(3),
-    .sdk-grid-wrap [data-testid='stVerticalBlock'] > [data-testid='stHorizontalBlock']:nth-child(6) {
-        border-bottom: 3px solid #D8E0FF !important;
-    }
-    .sdk-grid-wrap [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(3),
-    .sdk-grid-wrap [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(6) {
-        border-right: 3px solid #D8E0FF !important;
+        margin: 0 !important;
     }
     .sdk-pad-wrap [data-testid='stHorizontalBlock'] {
         gap: 10px !important;
@@ -475,8 +473,9 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            border_top = "1px solid #4A5785" if r > 0 else "none"
-            border_left = "1px solid #4A5785" if c > 0 else "none"
+            # Explicit 3x3 borders on every cell key so nothing is clipped by Streamlit nesting
+            b_top = "3px solid #E2E8FF" if r in (3, 6) else ("1px solid #4A5785" if r > 0 else "none")
+            b_left = "3px solid #E2E8FF" if c in (3, 6) else ("1px solid #4A5785" if c > 0 else "none")
 
             font_size = "10.5px" if has_notes else "21px"
             line_height = "1.08" if has_notes else "1.0"
@@ -484,7 +483,7 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
             cell_rules.append(
                 f".st-key-{key} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
-                f"border-top:{border_top} !important;border-left:{border_left} !important;"
+                f"border-top:{b_top} !important;border-left:{b_left} !important;"
                 f"border-right:none !important;border-bottom:none !important;"
                 f"border-radius:0 !important;height:54px !important;min-height:54px !important;"
                 f"padding:0 !important;margin:0 !important;box-shadow:none !important;"
@@ -585,6 +584,7 @@ def _pad_label(num: int, remaining: int) -> str:
     return f"{num}"
 
 
+@st.fragment(run_every=1)
 def render_sudoku():
     _sync_timer()
 
@@ -594,7 +594,7 @@ def render_sudoku():
     difficulty = st.session_state.get("sdk_difficulty", "HARD")
     mistakes = st.session_state.get("sdk_mistakes", 0)
     max_mistakes = st.session_state.get("sdk_max_mistakes", 3)
-    elapsed = st.session_state.get("sdk_elapsed", 0)
+    elapsed = st.session_state.get("sdk_elapsed", 0.0)
     history = st.session_state.setdefault("sdk_history", [])
     remaining = _remaining_counts()
     solved_cells = sum(
@@ -621,7 +621,6 @@ def render_sudoku():
 
     with board_col:
         with st.container(key="sdk_grid_box"):
-            st.markdown('<div class="sdk-grid-wrap">', unsafe_allow_html=True)
             for r in range(9):
                 cols = st.columns(9, gap="small")
                 for c in range(9):
@@ -632,12 +631,12 @@ def render_sudoku():
                                 key=f"btn_sdk_{r}_{c}",
                                 use_container_width=True,
                             ):
+                                _sync_timer()
                                 st.session_state.sdk_selected = (r, c)
                                 val = st.session_state.sdk_board[r][c]
                                 if val != 0:
                                     st.session_state.sdk_active_num = val
                                 st.rerun()
-            st.markdown("</div>", unsafe_allow_html=True)
 
     with side_col:
         st.markdown('<div class="sdk-panel">', unsafe_allow_html=True)
@@ -681,6 +680,7 @@ def render_sudoku():
             with st.container(key="sdk_notes_btn"):
                 notes_label = "Notes · ON" if notes_mode else "Notes"
                 if st.button(notes_label, key="btn_sdk_notes", use_container_width=True):
+                    _sync_timer()
                     st.session_state.sdk_notes_mode = not notes_mode
                     st.rerun()
         with act_right:
