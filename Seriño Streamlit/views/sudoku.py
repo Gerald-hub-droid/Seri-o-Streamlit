@@ -18,7 +18,7 @@ setup_page(
 
 
 # ============================================================
-# PUZZLE GENERATION (BACKTRACKING SOLVER + UNIQUE-ISH SEEDED BOARDS)
+# PUZZLE GENERATION (BACKTRACKING SOLVER + SEEDED BOARDS)
 # ============================================================
 
 DIFFICULTY_CLUES = {
@@ -260,7 +260,7 @@ def _remaining_counts() -> dict[int, int]:
 
 
 # ============================================================
-# STYLING (INDIGO HOUR POSTER CARD)
+# STYLING (SIMPLE 3x3 INDIGO BOARD)
 # ============================================================
 
 @st.cache_data(show_spinner=False)
@@ -268,54 +268,45 @@ def _base_indigo_css() -> str:
     return """
     <style>
     .stApp {
-        background: radial-gradient(circle at 50% 0%, #171F3A 0%, #0C101E 68%);
+        background: #0D1120;
     }
     .block-container {
-        max-width: 1000px !important;
-        padding-top: 1.6rem !important;
-        padding-bottom: 2rem !important;
+        max-width: 980px !important;
+        padding-top: 1.8rem !important;
     }
     .sdk-shell {
-        background: linear-gradient(180deg, #161C33 0%, #111629 100%);
-        border: 1px solid #263056;
-        border-radius: 26px;
+        background: #13182C;
+        border: 1px solid #232C4E;
+        border-radius: 24px;
         padding: 30px 32px 34px 32px;
-        box-shadow:
-            0 28px 70px rgba(0, 0, 0, 0.55),
-            inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .sdk-header-bar {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 16px;
         margin-bottom: 20px;
     }
     .sdk-title {
         font-size: 36px;
         font-weight: 800;
-        color: #F5F7FF;
-        letter-spacing: -0.025em;
+        color: #F4F6FC;
         margin: 0;
-        line-height: 1.05;
+        line-height: 1.1;
     }
     .sdk-progress-pill {
         font-size: 12px;
         font-weight: 700;
-        letter-spacing: 0.04em;
         color: #C7D2FE;
-        background: rgba(93, 101, 145, 0.22);
-        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: #1D2542;
+        border: 1px solid #313D6B;
         border-radius: 999px;
-        padding: 6px 12px;
-        white-space: nowrap;
+        padding: 5px 12px;
     }
     .sdk-panel {
-        background: linear-gradient(180deg, #1E2644 0%, #181F38 100%);
-        border: 1px solid #2C3761;
+        background: #1B223D;
+        border: 1px solid #2A3459;
         border-radius: 20px;
         padding: 20px 20px 22px 20px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
     .sdk-meta-row {
         display: flex;
@@ -326,9 +317,8 @@ def _base_indigo_css() -> str:
     .sdk-diff {
         font-size: 12px;
         font-weight: 800;
-        letter-spacing: 0.1em;
-        color: #A5B4FC;
-        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #E2E8F0;
     }
     .sdk-timer {
         font-size: 24px;
@@ -336,41 +326,17 @@ def _base_indigo_css() -> str:
         color: #F8FAFC;
         font-variant-numeric: tabular-nums;
     }
-    .sdk-mistakes-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-    }
     .sdk-mistakes {
         font-size: 16px;
-        font-weight: 500;
-        color: #C3CEE8;
+        color: #B7C2DF;
+        margin-bottom: 16px;
     }
-    .sdk-pips {
-        display: inline-flex;
-        gap: 6px;
-        align-items: center;
-    }
-    .sdk-pip {
-        width: 9px;
-        height: 9px;
-        border-radius: 999px;
-        background: #333F6B;
-        border: 1px solid #4E5D94;
-    }
-    .sdk-pip--used {
-        background: #F43F5E;
-        border-color: #FDA4AF;
-        box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
-    }
-    /* Solid divider background inside the 9x9 board container */
+    /* Clean 3x3 block grid with zero inner clutter */
     .st-key-sdk_grid_box {
-        border-radius: 10px;
+        border: 2px solid #7C8BBF;
+        border-radius: 6px;
         overflow: hidden;
-        border: 3px solid #E2E8FF;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-        background: #E2E8FF;
+        background: #1B223D;
     }
     .st-key-sdk_grid_box [data-testid='stVerticalBlock'] {
         gap: 0 !important;
@@ -387,41 +353,14 @@ def _base_indigo_css() -> str:
         gap: 10px !important;
         margin-bottom: 10px !important;
     }
-    .sdk-pad-wrap [data-testid='stColumn'] {
-        padding: 0 !important;
-    }
     .sdk-actions-wrap [data-testid='stHorizontalBlock'] {
         gap: 10px !important;
         margin-top: 4px !important;
         margin-bottom: 8px !important;
     }
-    .sdk-actions-wrap [data-testid='stColumn'] {
-        padding: 0 !important;
-    }
     .sdk-diff-wrap [data-testid='stHorizontalBlock'] {
         gap: 8px !important;
         margin-top: 10px !important;
-    }
-    .sdk-diff-wrap [data-testid='stColumn'] {
-        padding: 0 !important;
-    }
-    .sdk-banner {
-        margin-top: 12px;
-        padding: 11px 14px;
-        border-radius: 12px;
-        font-size: 13.5px;
-        font-weight: 600;
-        text-align: center;
-    }
-    .sdk-banner--won {
-        background: rgba(16, 185, 129, 0.16);
-        border: 1px solid rgba(52, 211, 153, 0.45);
-        color: #A7F3D0;
-    }
-    .sdk-banner--lost {
-        background: rgba(244, 63, 94, 0.16);
-        border: 1px solid rgba(251, 113, 133, 0.45);
-        color: #FECDD3;
     }
     </style>
     """
@@ -449,52 +388,34 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
             matches_active = (val != 0 and val == active_num)
 
             if is_selected:
-                bg = "#646EA3"
-                fg = "#FFFFFF"
-                fw = "800"
+                bg, fg, fw = "#5D6591", "#FFFFFF", "800"
             elif matches_active:
-                bg = "#475284"
-                fg = "#FFFFFF"
-                fw = "700"
+                bg, fg, fw = "#434C78", "#FFFFFF", "700"
             elif same_box or same_line:
-                bg = "#2B345B"
-                fg = "#F1F5FF" if is_given else "#D2DCFA"
-                fw = "700" if is_given else "500"
+                bg, fg, fw = "#2A3256", "#E6EBF8" if is_given else "#CBD5F5", "700" if is_given else "500"
             elif is_given:
-                bg = "#343F6B"
-                fg = "#EDF2FF"
-                fw = "700"
+                bg, fg, fw = "#323C66", "#E6EBF8", "700"
             else:
-                bg = "#1C2341"
-                fg = "#C6D1EE"
-                fw = "500"
+                bg, fg, fw = "#1D2442", "#C5D0EC", "500"
 
             if val != 0 and val != solution[r][c]:
-                bg = "#6E263A"
-                fg = "#FFE4E6"
+                bg, fg = "#6B2737", "#FECDD3"
 
-            row_gap = "4px" if r in (3, 6) else "1px"
-            col_gap = "4px" if c in (3, 6) else "1px"
-            margin_top = row_gap if r > 0 else "0px"
-            margin_left = col_gap if c > 0 else "0px"
-
-            font_size = "10.5px" if has_notes else "21px"
-            line_height = "1.08" if has_notes else "1.0"
+            # Simple 3x3 borders only
+            b_top = "2px solid #7C8BBF" if r in (3, 6) else "none"
+            b_left = "2px solid #7C8BBF" if c in (3, 6) else "none"
+            font_size = "10px" if has_notes else "20px"
 
             cell_rules.append(
-                f".st-key-{key}{{margin-top:{margin_top} !important;margin-left:{margin_left} !important;}}"
                 f".st-key-{key} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
-                f"border:none !important;border-radius:0 !important;"
-                f"height:54px !important;min-height:54px !important;"
-                f"padding:0 !important;margin:0 !important;box-shadow:none !important;"
-                f"transition:background 0.12s ease !important;}}"
-                f".st-key-{key} [data-testid='stButton'] button:hover{{"
-                f"filter:brightness(1.12);z-index:2;}}"
+                f"border-top:{b_top} !important;border-left:{b_left} !important;"
+                f"border-right:none !important;border-bottom:none !important;"
+                f"border-radius:0 !important;height:54px !important;min-height:54px !important;"
+                f"padding:0 !important;margin:0 !important;box-shadow:none !important;}}"
                 f".st-key-{key} [data-testid='stButton'] button p{{"
-                f"font-size:{font_size} !important;line-height:{line_height} !important;"
-                f"margin:0 !important;white-space:pre-line !important;"
-                f"font-variant-numeric:tabular-nums !important;}}"
+                f"font-size:{font_size} !important;line-height:1.05 !important;"
+                f"margin:0 !important;white-space:pre-line !important;}}"
             )
 
     remaining = _remaining_counts()
@@ -503,26 +424,19 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
         k = f"sdk_n_{n}"
         done = remaining[n] == 0
         if n == active_num:
-            bg, fg, border = "#5D6591", "#FFFFFF", "1px solid #8A95C9"
+            bg, fg, border = "#5D6591", "#FFFFFF", "1px solid #7C86B8"
         elif done:
             bg, fg, border = "#141930", "#5B658E", "1px solid #222B4D"
         else:
-            bg, fg, border = "#151B33", "#E6ECFA", "1px solid #283259"
+            bg, fg, border = "#151B33", "#E2E8F0", "1px solid #262F54"
         pad_rules.append(
             f".st-key-{k} [data-testid='stButton'] button{{"
             f"background:{bg} !important;color:{fg} !important;border:{border} !important;"
-            f"border-radius:12px !important;height:56px !important;min-height:56px !important;"
-            f"padding:4px 2px !important;transition:transform 0.1s ease,background 0.12s ease !important;}}"
-            f".st-key-{k} [data-testid='stButton'] button:hover{{"
-            f"transform:translateY(-1px);}}"
-            f".st-key-{k} [data-testid='stButton'] button p{{"
-            f"font-size:19px !important;font-weight:700 !important;line-height:1.05 !important;"
-            f"white-space:pre-line !important;margin:0 !important;}}"
+            f"border-radius:12px !important;height:54px !important;min-height:54px !important;"
+            f"font-size:20px !important;font-weight:700 !important;}}"
         )
 
     notes_bg = "#5D6591" if notes_mode else "#293152"
-    notes_border = "#8A95C9" if notes_mode else "#3C4673"
-
     diff_rules: list[str] = []
     current_diff = st.session_state.get("sdk_difficulty", "HARD")
     for d in DIFFICULTY_CLUES:
@@ -535,24 +449,21 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
             f".st-key-{k} [data-testid='stButton'] button{{"
             f"background:{bg} !important;color:{fg} !important;border:{border} !important;"
             f"border-radius:10px !important;height:34px !important;min-height:34px !important;"
-            f"font-size:11px !important;font-weight:700 !important;letter-spacing:0.06em !important;}}"
+            f"font-size:11px !important;font-weight:700 !important;}}"
         )
 
     st.markdown(
         f"<style>"
         f".st-key-sdk_notes_btn [data-testid='stButton'] button{{"
-        f"background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid {notes_border} !important;"
-        f"border-radius:13px !important;height:48px !important;min-height:48px !important;"
-        f"font-size:15px !important;font-weight:700 !important;}}"
+        f"background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid #3A446E !important;"
+        f"border-radius:14px !important;height:50px !important;font-weight:700 !important;}}"
         f".st-key-sdk_new_btn [data-testid='stButton'] button{{"
-        f"background:#2C3559 !important;color:#F8FAFC !important;border:1px solid #3F4B7A !important;"
-        f"border-radius:13px !important;height:48px !important;min-height:48px !important;"
-        f"font-size:15px !important;font-weight:700 !important;}}"
+        f"background:#2C3559 !important;color:#F8FAFC !important;border:1px solid #3C4773 !important;"
+        f"border-radius:14px !important;height:50px !important;font-weight:700 !important;}}"
         f".st-key-sdk_undo_btn [data-testid='stButton'] button,"
         f".st-key-sdk_erase_btn [data-testid='stButton'] button{{"
         f"background:#171E38 !important;color:#CFD8F2 !important;border:1px solid #2A345C !important;"
-        f"border-radius:11px !important;height:38px !important;min-height:38px !important;"
-        f"font-size:13px !important;font-weight:600 !important;}}"
+        f"border-radius:12px !important;height:38px !important;font-size:13px !important;}}"
         f"{''.join(cell_rules)}"
         f"{''.join(pad_rules)}"
         f"{''.join(diff_rules)}"
@@ -577,12 +488,6 @@ def _cell_label(r: int, c: int) -> str:
         chunk = [str(n) if n in marks else "·" for n in range(i + 1, i + 4)]
         rows.append(" ".join(chunk))
     return "\n".join(rows)
-
-
-def _pad_label(num: int, remaining: int) -> str:
-    if remaining == 0:
-        return f"{num}\n·"
-    return f"{num}"
 
 
 @st.fragment(run_every=1)
@@ -641,20 +546,13 @@ def render_sudoku():
 
     with side_col:
         st.markdown('<div class="sdk-panel">', unsafe_allow_html=True)
-        pips = "".join(
-            f'<span class="sdk-pip {"sdk-pip--used" if i < mistakes else ""}"></span>'
-            for i in range(max_mistakes)
-        )
         st.markdown(
             f"""
             <div class="sdk-meta-row">
                 <span class="sdk-diff">{difficulty}</span>
                 <span class="sdk-timer">{_format_timer(elapsed)}</span>
             </div>
-            <div class="sdk-mistakes-row">
-                <span class="sdk-mistakes">Mistakes {mistakes} / {max_mistakes}</span>
-                <span class="sdk-pips">{pips}</span>
-            </div>
+            <div class="sdk-mistakes">Mistakes {mistakes} / {max_mistakes}</div>
             """,
             unsafe_allow_html=True,
         )
@@ -666,11 +564,8 @@ def render_sudoku():
                 num = row_idx * 3 + col_idx + 1
                 with pad_cols[col_idx]:
                     with st.container(key=f"sdk_n_{num}"):
-                        if st.button(
-                            _pad_label(num, remaining[num]),
-                            key=f"pad_sdk_{num}",
-                            use_container_width=True,
-                        ):
+                        label = f"{num}\n·" if remaining[num] == 0 else str(num)
+                        if st.button(label, key=f"pad_sdk_{num}", use_container_width=True):
                             _apply_number(num)
                             st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
@@ -679,8 +574,7 @@ def render_sudoku():
         act_left, act_right = st.columns(2, gap="small")
         with act_left:
             with st.container(key="sdk_notes_btn"):
-                notes_label = "Notes · ON" if notes_mode else "Notes"
-                if st.button(notes_label, key="btn_sdk_notes", use_container_width=True):
+                if st.button("Notes ✓" if notes_mode else "Notes", key="btn_sdk_notes", use_container_width=True):
                     _sync_timer()
                     st.session_state.sdk_notes_mode = not notes_mode
                     st.rerun()
@@ -693,12 +587,7 @@ def render_sudoku():
         util_left, util_right = st.columns(2, gap="small")
         with util_left:
             with st.container(key="sdk_undo_btn"):
-                if st.button(
-                    "Undo",
-                    key="btn_sdk_undo",
-                    use_container_width=True,
-                    disabled=not history,
-                ):
+                if st.button("Undo", key="btn_sdk_undo", use_container_width=True, disabled=not history):
                     _undo_move()
                     st.rerun()
         with util_right:
@@ -720,15 +609,9 @@ def render_sudoku():
 
         status = st.session_state.get("sdk_status", "playing")
         if status == "won":
-            st.markdown(
-                f'<div class="sdk-banner sdk-banner--won">Solved in {_format_timer(elapsed)}</div>',
-                unsafe_allow_html=True,
-            )
+            st.success(f"Puzzle solved in {_format_timer(elapsed)}!")
         elif status == "lost":
-            st.markdown(
-                '<div class="sdk-banner sdk-banner--lost">Out of mistakes — start a new game</div>',
-                unsafe_allow_html=True,
-            )
+            st.error("Out of mistakes — hit New game to try again.")
 
         st.markdown("</div>", unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
