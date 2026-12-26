@@ -482,9 +482,9 @@ st.markdown(f"""
     margin: 0 auto !important;
 }}
 
-.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {
+.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {{
     gap: 0 !important;
-}
+}}
 
 {''.join(cell_css)}
 </style>
