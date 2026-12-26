@@ -302,4 +302,4 @@ renderTable();renderDetails();
 """
 
 HTML = HTML.replace("__DATA__", DATA).replace("__COLORS__", COLORS)
-components.html(HTML, height=1200, scrolling=False)
+components.html(HTML, height=1150, scrolling=False)
