@@ -30,32 +30,18 @@ st.markdown(
         margin-bottom: 22px;
         color: white;
     ">
-        <div style="
-            font-size: 11px;
-            letter-spacing: 3px;
-            color: #c4d5f4;
-            font-weight: 600;
-        ">
-            THE ENGINEER'S HUB · INTERESTS
-        </div>
-
-        <h1 style="
-            color: white;
-            margin: 10px 0 5px 0;
-            font-size: 34px;
-        ">
-            🔢 Sudoku Corner
-        </h1>
-
-        <p style="
-            color: #d6e5fa;
-            margin: 0;
-            font-size: 15px;
-        ">
-            Train your concentration, reasoning, and problem-solving skills.
-        </p>
-    </div>
     """,
+    unsafe_allow_html=True,
+)
+
+st.markdown("## 🔢 Sudoku Corner")
+
+st.markdown(
+    "Train your concentration, reasoning, and problem-solving skills."
+)
+
+st.markdown(
+    "</div>",
     unsafe_allow_html=True,
 )
 
