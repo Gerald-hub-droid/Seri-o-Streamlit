@@ -214,7 +214,7 @@ def _base_css() -> str:
     header[data-testid="stHeader"]{z-index:100 !important;}
     .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 14px 0;letter-spacing:-0.02em;}
 
-    /* Lock countdown strictly to the center of the 9x9 board */
+    /* Anchor countdown overlay strictly inside the 9x9 board */
     .st-key-sdk_board_col,
     .st-key-sdk_board_col > [data-testid="stVerticalBlock"],
     .st-key-sdk_grid_box{
@@ -236,9 +236,10 @@ def _base_css() -> str:
     .st-key-sdk_countdown_slot > div,
     .st-key-sdk_countdown_slot [data-testid="stMarkdown"]{
         position:absolute !important;
-        inset:0 !important;
-        width:100% !important;
-        height:100% !important;
+        top:0 !important;
+        left:0 !important;
+        right:0 !important;
+        height:436px !important;
         z-index:40 !important;
         pointer-events:none !important;
         margin:0 !important;
@@ -253,6 +254,7 @@ def _base_css() -> str:
         justify-content:center;
         text-align:center;
         background:#13182C;
+        border:2px solid #64748B;
         border-radius:14px;
     }
     .sdk-countdown-num{
