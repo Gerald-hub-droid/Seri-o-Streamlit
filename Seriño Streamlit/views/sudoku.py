@@ -1,645 +1,1227 @@
-import random
-import time
-from typing import Dict, List, Optional, Set, Tuple
 
 import streamlit as st
+import streamlit.components.v1 as components
 
-Board = List[List[int]]
+from core.ui import setup_page
 
-# Starter puzzle matching the uploaded Sudoku layout (0 = empty)
-LIGHT_PUZZLE: Board = [
-    [0, 7, 0, 0, 9, 0, 0, 8, 0],
-    [0, 2, 4, 8, 3, 0, 5, 7, 6],
-    [0, 0, 1, 7, 5, 6, 0, 2, 0],
-    [4, 0, 7, 0, 1, 2, 0, 5, 0],
-    [6, 0, 0, 0, 0, 7, 0, 0, 2],
-    [1, 0, 0, 5, 6, 8, 4, 0, 0],
-    [0, 0, 9, 6, 0, 3, 7, 0, 5],
-    [7, 0, 5, 1, 0, 9, 0, 0, 3],
-    [0, 6, 3, 4, 0, 5, 2, 0, 9],
-]
 
-LIGHT_USER_ENTRIES: Dict[Tuple[int, int], int] = {
-    (0, 2): 6,
-    (3, 6): 6,
-    (6, 1): 1,
-    (7, 6): 8,
-    (7, 7): 6,
+# =========================================================
+# PAGE SETUP
+# =========================================================
+
+setup_page(
+    "sudoku",
+    "Sudoku Corner",
+    "Train your concentration, reasoning, and problem-solving skills.",
+    "🔢",
+)
+
+
+# =========================================================
+# PAGE HEADER
+# =========================================================
+
+st.markdown(
+    """
+    <div style="
+        background: linear-gradient(120deg, #263d83, #174f77);
+        padding: 25px 28px;
+        border-radius: 18px;
+        margin-bottom: 22px;
+        color: white;
+    ">
+        <div style="
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #c4d5f4;
+            font-weight: 600;
+        ">
+            THE ENGINEER'S HUB · INTERESTS
+        </div>
+
+        <h1 style="
+            color: white;
+            margin: 10px 0 5px 0;
+            font-size: 34px;
+        ">
+            🔢 Sudoku Corner
+        </h1>
+
+        <p style="
+            color: #d6e5fa;
+            margin: 0;
+            font-size: 15px;
+        ">
+            Train your concentration, reasoning, and problem-solving skills.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# SUDOKU WIDGET
+# =========================================================
+
+SUDOKU_HTML = r"""
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* {
+    box-sizing: border-box;
 }
 
-DIFFICULTY_CLUES = {
-    "Easy": 44,
-    "Medium": 35,
-    "Hard": 28,
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: transparent;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
+:root {
+    --page: #141a32;
+    --panel: #202a49;
+    --cell: #1a2442;
+    --given: #303c60;
+    --line: #414d70;
+    --box-line: #7180a9;
+    --text: #f4f5ff;
+    --muted: #c1cbe0;
+    --accent: #535d8b;
+    --error: #f06c78;
+    --success: #63c9a5;
+}
 
-def find_empty(board: Board) -> Optional[Tuple[int, int]]:
-    for r in range(9):
-        for c in range(9):
-            if board[r][c] == 0:
-                return r, c
-    return None
+.game-card {
+    width: 100%;
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 28px;
+    background: var(--page);
+    border: 2px solid #343b5c;
+    border-radius: 22px;
+    color: var(--text);
+    box-shadow: 0 12px 35px rgba(0,0,0,.16);
+}
 
+.game-title {
+    font-size: 42px;
+    line-height: 1.15;
+    font-weight: 750;
+    letter-spacing: -1px;
+    margin: 0 0 26px;
+    color: var(--text);
+}
 
-def is_valid(board: Board, row: int, col: int, num: int) -> bool:
-    if any(board[row][c] == num for c in range(9)):
-        return False
-    if any(board[r][col] == num for r in range(9)):
-        return False
-    br, bc = (row // 3) * 3, (col // 3) * 3
-    for r in range(br, br + 3):
-        for c in range(bc, bc + 3):
-            if board[r][c] == num:
-                return False
-    return True
+.game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(300px, 1fr);
+    align-items: center;
+    gap: 26px;
+}
 
+.board-wrap {
+    width: 100%;
+    max-width: 510px;
+    margin: 0 auto;
+}
 
-def solve_board(board: Board) -> bool:
-    empty = find_empty(board)
-    if not empty:
-        return True
-    r, c = empty
-    for num in range(1, 10):
-        if is_valid(board, r, c, num):
-            board[r][c] = num
-            if solve_board(board):
-                return True
-            board[r][c] = 0
-    return False
+.board {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border: 3px solid var(--box-line);
+    background: var(--line);
+    gap: 0;
+    user-select: none;
+}
 
+.cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--cell);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    font-size: clamp(15px, 2.5vw, 25px);
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0;
+    transition: background .12s ease;
+}
 
-def generate_puzzle(difficulty: str) -> Tuple[Board, Board]:
-    solution: Board = [[0] * 9 for _ in range(9)]
+.cell:nth-child(3n) {
+    border-right: 3px solid var(--box-line);
+}
 
-    def fill(board: Board) -> bool:
-        empty = find_empty(board)
-        if not empty:
-            return True
-        r, c = empty
-        nums = list(range(1, 10))
-        random.shuffle(nums)
-        for num in nums:
-            if is_valid(board, r, c, num):
-                board[r][c] = num
-                if fill(board):
-                    return True
-                board[r][c] = 0
-        return False
+.cell:nth-child(9n) {
+    border-right: none;
+}
 
-    fill(solution)
-    puzzle = [row[:] for row in solution]
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) {
+    border-bottom: 3px solid var(--box-line);
+}
 
-    cells = [(r, c) for r in range(9) for c in range(9)]
-    random.shuffle(cells)
-    removals = 81 - DIFFICULTY_CLUES.get(difficulty, 44)
+.cell:nth-child(n+73) {
+    border-bottom: none;
+}
 
-    for r, c in cells:
-        if removals <= 0:
-            break
-        backup = puzzle[r][c]
-        puzzle[r][c] = 0
-        test_board = [row[:] for row in puzzle]
-        if solve_board(test_board):
-            removals -= 1
-        else:
-            puzzle[r][c] = backup
+.cell.given {
+    background: var(--given);
+    color: #f5f6ff;
+    font-weight: 700;
+}
 
-    return puzzle, solution
+.cell.selected {
+    background: var(--accent) !important;
+    color: white !important;
+    outline: 2px solid #aab6ed;
+    outline-offset: -2px;
+    z-index: 2;
+}
 
+.cell.related {
+    background: #263253;
+}
 
-def init_state(use_reference: bool = False, difficulty: Optional[str] = None) -> None:
-    lvl = difficulty or st.session_state.get("difficulty", "Easy")
-    if use_reference:
-        given_board = [row[:] for row in LIGHT_PUZZLE]
-        board = [row[:] for row in LIGHT_PUZZLE]
-        for (r, c), v in LIGHT_USER_ENTRIES.items():
-            board[r][c] = v
-        solution = [row[:] for row in board]
-        if not solve_board(solution):
-            board, solution = generate_puzzle(lvl)
-            given_board = [row[:] for row in board]
-        user_cells = [list(rc) for rc in LIGHT_USER_ENTRIES.keys()]
-    else:
-        board, solution = generate_puzzle(lvl)
-        given_board = [row[:] for row in board]
-        user_cells = []
+.cell.same-number {
+    background: #39456c;
+}
 
-    st.session_state.difficulty = lvl
-    st.session_state.board = board
-    st.session_state.solution = solution
-    st.session_state.given = [[val != 0 for val in row] for row in given_board]
-    st.session_state.user_cells = user_cells
-    st.session_state.notes = {}
-    st.session_state.errors = []
-    st.session_state.selected = (6, 4)
-    st.session_state.notes_mode = False
-    st.session_state.mistakes = 0
-    st.session_state.start_time = time.time() - (95 if use_reference else 0)
-    st.session_state.elapsed_frozen = None
-    st.session_state.solved = False
+.cell.error {
+    color: #ff9ba5 !important;
+    background: #552f48 !important;
+}
 
+.cell .notes-grid {
+    position: absolute;
+    inset: 2px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+    justify-items: center;
+    font-size: clamp(7px, 1vw, 10px);
+    color: #bfcaf0;
+    line-height: 1;
+}
 
-def _ensure_state() -> None:
-    if "board" not in st.session_state:
-        init_state(use_reference=True, difficulty="Easy")
-        return
+.cell .notes-grid span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 
-    board = st.session_state.board
-    defaults = {
-        "difficulty": "Easy",
-        "solution": [row[:] for row in board],
-        "given": [[val != 0 for val in row] for row in board],
-        "user_cells": [],
-        "notes": {},
-        "errors": [],
-        "selected": (6, 4),
-        "notes_mode": False,
-        "mistakes": 0,
-        "start_time": time.time(),
-        "elapsed_frozen": None,
-        "solved": False,
+.side-panel {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid #414d70;
+    border-radius: 20px;
+    padding: 22px;
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.difficulty-label {
+    font-size: 17px;
+    font-weight: 750;
+    color: var(--text);
+    letter-spacing: .3px;
+}
+
+.timer {
+    font-size: 25px;
+    font-weight: 750;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.mistakes {
+    margin: 15px 0 20px;
+    color: var(--muted);
+    font-size: 18px;
+}
+
+.mistakes strong {
+    color: var(--text);
+}
+
+.mistake-dots {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.mistake-dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    background: #4b5879;
+}
+
+.mistake-dot.used {
+    background: var(--error);
+}
+
+.number-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.number-button {
+    border: 1px solid #293657;
+    background: #18223f;
+    color: var(--text);
+    min-height: 55px;
+    border-radius: 11px;
+    font-size: 23px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .12s ease, transform .12s ease;
+}
+
+.number-button:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+}
+
+.number-button:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.number-button .count {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: #9eabc9;
+    margin-top: 2px;
+}
+
+.action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.action-button {
+    min-height: 50px;
+    border: 1px solid #303c60;
+    border-radius: 11px;
+    background: #2a3556;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 10px;
+}
+
+.action-button:hover {
+    background: #3a4770;
+}
+
+.action-button.active {
+    background: var(--accent);
+    border-color: #8795c7;
+}
+
+.action-button.primary {
+    background: #535d8b;
+    border-color: #7886b6;
+}
+
+.action-button.primary:hover {
+    background: #6470a2;
+}
+
+.action-button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.selected-info {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 16px;
+    min-height: 18px;
+}
+
+.number-counts {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 18px;
+}
+
+.number-count {
+    flex: 1;
+    text-align: center;
+    color: #c4cde4;
+    font-size: 11px;
+}
+
+.number-count strong {
+    display: block;
+    color: white;
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+
+.number-count.complete strong {
+    color: var(--success);
+}
+
+.game-message {
+    display: none;
+    margin-top: 17px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.game-message.show {
+    display: block;
+}
+
+.game-message.success {
+    background: rgba(58, 153, 117, .17);
+    color: #8ee0bd;
+    border: 1px solid rgba(99, 201, 165, .35);
+}
+
+.game-message.error {
+    background: rgba(240, 108, 120, .14);
+    color: #ffabb2;
+    border: 1px solid rgba(240, 108, 120, .3);
+}
+
+.game-message.info {
+    background: rgba(113, 128, 169, .16);
+    color: #d1dcff;
+    border: 1px solid rgba(113, 128, 169, .3);
+}
+
+.instructions {
+    margin-top: 22px;
+    border-top: 1px solid #343d5c;
+    padding-top: 17px;
+}
+
+.instructions summary {
+    color: #dce4fa;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.instructions-content {
+    color: #bac6e1;
+    font-size: 13px;
+    line-height: 1.7;
+    padding-top: 10px;
+}
+
+.instructions-content ul {
+    padding-left: 20px;
+}
+
+.keyboard-hint {
+    color: #8795b5;
+    font-size: 11px;
+    margin-top: 13px;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .game-card {
+        padding: 16px;
+        border-radius: 16px;
     }
-    for key, value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = value
 
-    sel = st.session_state.get("selected", (6, 4))
-    if not (isinstance(sel, (list, tuple)) and len(sel) == 2):
-        st.session_state.selected = (6, 4)
-    else:
-        st.session_state.selected = (int(sel[0]), int(sel[1]))
+    .game-title {
+        font-size: 32px;
+        margin-bottom: 18px;
+    }
+
+    .game-layout {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .board-wrap {
+        max-width: 100%;
+    }
+
+    .side-panel {
+        padding: 16px;
+    }
+
+    .cell {
+        font-size: clamp(13px, 4vw, 22px);
+    }
+
+    .number-button {
+        min-height: 48px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-card">
+
+    <h1 class="game-title">Indigo Hour</h1>
+
+    <div class="game-layout">
+
+        <div class="board-wrap">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="side-panel">
+
+            <div class="status-row">
+                <div class="difficulty-label" id="difficultyLabel">
+                    MEDIUM
+                </div>
+                <div class="timer" id="timer">00:00</div>
+            </div>
+
+            <div class="mistakes">
+                Mistakes <strong id="mistakeCount">0 / 3</strong>
+                <span class="mistake-dots" id="mistakeDots">
+                    <span class="mistake-dot"></span>
+                    <span class="mistake-dot"></span>
+                    <span class="mistake-dot"></span>
+                </span>
+            </div>
+
+            <div class="number-pad" id="numberPad"></div>
+
+            <div class="number-counts" id="numberCounts"></div>
+
+            <div class="action-row">
+                <button class="action-button" id="notesButton">
+                    Notes
+                </button>
+
+                <button class="action-button primary" id="newGameButton">
+                    New game
+                </button>
+            </div>
+
+            <div class="action-row" style="margin-top:10px;">
+                <button class="action-button" id="eraseButton">
+                    Clear cell
+                </button>
+
+                <button class="action-button" id="difficultyButton">
+                    Difficulty
+                </button>
+            </div>
+
+            <div id="difficultyMenu" style="display:none; margin-top:10px;">
+                <select id="difficultySelect" style="
+                    width:100%;
+                    padding:12px;
+                    border-radius:9px;
+                    background:#18223f;
+                    color:#f4f5ff;
+                    border:1px solid #414d70;
+                    font-size:14px;
+                ">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                </select>
+            </div>
+
+            <div class="selected-info" id="selectedInfo">
+                Select a cell to begin.
+            </div>
+
+            <div class="game-message" id="gameMessage"></div>
+
+            <div class="keyboard-hint">
+                Keyboard: 1–9 enter · Backspace clear · N notes · Arrow keys move
+            </div>
+
+        </div>
+    </div>
+
+    <details class="instructions">
+        <summary>How to play</summary>
+        <div class="instructions-content">
+            <ul>
+                <li>Fill every empty cell with a number from 1 to 9.</li>
+                <li>Each row must contain every number exactly once.</li>
+                <li>Each column must contain every number exactly once.</li>
+                <li>Each 3×3 box must contain every number exactly once.</li>
+                <li>Select a cell and enter a number using the keypad or keyboard.</li>
+                <li>Use Notes to record possible numbers in a cell.</li>
+                <li>You can make up to three mistakes.</li>
+            </ul>
+        </div>
+    </details>
+
+</div>
 
 
-def _get_user_cells() -> Set[Tuple[int, int]]:
-    raw = st.session_state.get("user_cells", [])
-    result: Set[Tuple[int, int]] = set()
-    for rc in raw:
-        if isinstance(rc, (list, tuple)) and len(rc) == 2:
-            result.add((int(rc[0]), int(rc[1])))
-    return result
+<script>
+(function () {
+    "use strict";
+
+    const SIZE = 9;
+
+    let puzzle = [];
+    let solution = [];
+    let values = [];
+    let notes = [];
+    let selected = null;
+    let mistakes = 0;
+    let noteMode = false;
+    let gameOver = false;
+    let startedAt = Date.now();
+    let difficulty = "Medium";
+    let timerInterval = null;
+
+    const boardElement = document.getElementById("board");
+    const numberPad = document.getElementById("numberPad");
+    const numberCounts = document.getElementById("numberCounts");
+
+    const timerElement = document.getElementById("timer");
+    const mistakeElement = document.getElementById("mistakeCount");
+    const mistakeDots = document.getElementById("mistakeDots");
+    const difficultyLabel = document.getElementById("difficultyLabel");
+    const selectedInfo = document.getElementById("selectedInfo");
+    const gameMessage = document.getElementById("gameMessage");
+
+    const notesButton = document.getElementById("notesButton");
+    const newGameButton = document.getElementById("newGameButton");
+    const eraseButton = document.getElementById("eraseButton");
+    const difficultyButton = document.getElementById("difficultyButton");
+    const difficultyMenu = document.getElementById("difficultyMenu");
+    const difficultySelect = document.getElementById("difficultySelect");
 
 
-def _set_user_cells(cells: Set[Tuple[int, int]]) -> None:
-    st.session_state.user_cells = [list(rc) for rc in sorted(cells)]
+    // -----------------------------------------------------
+    // SUDOKU GENERATION
+    // -----------------------------------------------------
 
+    function shuffle(array) {
+        const result = array.slice();
 
-def enter_number(num: int) -> None:
-    if st.session_state.get("solved", False):
-        return
-    r, c = st.session_state.selected
-    given = st.session_state.get("given", [])
-    if r < len(given) and c < len(given[r]) and given[r][c]:
-        return
-
-    key = f"{r},{c}"
-    user_cells = _get_user_cells()
-    errors = list(st.session_state.get("errors", []))
-    notes = dict(st.session_state.get("notes", {}))
-
-    if st.session_state.get("notes_mode", False):
-        st.session_state.board[r][c] = 0
-        user_cells.discard((r, c))
-        _set_user_cells(user_cells)
-        if key in errors:
-            errors.remove(key)
-        st.session_state.errors = errors
-
-        cell_notes: Set[int] = set(notes.get(key, []))
-        if num in cell_notes:
-            cell_notes.remove(num)
-        else:
-            cell_notes.add(num)
-        if cell_notes:
-            notes[key] = sorted(cell_notes)
-        else:
-            notes.pop(key, None)
-        st.session_state.notes = notes
-        return
-
-    notes.pop(key, None)
-    st.session_state.notes = notes
-    st.session_state.board[r][c] = num
-    user_cells.add((r, c))
-    _set_user_cells(user_cells)
-
-    solution = st.session_state.get("solution", st.session_state.board)
-    if solution[r][c] == num:
-        if key in errors:
-            errors.remove(key)
-    else:
-        if key not in errors:
-            errors.append(key)
-        st.session_state.mistakes = int(st.session_state.get("mistakes", 0)) + 1
-    st.session_state.errors = errors
-
-    if not errors and all(
-        st.session_state.board[rr][cc] == solution[rr][cc]
-        for rr in range(9)
-        for cc in range(9)
-    ):
-        st.session_state.solved = True
-        start_time = float(st.session_state.get("start_time", time.time()))
-        st.session_state.elapsed_frozen = int(time.time() - start_time)
-
-
-def clear_cell() -> None:
-    if st.session_state.get("solved", False):
-        return
-    r, c = st.session_state.selected
-    given = st.session_state.get("given", [])
-    if r < len(given) and c < len(given[r]) and given[r][c]:
-        return
-
-    key = f"{r},{c}"
-    st.session_state.board[r][c] = 0
-
-    user_cells = _get_user_cells()
-    user_cells.discard((r, c))
-    _set_user_cells(user_cells)
-
-    errors = list(st.session_state.get("errors", []))
-    if key in errors:
-        errors.remove(key)
-    st.session_state.errors = errors
-
-    notes = dict(st.session_state.get("notes", {}))
-    notes.pop(key, None)
-    st.session_state.notes = notes
-
-
-def inject_css() -> None:
-    st.markdown(
-        """
-        <style>
-        .stApp, [data-testid="stAppViewContainer"] {
-            background-color: #F8FAFC !important;
-            color: #0F172A !important;
-        }
-        [data-testid="stHeader"], [data-testid="stToolbar"] {
-            background: transparent !important;
-        }
-        .block-container {
-            max-width: 980px !important;
-            padding-top: 1.5rem !important;
-            padding-bottom: 1.5rem !important;
-        }
-        .sudoku-title {
-            text-align: center;
-            font-size: 2.05rem;
-            font-weight: 700;
-            color: #0F172A;
-            margin: 0 0 1.25rem 0;
-            letter-spacing: -0.02em;
-        }
-        .sudoku-footer {
-            text-align: center;
-            color: #64748B;
-            font-size: 0.92rem;
-            margin-top: 1.35rem;
-        }
-
-        /* Board shell with visible gridlines */
-        .board-wrap {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 16px;
-            padding: 6px;
-            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-        }
-        .board-wrap [data-testid="stHorizontalBlock"] {
-            gap: 0 !important;
-            margin: 0 !important;
-        }
-        .board-wrap [data-testid="stColumn"] {
-            padding: 0 !important;
-            min-width: 0 !important;
-            flex: 1 1 0 !important;
-        }
-        .board-wrap .stButton {
-            margin: 0 !important;
-        }
-        .board-wrap .stButton > button {
-            width: 100% !important;
-            height: 58px !important;
-            min-height: 58px !important;
-            border-radius: 0 !important;
-            border: 1px solid #CBD5E1 !important;
-            font-size: 1.8rem !important;
-            font-weight: 600 !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-            transition: none !important;
-        }
-
-        /* Right panel cards */
-        .stat-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 12px 16px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-        }
-        .stat-label {
-            font-size: 0.85rem;
-            color: #64748B;
-            margin-bottom: 2px;
-        }
-        .stat-value {
-            font-size: 1.55rem;
-            font-weight: 700;
-            color: #0F172A;
-            line-height: 1.15;
-            font-variant-numeric: tabular-nums;
+        for (let i = result.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [result[i], result[j]] = [result[j], result[i]];
         }
 
-        /* Keypad cards */
-        .pad-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            text-align: center;
-            padding: 8px 4px;
-            margin-bottom: 8px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-        }
-        .pad-card.done {
-            background: #F1F5F9;
-            color: #94A3B8;
-        }
-        .pad-num {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #0F172A;
-            line-height: 1.2;
-        }
-        .pad-rem {
-            font-size: 0.78rem;
-            color: #64748B;
-            line-height: 1.2;
-        }
-        .pad-wrap .stButton {
-            margin-top: -58px !important;
-            margin-bottom: 8px !important;
-        }
-        .pad-wrap .stButton > button {
-            height: 56px !important;
-            opacity: 0 !important;
-            cursor: pointer !important;
+        return result;
+    }
+
+    function pattern(row, col) {
+        return (3 * (row % 3) + Math.floor(row / 3) + col) % 9;
+    }
+
+    function makeSolution() {
+        const groups = [0, 1, 2];
+
+        const rows = shuffle(groups).flatMap(group =>
+            shuffle([0, 1, 2]).map(n => group * 3 + n)
+        );
+
+        const cols = shuffle(groups).flatMap(group =>
+            shuffle([0, 1, 2]).map(n => group * 3 + n)
+        );
+
+        const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+        return rows.map(r =>
+            cols.map(c => numbers[pattern(r, c)])
+        );
+    }
+
+    function candidates(grid, row, col) {
+        const used = new Set();
+
+        for (let i = 0; i < 9; i++) {
+            used.add(grid[row][i]);
+            used.add(grid[i][col]);
         }
 
-        /* Controls */
-        .panel-controls .stButton > button {
-            border-radius: 12px !important;
-            border: 1px solid #E2E8F0 !important;
-            background-color: #FFFFFF !important;
-            color: #0F172A !important;
-            font-weight: 700 !important;
-            height: 46px !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+        const boxRow = Math.floor(row / 3) * 3;
+        const boxCol = Math.floor(col / 3) * 3;
+
+        for (let r = boxRow; r < boxRow + 3; r++) {
+            for (let c = boxCol; c < boxCol + 3; c++) {
+                used.add(grid[r][c]);
+            }
         }
-        .panel-controls .stButton > button:hover {
-            background-color: #F8FAFC !important;
-            border-color: #CBD5E1 !important;
+
+        const result = [];
+
+        for (let n = 1; n <= 9; n++) {
+            if (!used.has(n)) result.push(n);
         }
-        .panel-controls .stButton > button[kind="primary"] {
-            background-color: #2563EB !important;
-            border-color: #2563EB !important;
-            color: #FFFFFF !important;
+
+        return result;
+    }
+
+    function findBestEmpty(grid) {
+        let best = null;
+        let bestOptions = null;
+
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (grid[r][c] !== 0) continue;
+
+                const options = candidates(grid, r, c);
+
+                if (options.length === 0) {
+                    return { row: r, col: c, options: [] };
+                }
+
+                if (bestOptions === null || options.length < bestOptions.length) {
+                    best = { row: r, col: c };
+                    bestOptions = options;
+
+                    if (options.length === 1) {
+                        return { ...best, options };
+                    }
+                }
+            }
         }
-        .panel-controls .stButton > button[kind="primary"]:hover {
-            background-color: #1D4ED8 !important;
-            border-color: #1D4ED8 !important;
+
+        if (best === null) return null;
+
+        return { ...best, options: bestOptions };
+    }
+
+    function solveGrid(grid) {
+        const empty = findBestEmpty(grid);
+
+        if (!empty) return true;
+        if (!empty.options.length) return false;
+
+        for (const n of empty.options) {
+            grid[empty.row][empty.col] = n;
+
+            if (solveGrid(grid)) return true;
+
+            grid[empty.row][empty.col] = 0;
         }
-        .panel-controls .stButton > button:disabled {
-            background-color: #F8FAFC !important;
-            color: #CBD5E1 !important;
-            border-color: #E2E8F0 !important;
+
+        return false;
+    }
+
+    function countSolutions(grid, limit = 2) {
+        const empty = findBestEmpty(grid);
+
+        if (!empty) return 1;
+        if (!empty.options.length) return 0;
+
+        let total = 0;
+
+        for (const n of empty.options) {
+            grid[empty.row][empty.col] = n;
+            total += countSolutions(grid, limit - total);
+            grid[empty.row][empty.col] = 0;
+
+            if (total >= limit) return total;
         }
-        .hint-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 12px 14px;
-            color: #64748B;
-            font-size: 0.85rem;
-            line-height: 1.45;
-            margin-top: 8px;
+
+        return total;
+    }
+
+    function makePuzzle(level) {
+        const solved = makeSolution();
+        const grid = solved.map(row => row.slice());
+
+        const targetHoles = {
+            Easy: 38,
+            Medium: 46,
+            Hard: 52
+        }[level];
+
+        const positions = shuffle(
+            Array.from({ length: 81 }, (_, i) => i)
+        );
+
+        let removed = 0;
+
+        for (const index of positions) {
+            if (removed >= targetHoles) break;
+
+            const r = Math.floor(index / 9);
+            const c = index % 9;
+            const original = grid[r][c];
+
+            grid[r][c] = 0;
+
+            const test = grid.map(row => row.slice());
+
+            if (countSolutions(test) === 1) {
+                removed++;
+            } else {
+                grid[r][c] = original;
+            }
         }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+
+        return {
+            puzzle: grid,
+            solution: solved
+        };
+    }
 
 
-def main() -> None:
-    inject_css()
-    _ensure_state()
+    // -----------------------------------------------------
+    // GAME INITIALIZATION
+    // -----------------------------------------------------
 
-    st.markdown('<div class="sudoku-title">Sudoku</div>', unsafe_allow_html=True)
+    function startNewGame(level) {
+        difficulty = level || difficulty;
 
-    board_col, panel_col = st.columns([1.58, 1.0], gap="large")
+        const generated = makePuzzle(difficulty);
 
-    sel_r, sel_c = st.session_state.selected
-    given = st.session_state.get("given", [[False] * 9 for _ in range(9)])
-    notes_map = st.session_state.get("notes", {})
-    errors: Set[str] = set(st.session_state.get("errors", []))
-    user_cells: Set[Tuple[int, int]] = _get_user_cells()
+        puzzle = generated.puzzle;
+        solution = generated.solution;
 
-    # ---------------- LEFT: 9x9 LIGHT BOARD ----------------
-    with board_col:
-        sel_val = st.session_state.board[sel_r][sel_c]
+        values = puzzle.map(row => row.slice());
 
-        st.markdown('<div class="board-wrap">', unsafe_allow_html=True)
-        for r in range(9):
-            row_cols = st.columns(9)
-            for c in range(9):
-                val = st.session_state.board[r][c]
-                key = f"{r},{c}"
-                is_selected = (r, c) == (sel_r, sel_c)
-                is_given = r < len(given) and c < len(given[r]) and given[r][c]
-                is_user = (r, c) in user_cells
-                is_error = key in errors
-                is_same = sel_val != 0 and val == sel_val
-                is_peer = (
-                    r == sel_r
-                    or c == sel_c
-                    or (r // 3 == sel_r // 3 and c // 3 == sel_c // 3)
-                )
+        notes = Array.from(
+            { length: 9 },
+            () => Array.from({ length: 9 }, () => new Set())
+        );
 
-                if is_selected:
-                    bg = "#FFFFFF"
-                elif is_same:
-                    bg = "#E0E7FF"
-                elif is_peer:
-                    bg = "#F8FAFC"
-                elif is_given:
-                    bg = "#F1F5F9"
-                else:
-                    bg = "#FFFFFF"
+        selected = null;
+        mistakes = 0;
+        noteMode = false;
+        gameOver = false;
+        startedAt = Date.now();
 
-                if is_error:
-                    fg = "#DC2626"
-                elif is_user:
-                    fg = "#2563EB"
-                else:
-                    fg = "#0F172A"
+        difficultySelect.value = difficulty;
+        difficultyLabel.textContent = difficulty.toUpperCase();
 
-                notes = notes_map.get(key, [])
-                label = str(val) if val != 0 else ("•" if notes else " ")
+        notesButton.classList.remove("active");
 
-                border_r = "border-right: 2.5px solid #475569 !important;" if c in (2, 5) else ""
-                border_b = "border-bottom: 2.5px solid #475569 !important;" if r in (2, 5) else ""
-                sel_border = (
-                    "border: 2.5px solid #2563EB !important; z-index: 2;"
-                    if is_selected
-                    else ""
-                )
+        hideMessage();
+        renderAll();
+        updateTimer();
 
-                cell_key = f"light-cell-{r}-{c}"
-                st.markdown(
-                    f"""
-                    <style>
-                    .st-key-{cell_key} button {{
-                        background-color: {bg} !important;
-                        color: {fg} !important;
-                        {border_r}
-                        {border_b}
-                        {sel_border}
-                    }}
-                    </style>
-                    """,
-                    unsafe_allow_html=True,
-                )
+        if (timerInterval) clearInterval(timerInterval);
 
-                with row_cols[c]:
-                    if st.button(label, key=cell_key, use_container_width=True):
-                        st.session_state.selected = (r, c)
-                        st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+        timerInterval = setInterval(updateTimer, 1000);
+    }
 
-        sel_notes = notes_map.get(f"{sel_r},{sel_c}")
-        if sel_notes:
-            st.caption(f"Notes at ({sel_r + 1}, {sel_c + 1}): {', '.join(map(str, sel_notes))}")
-        if st.session_state.get("solved", False):
-            st.success("Puzzle solved!")
 
-    # ---------------- RIGHT: CONTROLS ----------------
-    with panel_col:
-        st.markdown('<div class="panel-controls">', unsafe_allow_html=True)
+    // -----------------------------------------------------
+    // BOARD RENDERING
+    // -----------------------------------------------------
 
-        current_diff = st.session_state.get("difficulty", "Easy")
-        d_cols = st.columns(3)
-        for idx, level in enumerate(("Easy", "Medium", "Hard")):
-            is_active = current_diff == level
-            with d_cols[idx]:
-                if st.button(
-                    level,
-                    key=f"light-diff-{level}",
-                    type="primary" if is_active else "secondary",
-                    use_container_width=True,
-                ):
-                    init_state(use_reference=False, difficulty=level)
-                    st.rerun()
+    function renderBoard() {
+        boardElement.innerHTML = "";
 
-        st.write("")
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                const cell = document.createElement("button");
 
-        elapsed_frozen = st.session_state.get("elapsed_frozen")
-        if elapsed_frozen is not None:
-            elapsed = int(elapsed_frozen)
-        else:
-            start_time = float(st.session_state.get("start_time", time.time()))
-            elapsed = int(time.time() - start_time)
-        mins, secs = divmod(max(0, elapsed), 60)
-        mistakes = int(st.session_state.get("mistakes", 0))
+                cell.type = "button";
+                cell.className = "cell";
+                cell.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}`);
 
-        s_cols = st.columns(2)
-        with s_cols[0]:
-            st.markdown(
-                f'<div class="stat-card"><div class="stat-label">Time</div>'
-                f'<div class="stat-value">{mins}:{secs:02d}</div></div>',
-                unsafe_allow_html=True,
-            )
-        with s_cols[1]:
-            st.markdown(
-                f'<div class="stat-card"><div class="stat-label">Mistakes</div>'
-                f'<div class="stat-value">{mistakes}</div></div>',
-                unsafe_allow_html=True,
-            )
+                const value = values[r][c];
+                const isGiven = puzzle[r][c] !== 0;
+                const isSelected = selected &&
+                    selected.row === r &&
+                    selected.col === c;
 
-        st.write("")
+                const selectedValue = selected
+                    ? values[selected.row][selected.col]
+                    : 0;
 
-        counts: Dict[int, int] = {n: 0 for n in range(1, 10)}
-        for r in range(9):
-            for c in range(9):
-                v = st.session_state.board[r][c]
-                if v != 0 and f"{r},{c}" not in errors:
-                    counts[v] += 1
-
-        st.markdown('<div class="pad-wrap">', unsafe_allow_html=True)
-        for row_idx in range(3):
-            n_cols = st.columns(3)
-            for col_idx in range(3):
-                n = row_idx * 3 + col_idx + 1
-                rem = max(0, 9 - counts[n])
-                done_cls = "pad-card done" if rem == 0 else "pad-card"
-                with n_cols[col_idx]:
-                    st.markdown(
-                        f'<div class="{done_cls}"><div class="pad-num">{n}</div>'
-                        f'<div class="pad-rem">{rem}</div></div>',
-                        unsafe_allow_html=True,
+                const related = selected && (
+                    selected.row === r ||
+                    selected.col === c ||
+                    (
+                        Math.floor(selected.row / 3) === Math.floor(r / 3) &&
+                        Math.floor(selected.col / 3) === Math.floor(c / 3)
                     )
-                    if st.button(f"Fill {n}", key=f"light-num-{n}", use_container_width=True):
-                        enter_number(n)
-                        st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+                );
 
-        notes_mode = bool(st.session_state.get("notes_mode", False))
-        a_cols = st.columns(2)
-        with a_cols[0]:
-            if st.button(
-                "Notes",
-                key="light-notes",
-                type="primary" if notes_mode else "secondary",
-                use_container_width=True,
-            ):
-                st.session_state.notes_mode = not notes_mode
-                st.rerun()
-        with a_cols[1]:
-            sel_is_given = (
-                sel_r < len(given) and sel_c < len(given[sel_r]) and given[sel_r][sel_c]
-            )
-            can_clear = not sel_is_given and (
-                st.session_state.board[sel_r][sel_c] != 0
-                or f"{sel_r},{sel_c}" in notes_map
-            )
-            if st.button(
-                "Clear cell",
-                key="light-clear",
-                disabled=not can_clear,
-                use_container_width=True,
-            ):
-                clear_cell()
-                st.rerun()
+                if (isGiven) cell.classList.add("given");
+                if (related) cell.classList.add("related");
+                if (isSelected) cell.classList.add("selected");
 
-        st.write("")
-        if st.button("New game", key="light-new", use_container_width=True):
-            init_state(use_reference=False, difficulty=current_diff)
-            st.rerun()
+                if (
+                    value !== 0 &&
+                    selectedValue !== 0 &&
+                    value === selectedValue &&
+                    !isSelected
+                ) {
+                    cell.classList.add("same-number");
+                }
 
-        st.markdown(
-            '<div class="hint-card">Keyboard: arrows move, 1-9 fill, N notes, Backspace clears.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown("</div>", unsafe_allow_html=True)
+                if (value !== 0) {
+                    cell.textContent = value;
+                } else if (notes[r][c].size > 0) {
+                    const notesGrid = document.createElement("div");
+                    notesGrid.className = "notes-grid";
 
-    st.markdown(
-        '<div class="sudoku-footer">Fill every row, column, and 3x3 box with numbers 1-9.</div>',
-        unsafe_allow_html=True,
-    )
+                    for (let n = 1; n <= 9; n++) {
+                        const span = document.createElement("span");
+                        span.textContent = notes[r][c].has(n) ? n : "";
+                        notesGrid.appendChild(span);
+                    }
+
+                    cell.appendChild(notesGrid);
+                } else {
+                    cell.innerHTML = "&nbsp;";
+                }
+
+                cell.addEventListener("click", () => {
+                    if (gameOver) return;
+
+                    selected = { row: r, col: c };
+
+                    renderAll();
+                });
+
+                boardElement.appendChild(cell);
+            }
+        }
+
+        updateSelectedInfo();
+    }
 
 
-if __name__ == "__main__":
-    st.set_page_config(page_title="Sudoku", layout="centered")
-    main()
+    // -----------------------------------------------------
+    // NUMBER PAD AND COUNTS
+    // -----------------------------------------------------
+
+    function renderNumberPad() {
+        numberPad.innerHTML = "";
+
+        for (let n = 1; n <= 9; n++) {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "number-button";
+
+            const remaining = 9 - values.flat().filter(v => v === n).length;
+
+            button.innerHTML = `
+                ${n}
+                <span class="count">${remaining} remaining</span>
+            `;
+
+            button.disabled = gameOver || remaining === 0;
+
+            button.addEventListener("click", () => enterNumber(n));
+
+            numberPad.appendChild(button);
+        }
+
+        renderNumberCounts();
+    }
+
+    function renderNumberCounts() {
+        numberCounts.innerHTML = "";
+
+        for (let n = 1; n <= 9; n++) {
+            const count = values.flat().filter(v => v === n).length;
+            const item = document.createElement("div");
+
+            item.className = "number-count";
+
+            if (count >= 9) item.classList.add("complete");
+
+            item.innerHTML = `
+                <strong>${n}</strong>
+                ${count}/9
+            `;
+
+            numberCounts.appendChild(item);
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // CELL INTERACTION
+    // -----------------------------------------------------
+
+    function enterNumber(number) {
+        if (gameOver || !selected) {
+            if (!selected) showMessage("Select a cell first.", "info");
+            return;
+        }
+
+        const r = selected.row;
+        const c = selected.col;
+
+        if (puzzle[r][c] !== 0) {
+            showMessage("Original puzzle numbers cannot be changed.", "info");
+            return;
+        }
+
+        hideMessage();
+
+        if (noteMode) {
+            if (notes[r][c].has(number)) {
+                notes[r][c].delete(number);
+            } else {
+                notes[r][c].add(number);
+            }
+
+            renderAll();
+            return;
+        }
+
+        notes[r][c].clear();
+
+        if (number === solution[r][c]) {
+            values[r][c] = number;
+
+            if (isPuzzleComplete()) {
+                gameOver = true;
+                showMessage(
+                    `Congratulations! You solved the puzzle in ${timerElement.textContent}.`,
+                    "success"
+                );
+            }
+        } else {
+            mistakes++;
+
+            if (mistakes >= 3) {
+                gameOver = true;
+                showMessage(
+                    "Game over! You reached the maximum of three mistakes. Start a new game to try again.",
+                    "error"
+                );
+            } else {
+                showMessage(
+                    `That number is incorrect. You have ${3 - mistakes} mistake(s) remaining.`,
+                    "error"
+                );
+            }
+        }
+
+        renderAll();
+    }
+
+    function clearSelected() {
+        if (gameOver || !selected) return;
+
+        const r = selected.row;
+        const c = selected.col;
+
+        if (puzzle[r][c] !== 0) return;
+
+        values[r][c] = 0;
+        notes[r][c].clear();
+
+        hideMessage();
+        renderAll();
+    }
+
+    function toggleNotes() {
+        if (gameOver) return;
+
+        noteMode = !noteMode;
+
+        notesButton.classList.toggle("active", noteMode);
+
+        if (noteMode) {
+            showMessage("Notes mode is active. Select a number to add or remove a note.", "info");
+        } else {
+            hideMessage();
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // KEYBOARD CONTROLS
+    // -----------------------------------------------------
+
+    document.addEventListener("keydown", function (event) {
+        if (gameOver) return;
+
+        if (event.key >= "1" && event.key <= "9") {
+            enterNumber(Number(event.key));
+            return;
+        }
+
+        if (
+            event.key === "Backspace" ||
+            event.key === "Delete" ||
+            event.key === "0"
+        ) {
+            clearSelected();
+            return;
+        }
+
+        if (event.key.toLowerCase() === "n") {
+            toggleNotes();
+            return;
+        }
+
+        if (!selected) return;
+
+        let { row, col } = selected;
+
+        if (event.key === "ArrowUp") row = Math.max(0, row - 1);
+        else if (event.key === "ArrowDown") row = Math.min(8, row + 1);
+        else if (event.key === "ArrowLeft") col = Math.max(0, col - 1);
+        else if (event.key === "ArrowRight") col = Math.min(8, col + 1);
+        else return;
+
+        event.preventDefault();
+
+        selected = { row, col };
+        renderAll();
+    });
+
+
+    // -----------------------------------------------------
+    // GAME STATUS
+    // -----------------------------------------------------
+
+    function isPuzzleComplete() {
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (values[r][c] !== solution[r][c]) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    function updateMistakes() {
+        mistakeElement.textContent = `${mistakes} / 3`;
+
+        const dots = mistakeDots.querySelectorAll(".mistake-dot");
+
+        dots.forEach((dot, index) => {
+            dot.classList.toggle("used", index < mistakes);
+        });
+    }
+
+    function updateSelectedInfo() {
+        if (!selected) {
+            selectedInfo.textContent = "Select a cell to begin.";
+            return;
+        }
+
+        selectedInfo.textContent =
+            `Selected cell: Row ${selected.row + 1}, Column ${selected.col + 1}`;
+    }
+
+    function updateTimer() {
+        if (gameOver) return;
+
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+
+        timerElement.textContent =
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(seconds).padStart(2, "0");
+    }
+
+    function showMessage(message, type) {
+        gameMessage.textContent = message;
+        gameMessage.className = `game-message show ${type}`;
+    }
+
+    function hideMessage() {
+        gameMessage.textContent = "";
+        gameMessage.className = "game-message";
+    }
+
+    function renderAll() {
+        renderBoard();
+        renderNumberPad();
+        updateMistakes();
+
+        if (gameOver) {
+            numberPad.querySelectorAll("button").forEach(button => {
+                button.disabled = true;
+            });
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // CONTROL EVENTS
+    // -----------------------------------------------------
+
+    notesButton.addEventListener("click", toggleNotes);
+
+    eraseButton.addEventListener("click", clearSelected);
+
+    newGameButton.addEventListener("click", () => {
+        startNewGame(difficulty);
+    });
+
+    difficultyButton.addEventListener("click", () => {
+        difficultyMenu.style.display =
+            difficultyMenu.style.display === "none"
+                ? "block"
+                : "none";
+    });
+
+    difficultySelect.addEventListener("change", () => {
+        startNewGame(difficultySelect.value);
+        difficultyMenu.style.display = "none";
+    });
+
+
+    // -----------------------------------------------------
+    // START
+    // -----------------------------------------------------
+
+    startNewGame("Medium");
+
+})();
+</script>
+
+</body>
+</html>
+"""
+
+
+# =========================================================
+# RENDER INTERACTIVE GAME
+# =========================================================
+
+components.html(
+    SUDOKU_HTML,
+    height=940,
+    scrolling=True,
+)
