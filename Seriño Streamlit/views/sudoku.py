@@ -411,172 +411,107 @@ st.caption(f"Elapsed time: {minutes:02d}:{seconds:02d}")
 
 
 # =========================================================
-# BOARD STYLING
+# BLACK AND WHITE SUDOKU BOARD
 # =========================================================
 
-st.markdown(
-    """
-    <style>
-    /* Sudoku board container */
-    .sdk-grid {
-        display: grid;
-        grid-template-columns: repeat(9, minmax(0, 1fr));
-        width: 100%;
-        max-width: 650px;
-        margin: 18px auto 25px auto;
-        border: 3px solid #263d52;
-        border-radius: 5px;
-        overflow: hidden;
-        background: #263d52;
-        gap: 1px;
-    }
+cell_css = []
 
-    /* Each cell */
-    .sdk-cell {
-        aspect-ratio: 1 / 1;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f0f5fa;
-        color: #18344d;
-        font-size: clamp(15px, 2.8vw, 25px);
-        font-weight: 700;
-        border: none;
-        box-sizing: border-box;
-    }
+for row in range(9):
+    for col in range(9):
+        key = f"sdk_cell_{row}_{col}"
+        fixed = bool(st.session_state.sdk_puzzle[row][col])
+        value = st.session_state.get(key, 0)
 
-    /* Fixed numbers */
-    .sdk-cell.fixed {
-        background: #d5e2ee;
-        color: #16334c;
-    }
+        background = "#E5E5E5" if fixed else "#FFFFFF"
+        text_color = "#111111" if fixed else "#000000"
 
-    /* Editable empty cells */
-    .sdk-cell.empty {
-        background: #ffffff;
-        color: #147d9a;
-    }
+        right_border = (
+            "3px solid #000000" if col in (2, 5)
+            else "1px solid #555555"
+        )
+        bottom_border = (
+            "3px solid #000000" if row in (2, 5)
+            else "1px solid #555555"
+        )
 
-    /* Editable filled cells */
-    .sdk-cell.filled {
-        background: #e8f7fa;
-        color: #087e9b;
-    }
+        cell_css.append(f"""
+        .st-key-sdk_wrap_{row}_{col} {{
+            background: {background} !important;
+            border-right: {right_border} !important;
+            border-bottom: {bottom_border} !important;
+            padding: 2px !important;
+            border-radius: 0 !important;
+        }}
 
-    /* Strong vertical divisions after columns 3 and 6 */
-    .sdk-cell:nth-child(3n) {
-        border-right: 3px solid #263d52;
-    }
+        .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] {{
+            width: 100% !important;
+        }}
 
-    /* Strong horizontal divisions after rows 3 and 6 */
-    .sdk-row:nth-child(3n) .sdk-cell {
-        border-bottom: 3px solid #263d52;
-    }
+        .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] input {{
+            background: {background} !important;
+            color: {text_color} !important;
+            -webkit-text-fill-color: {text_color} !important;
+            font-size: 19px !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            height: 43px !important;
+        }}
 
-    /* Streamlit input grid */
-    .sdk-input-board {
-        max-width: 650px;
-        margin: 0 auto;
-    }
+        .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] button {{
+            display: none !important;
+        }}
 
-    .sdk-input-board [data-testid="stNumberInput"] {
-        margin: 0 !important;
-    }
+        .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] > div {{
+            border: none !important;
+            box-shadow: none !important;
+        }}
+        """)
 
-    .sdk-input-board [data-testid="stNumberInput"] input {
-        text-align: center !important;
-        font-size: 18px !important;
-        font-weight: 700 !important;
-        min-height: 43px !important;
-        padding: 0 !important;
-        border-radius: 0 !important;
-    }
+st.markdown(f"""
+<style>
+.st-key-sdk_board_container {{
+    background: #FFFFFF !important;
+    border: 3px solid #000000 !important;
+    padding: 0 !important;
+    max-width: 650px;
+    margin: 0 auto;
+}}
 
-    .sdk-input-board [data-testid="stNumberInput"] button {
-        display: none !important;
-    }
+.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {{
+    gap: 0 !important;
+}}
 
-    .sdk-input-board [data-testid="stHorizontalBlock"] {
-        gap: 2px !important;
-    }
-
-    .sdk-input-board [data-testid="stVerticalBlock"] {
-        gap: 2px !important;
-    }
-
-    @media (max-width: 600px) {
-        .sdk-input-board [data-testid="stNumberInput"] input {
-            font-size: 13px !important;
-            min-height: 34px !important;
-        }
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+{''.join(cell_css)}
+</style>
+""", unsafe_allow_html=True)
 
 
 # =========================================================
 # SUDOKU BOARD
 # =========================================================
 
-st.markdown("### Sudoku Board")
-
-st.caption(
-    "Fill the empty cells using numbers 1 through 9."
-)
-
-with st.container(border=True):
-    st.markdown(
-        '<div class="sdk-input-board">',
-        unsafe_allow_html=True,
-    )
-
+with st.container(key="sdk_board_container"):
     for row in range(9):
-        columns = st.columns(9, gap="small")
+        columns = st.columns(9, gap=None)
 
         for col in range(9):
             key = f"sdk_cell_{row}_{col}"
-            fixed = puzzle[row][col] != 0
+            fixed = bool(st.session_state.sdk_puzzle[row][col])
 
             with columns[col]:
-                st.number_input(
-                    f"Row {row + 1}, Column {col + 1}",
-                    min_value=0,
-                    max_value=9,
-                    step=1,
-                    key=key,
-                    label_visibility="collapsed",
-                    disabled=fixed or st.session_state.sdk_revealed,
-                )
-
-        if row in (2, 5):
-            st.markdown(
-                "<div style='height: 7px'></div>",
-                unsafe_allow_html=True,
-            )
-
-    st.markdown("</div>", unsafe_allow_html=True)
-
-st.markdown(
-    """
-    <div style="
-        display:flex;
-        justify-content:center;
-        gap:20px;
-        flex-wrap:wrap;
-        margin: 10px 0 20px 0;
-        font-size:13px;
-    ">
-        <span>⬜ Editable cell</span>
-        <span>🔷 Fixed number</span>
-        <span>🔵 Your entries</span>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
+                with st.container(key=f"sdk_wrap_{row}_{col}"):
+                    st.number_input(
+                        f"Row {row + 1}, Column {col + 1}",
+                        min_value=0,
+                        max_value=9,
+                        step=1,
+                        key=key,
+                        disabled=fixed,
+                        label_visibility="collapsed",
+                    )
 
 # =========================================================
 # GAME ACTIONS
