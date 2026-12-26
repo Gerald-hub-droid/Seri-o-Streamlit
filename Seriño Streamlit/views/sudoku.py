@@ -184,110 +184,224 @@ def inject_css() -> None:
     st.markdown(
         """
         <style>
-        .stApp {
-            background-color: #F8FAFC;
+        /* Page & global typography */
+        .stApp, [data-testid="stAppViewContainer"] {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+        }
+        [data-testid="stHeader"] {
+            background: transparent !important;
+        }
+        .block-container {
+            max-width: 960px !important;
+            padding-top: 1.4rem !important;
+            padding-bottom: 1.5rem !important;
         }
         .sudoku-title {
             text-align: center;
-            font-size: 2.1rem;
+            font-size: 2rem;
             font-weight: 700;
             color: #0F172A;
-            margin: 0.25rem 0 1.25rem 0;
+            margin: 0 0 1.2rem 0;
+            letter-spacing: -0.02em;
         }
         .sudoku-footer {
             text-align: center;
             color: #64748B;
-            font-size: 0.92rem;
-            margin-top: 1.25rem;
+            font-size: 0.9rem;
+            margin-top: 1.2rem;
         }
-        .board-grid-wrap {
-            background: #FFFFFF;
-            border: 3px solid #334155;
+
+        /* Board shell */
+        .board-shell {
+            width: 522px;
+            max-width: 100%;
+            margin: 0 auto;
             border-radius: 14px;
-            padding: 0;
             overflow: hidden;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+            border: 2px solid #94A3B8;
+            background: #FFFFFF;
         }
-        /* Tighten Streamlit horizontal blocks inside the 9x9 board */
-        [data-testid="stVerticalBlockBorderWrapper"] {
-            border: none !important;
-        }
-        .board-grid-wrap [data-testid="stHorizontalBlock"] {
-            gap: 0 !important;
-            margin: 0 !important;
-        }
-        .board-grid-wrap [data-testid="stColumn"] {
-            padding: 0 !important;
-            min-width: 0 !important;
-            flex: 1 1 0 !important;
-        }
-        .board-grid-wrap .stButton > button {
-            width: 100%;
-            height: 58px;
-            border-radius: 0 !important;
-            border: 1px solid #CBD5E1 !important;
-            font-size: 1.45rem !important;
-            font-weight: 700 !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-        }
-        .box-border-right .stButton > button {
-            border-right: 3px solid #334155 !important;
-        }
-        .box-border-bottom .stButton > button {
-            border-bottom: 3px solid #334155 !important;
-        }
-        .countdown-overlay {
-            background: rgba(51, 65, 85, 0.92);
-            color: #FFFFFF;
-            border-radius: 14px;
+
+        /* Countdown overlay matching screenshot 1 */
+        .countdown-box {
+            width: 522px;
+            max-width: 100%;
             height: 522px;
+            margin: 0 auto;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #525B66 0%, #464F5A 100%);
+            color: #FFFFFF;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+        }
+        .countdown-grid {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            pointer-events: none;
+        }
+        .countdown-cell {
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: rgba(15, 23, 42, 0.55);
+        }
+        .countdown-cell.box-r { border-right: 2.5px solid rgba(255, 255, 255, 0.35); }
+        .countdown-cell.box-b { border-bottom: 2.5px solid rgba(255, 255, 255, 0.35); }
+        .countdown-center {
+            position: relative;
+            z-index: 2;
+            text-align: center;
         }
         .countdown-num {
-            font-size: 4.2rem;
+            font-size: 4rem;
             font-weight: 700;
-            line-height: 1.05;
+            line-height: 1;
+            color: #FFFFFF;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
         }
-        .countdown-label {
-            font-size: 1.15rem;
-            opacity: 0.95;
+        .countdown-sub {
+            font-size: 1.05rem;
+            color: #F1F5F9;
             margin-top: 0.35rem;
         }
+
+        /* 9x9 Streamlit button grid */
+        .board-shell [data-testid="stHorizontalBlock"] {
+            gap: 0 !important;
+            margin: 0 !important;
+        }
+        .board-shell [data-testid="stColumn"] {
+            padding: 0 !important;
+            min-width: 0 !important;
+            flex: 1 1 0 !important;
+        }
+        .board-shell .stButton {
+            margin: 0 !important;
+        }
+        .board-shell .stButton > button {
+            width: 100% !important;
+            height: 58px !important;
+            min-height: 58px !important;
+            border-radius: 0 !important;
+            border: 1px solid #CBD5E1 !important;
+            font-size: 1.55rem !important;
+            font-weight: 600 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            transition: none !important;
+        }
+
+        /* Right panel cards */
         .stat-card {
             background: #FFFFFF;
-            border: 1px solid #DCE2EA;
-            border-radius: 12px;
-            padding: 12px 16px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
         }
         .stat-label {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
+            font-weight: 500;
             color: #64748B;
+            margin-bottom: 2px;
         }
         .stat-value {
-            font-size: 1.5rem;
+            font-size: 1.35rem;
             font-weight: 700;
             color: #0F172A;
-            line-height: 1.2;
+            line-height: 1.15;
         }
         .hint-card {
             background: #FFFFFF;
-            border: 1px solid #DCE2EA;
-            border-radius: 12px;
-            padding: 12px 14px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            padding: 11px 13px;
             color: #64748B;
-            font-size: 0.88rem;
-            line-height: 1.45;
+            font-size: 0.84rem;
+            line-height: 1.4;
+            margin-top: 6px;
+        }
+
+        /* Right panel buttons (difficulty, keypad, actions) */
+        .panel-wrap .stButton > button {
+            border-radius: 9px !important;
+            border: 1px solid #CBD5E1 !important;
+            background-color: #FFFFFF !important;
+            color: #1E293B !important;
+            font-weight: 600 !important;
+            box-shadow: none !important;
+        }
+        .panel-wrap .stButton > button:hover {
+            border-color: #94A3B8 !important;
+            background-color: #F8FAFC !important;
+        }
+        .panel-wrap .stButton > button[kind="primary"] {
+            background-color: #2563EB !important;
+            border-color: #2563EB !important;
+            color: #FFFFFF !important;
+        }
+        .panel-wrap .stButton > button[kind="primary"]:hover {
+            background-color: #1D4ED8 !important;
+            border-color: #1D4ED8 !important;
+        }
+        .keypad-wrap .stButton > button {
+            height: 54px !important;
+            white-space: pre-line !important;
+            line-height: 1.15 !important;
+            font-size: 0.95rem !important;
+            padding: 4px 2px !important;
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_countdown_board() -> None:
+    val = st.session_state.countdown
+    cells_html: List[str] = []
+    for r in range(9):
+        for c in range(9):
+            v = st.session_state.board[r][c]
+            txt = str(v) if v != 0 else ""
+            cls = "countdown-cell"
+            if c in (2, 5):
+                cls += " box-r"
+            if r in (2, 5):
+                cls += " box-b"
+            cells_html.append(f'<div class="{cls}">{txt}</div>')
+
+    st.markdown(
+        f"""
+        <div class="countdown-box">
+            <div class="countdown-grid">{"".join(cells_html)}</div>
+            <div class="countdown-center">
+                <div class="countdown-num">{val}</div>
+                <div class="countdown-sub">Starting in</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("Start now", key="skip-countdown", use_container_width=True):
+        st.session_state.countdown = 0
+        st.session_state.start_time = time.time()
+        st.rerun()
 
 
 def main() -> None:
@@ -299,30 +413,18 @@ def main() -> None:
 
     st.markdown('<div class="sudoku-title">Sudoku</div>', unsafe_allow_html=True)
 
-    board_col, panel_col = st.columns([1.45, 1.0], gap="large")
+    board_col, panel_col = st.columns([1.55, 1.0], gap="large")
 
-    # ---------------- LEFT: 9x9 GRID OR COUNTDOWN ----------------
+    # ---------------- LEFT: 9x9 BOARD ----------------
     with board_col:
         if st.session_state.countdown > 0:
-            st.markdown(
-                f"""
-                <div class="countdown-overlay">
-                    <div class="countdown-num">{st.session_state.countdown}</div>
-                    <div class="countdown-label">Starting in</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            if st.button("Start now", use_container_width=True):
-                st.session_state.countdown = 0
-                st.session_state.start_time = time.time()
-                st.rerun()
+            render_countdown_board()
         else:
             sel_r, sel_c = st.session_state.selected
             sel_val = st.session_state.board[sel_r][sel_c]
             errors: Set[str] = set(st.session_state.errors)
 
-            st.markdown('<div class="board-grid-wrap">', unsafe_allow_html=True)
+            st.markdown('<div class="board-shell">', unsafe_allow_html=True)
             for r in range(9):
                 row_cols = st.columns(9)
                 for c in range(9):
@@ -338,12 +440,13 @@ def main() -> None:
                         or (r // 3 == sel_r // 3 and c // 3 == sel_c // 3)
                     )
 
+                    # Clean light palette matching screenshot 2
                     if is_selected:
-                        bg, fg = "#BFDBFE", "#0F172A"
-                    elif is_same:
                         bg, fg = "#DBEAFE", "#0F172A"
+                    elif is_same:
+                        bg, fg = "#E0E7FF", "#0F172A"
                     elif is_peer:
-                        bg, fg = "#EEF4FF", "#0F172A"
+                        bg, fg = "#F8FAFC", "#0F172A"
                     elif is_given:
                         bg, fg = "#F1F5F9", "#0F172A"
                     else:
@@ -353,23 +456,22 @@ def main() -> None:
                         fg = "#DC2626"
 
                     notes = st.session_state.notes.get(key, [])
-                    label = str(val) if val != 0 else ("·" if notes else " ")
+                    label = str(val) if val != 0 else ("•" if notes else " ")
 
-                    extra_classes = []
-                    if c in (2, 5):
-                        extra_classes.append("box-border-right")
-                    if r in (2, 5):
-                        extra_classes.append("box-border-bottom")
+                    cell_key = f"cell-{r}-{c}"
+                    border_r = "border-right: 3px solid #475569 !important;" if c in (2, 5) else ""
+                    border_b = "border-bottom: 3px solid #475569 !important;" if r in (2, 5) else ""
+                    outline_sel = "outline: 2px solid #2563EB !important; outline-offset: -2px !important;" if is_selected else ""
 
-                    cell_css_id = f"cell-{r}-{c}"
                     st.markdown(
                         f"""
                         <style>
-                        .st-key-{cell_css_id} button {{
+                        .st-key-{cell_key} button {{
                             background-color: {bg} !important;
                             color: {fg} !important;
-                            {"border-right: 3px solid #334155 !important;" if c in (2, 5) else ""}
-                            {"border-bottom: 3px solid #334155 !important;" if r in (2, 5) else ""}
+                            {border_r}
+                            {border_b}
+                            {outline_sel}
                         }}
                         </style>
                         """,
@@ -377,12 +479,11 @@ def main() -> None:
                     )
 
                     with row_cols[c]:
-                        if st.button(label, key=cell_css_id, use_container_width=True):
+                        if st.button(label, key=cell_key, use_container_width=True):
                             st.session_state.selected = (r, c)
                             st.rerun()
             st.markdown("</div>", unsafe_allow_html=True)
 
-            # Show notes for selected cell if present
             sel_notes = st.session_state.notes.get(f"{sel_r},{sel_c}")
             if sel_notes:
                 st.caption(f"Notes at ({sel_r + 1}, {sel_c + 1}): {', '.join(map(str, sel_notes))}")
@@ -392,7 +493,8 @@ def main() -> None:
 
     # ---------------- RIGHT: CONTROLS ----------------
     with panel_col:
-        # Difficulty buttons
+        st.markdown('<div class="panel-wrap">', unsafe_allow_html=True)
+
         d_cols = st.columns(3)
         for idx, level in enumerate(("Easy", "Medium", "Hard")):
             is_active = st.session_state.difficulty == level
@@ -406,7 +508,8 @@ def main() -> None:
                     init_state(use_initial=False, difficulty=level)
                     st.rerun()
 
-        # Time & Mistakes
+        st.write("")
+
         if st.session_state.countdown == 0 and st.session_state.start_time is None:
             st.session_state.start_time = time.time()
 
@@ -430,9 +533,6 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        st.write("")
-
-        # Remaining counts per digit
         counts: Dict[int, int] = {n: 0 for n in range(1, 10)}
         err_set = set(st.session_state.errors)
         for r in range(9):
@@ -441,7 +541,7 @@ def main() -> None:
                 if v != 0 and f"{r},{c}" not in err_set:
                     counts[v] += 1
 
-        # 1-9 number pad
+        st.markdown('<div class="keypad-wrap">', unsafe_allow_html=True)
         for row_idx in range(3):
             n_cols = st.columns(3)
             for col_idx in range(3):
@@ -451,40 +551,39 @@ def main() -> None:
                     if st.button(f"{n}\n{rem}", key=f"num-{n}", use_container_width=True):
                         enter_number(n)
                         st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
 
-        # Notes & Clear cell
+        st.write("")
         a_cols = st.columns(2)
         with a_cols[0]:
             if st.button(
                 "Notes",
+                key="btn-notes",
                 type="primary" if st.session_state.notes_mode else "secondary",
                 use_container_width=True,
             ):
                 st.session_state.notes_mode = not st.session_state.notes_mode
                 st.rerun()
         with a_cols[1]:
-            if st.button("Clear cell", use_container_width=True):
+            if st.button("Clear cell", key="btn-clear", use_container_width=True):
                 clear_cell()
                 st.rerun()
 
-        # New game
-        if st.button("New game", use_container_width=True):
+        if st.button("New game", key="btn-new-game", use_container_width=True):
             init_state(use_initial=False, difficulty=st.session_state.difficulty)
             st.rerun()
 
-        # Controls hint card
         st.markdown(
-            '<div class="hint-card">Click a cell to select, then use the 1-9 pad '
-            "to fill. Toggle Notes for pencil marks, or Clear cell to erase.</div>",
+            '<div class="hint-card">Keyboard: arrows move, 1-9 fill, N notes, Backspace clears.</div>',
             unsafe_allow_html=True,
         )
+        st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown(
         '<div class="sudoku-footer">Fill every row, column, and 3x3 box with numbers 1-9.</div>',
         unsafe_allow_html=True,
     )
 
-    # Auto-tick 1s countdown when active
     if st.session_state.countdown > 0:
         time.sleep(1)
         st.session_state.countdown -= 1
