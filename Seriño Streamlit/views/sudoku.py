@@ -119,7 +119,7 @@ def init_state(use_reference: bool = False, difficulty: Optional[str] = None) ->
         if not solve_board(solution):
             board, solution = generate_puzzle(lvl)
             given_board = [row[:] for row in board]
-        user_cells = list(LIGHT_USER_ENTRIES.keys())
+        user_cells = [list(rc) for rc in LIGHT_USER_ENTRIES.keys()]
     else:
         board, solution = generate_puzzle(lvl)
         given_board = [row[:] for row in board]
@@ -132,7 +132,7 @@ def init_state(use_reference: bool = False, difficulty: Optional[str] = None) ->
     st.session_state.user_cells = user_cells
     st.session_state.notes = {}
     st.session_state.errors = []
-    st.session_state.selected = (6, 4)  # Selected empty cell highlighted in blue
+    st.session_state.selected = (6, 4)
     st.session_state.notes_mode = False
     st.session_state.mistakes = 0
     st.session_state.start_time = time.time() - (95 if use_reference else 0)
@@ -140,66 +140,132 @@ def init_state(use_reference: bool = False, difficulty: Optional[str] = None) ->
     st.session_state.solved = False
 
 
+def _ensure_state() -> None:
+    if "board" not in st.session_state:
+        init_state(use_reference=True, difficulty="Easy")
+        return
+
+    board = st.session_state.board
+    defaults = {
+        "difficulty": "Easy",
+        "solution": [row[:] for row in board],
+        "given": [[val != 0 for val in row] for row in board],
+        "user_cells": [],
+        "notes": {},
+        "errors": [],
+        "selected": (6, 4),
+        "notes_mode": False,
+        "mistakes": 0,
+        "start_time": time.time(),
+        "elapsed_frozen": None,
+        "solved": False,
+    }
+    for key, value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
+
+    sel = st.session_state.get("selected", (6, 4))
+    if not (isinstance(sel, (list, tuple)) and len(sel) == 2):
+        st.session_state.selected = (6, 4)
+    else:
+        st.session_state.selected = (int(sel[0]), int(sel[1]))
+
+
+def _get_user_cells() -> Set[Tuple[int, int]]:
+    raw = st.session_state.get("user_cells", [])
+    result: Set[Tuple[int, int]] = set()
+    for rc in raw:
+        if isinstance(rc, (list, tuple)) and len(rc) == 2:
+            result.add((int(rc[0]), int(rc[1])))
+    return result
+
+
+def _set_user_cells(cells: Set[Tuple[int, int]]) -> None:
+    st.session_state.user_cells = [list(rc) for rc in sorted(cells)]
+
+
 def enter_number(num: int) -> None:
-    if st.session_state.solved:
+    if st.session_state.get("solved", False):
         return
     r, c = st.session_state.selected
-    if st.session_state.given[r][c]:
+    given = st.session_state.get("given", [])
+    if r < len(given) and c < len(given[r]) and given[r][c]:
         return
 
     key = f"{r},{c}"
-    if st.session_state.notes_mode:
+    user_cells = _get_user_cells()
+    errors = list(st.session_state.get("errors", []))
+    notes = dict(st.session_state.get("notes", {}))
+
+    if st.session_state.get("notes_mode", False):
         st.session_state.board[r][c] = 0
-        if (r, c) in st.session_state.user_cells:
-            st.session_state.user_cells.remove((r, c))
-        if key in st.session_state.errors:
-            st.session_state.errors.remove(key)
-        cell_notes: Set[int] = set(st.session_state.notes.get(key, []))
+        user_cells.discard((r, c))
+        _set_user_cells(user_cells)
+        if key in errors:
+            errors.remove(key)
+        st.session_state.errors = errors
+
+        cell_notes: Set[int] = set(notes.get(key, []))
         if num in cell_notes:
             cell_notes.remove(num)
         else:
             cell_notes.add(num)
         if cell_notes:
-            st.session_state.notes[key] = sorted(cell_notes)
+            notes[key] = sorted(cell_notes)
         else:
-            st.session_state.notes.pop(key, None)
+            notes.pop(key, None)
+        st.session_state.notes = notes
         return
 
-    st.session_state.notes.pop(key, None)
+    notes.pop(key, None)
+    st.session_state.notes = notes
     st.session_state.board[r][c] = num
-    if (r, c) not in st.session_state.user_cells:
-        st.session_state.user_cells.append((r, c))
+    user_cells.add((r, c))
+    _set_user_cells(user_cells)
 
-    if st.session_state.solution[r][c] == num:
-        if key in st.session_state.errors:
-            st.session_state.errors.remove(key)
+    solution = st.session_state.get("solution", st.session_state.board)
+    if solution[r][c] == num:
+        if key in errors:
+            errors.remove(key)
     else:
-        if key not in st.session_state.errors:
-            st.session_state.errors.append(key)
-        st.session_state.mistakes += 1
+        if key not in errors:
+            errors.append(key)
+        st.session_state.mistakes = int(st.session_state.get("mistakes", 0)) + 1
+    st.session_state.errors = errors
 
-    if not st.session_state.errors and all(
-        st.session_state.board[rr][cc] == st.session_state.solution[rr][cc]
+    if not errors and all(
+        st.session_state.board[rr][cc] == solution[rr][cc]
         for rr in range(9)
         for cc in range(9)
     ):
         st.session_state.solved = True
-        st.session_state.elapsed_frozen = int(time.time() - st.session_state.start_time)
+        start_time = float(st.session_state.get("start_time", time.time()))
+        st.session_state.elapsed_frozen = int(time.time() - start_time)
 
 
 def clear_cell() -> None:
-    if st.session_state.solved:
+    if st.session_state.get("solved", False):
         return
     r, c = st.session_state.selected
-    if st.session_state.given[r][c]:
+    given = st.session_state.get("given", [])
+    if r < len(given) and c < len(given[r]) and given[r][c]:
         return
+
     key = f"{r},{c}"
     st.session_state.board[r][c] = 0
-    if (r, c) in st.session_state.user_cells:
-        st.session_state.user_cells.remove((r, c))
-    if key in st.session_state.errors:
-        st.session_state.errors.remove(key)
-    st.session_state.notes.pop(key, None)
+
+    user_cells = _get_user_cells()
+    user_cells.discard((r, c))
+    _set_user_cells(user_cells)
+
+    errors = list(st.session_state.get("errors", []))
+    if key in errors:
+        errors.remove(key)
+    st.session_state.errors = errors
+
+    notes = dict(st.session_state.get("notes", {}))
+    notes.pop(key, None)
+    st.session_state.notes = notes
 
 
 def inject_css() -> None:
@@ -368,22 +434,22 @@ def inject_css() -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Sudoku", layout="centered")
     inject_css()
-
-    if "board" not in st.session_state:
-        init_state(use_reference=True, difficulty="Easy")
+    _ensure_state()
 
     st.markdown('<div class="sudoku-title">Sudoku</div>', unsafe_allow_html=True)
 
     board_col, panel_col = st.columns([1.58, 1.0], gap="large")
 
+    sel_r, sel_c = st.session_state.selected
+    given = st.session_state.get("given", [[False] * 9 for _ in range(9)])
+    notes_map = st.session_state.get("notes", {})
+    errors: Set[str] = set(st.session_state.get("errors", []))
+    user_cells: Set[Tuple[int, int]] = _get_user_cells()
+
     # ---------------- LEFT: 9x9 LIGHT BOARD ----------------
     with board_col:
-        sel_r, sel_c = st.session_state.selected
         sel_val = st.session_state.board[sel_r][sel_c]
-        errors: Set[str] = set(st.session_state.errors)
-        user_cells: Set[Tuple[int, int]] = set(st.session_state.user_cells)
 
         st.markdown('<div class="board-wrap">', unsafe_allow_html=True)
         for r in range(9):
@@ -392,7 +458,7 @@ def main() -> None:
                 val = st.session_state.board[r][c]
                 key = f"{r},{c}"
                 is_selected = (r, c) == (sel_r, sel_c)
-                is_given = st.session_state.given[r][c]
+                is_given = r < len(given) and c < len(given[r]) and given[r][c]
                 is_user = (r, c) in user_cells
                 is_error = key in errors
                 is_same = sel_val != 0 and val == sel_val
@@ -420,7 +486,7 @@ def main() -> None:
                 else:
                     fg = "#0F172A"
 
-                notes = st.session_state.notes.get(key, [])
+                notes = notes_map.get(key, [])
                 label = str(val) if val != 0 else ("•" if notes else " ")
 
                 border_r = "border-right: 2.5px solid #475569 !important;" if c in (2, 5) else ""
@@ -453,19 +519,20 @@ def main() -> None:
                         st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
-        sel_notes = st.session_state.notes.get(f"{sel_r},{sel_c}")
+        sel_notes = notes_map.get(f"{sel_r},{sel_c}")
         if sel_notes:
             st.caption(f"Notes at ({sel_r + 1}, {sel_c + 1}): {', '.join(map(str, sel_notes))}")
-        if st.session_state.solved:
+        if st.session_state.get("solved", False):
             st.success("Puzzle solved!")
 
     # ---------------- RIGHT: CONTROLS ----------------
     with panel_col:
         st.markdown('<div class="panel-controls">', unsafe_allow_html=True)
 
+        current_diff = st.session_state.get("difficulty", "Easy")
         d_cols = st.columns(3)
         for idx, level in enumerate(("Easy", "Medium", "Hard")):
-            is_active = st.session_state.difficulty == level
+            is_active = current_diff == level
             with d_cols[idx]:
                 if st.button(
                     level,
@@ -478,11 +545,14 @@ def main() -> None:
 
         st.write("")
 
-        if st.session_state.elapsed_frozen is not None:
-            elapsed = st.session_state.elapsed_frozen
+        elapsed_frozen = st.session_state.get("elapsed_frozen")
+        if elapsed_frozen is not None:
+            elapsed = int(elapsed_frozen)
         else:
-            elapsed = int(time.time() - st.session_state.start_time)
+            start_time = float(st.session_state.get("start_time", time.time()))
+            elapsed = int(time.time() - start_time)
         mins, secs = divmod(max(0, elapsed), 60)
+        mistakes = int(st.session_state.get("mistakes", 0))
 
         s_cols = st.columns(2)
         with s_cols[0]:
@@ -494,18 +564,17 @@ def main() -> None:
         with s_cols[1]:
             st.markdown(
                 f'<div class="stat-card"><div class="stat-label">Mistakes</div>'
-                f'<div class="stat-value">{st.session_state.mistakes}</div></div>',
+                f'<div class="stat-value">{mistakes}</div></div>',
                 unsafe_allow_html=True,
             )
 
         st.write("")
 
         counts: Dict[int, int] = {n: 0 for n in range(1, 10)}
-        err_set = set(st.session_state.errors)
         for r in range(9):
             for c in range(9):
                 v = st.session_state.board[r][c]
-                if v != 0 and f"{r},{c}" not in err_set:
+                if v != 0 and f"{r},{c}" not in errors:
                     counts[v] += 1
 
         st.markdown('<div class="pad-wrap">', unsafe_allow_html=True)
@@ -526,20 +595,24 @@ def main() -> None:
                         st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
+        notes_mode = bool(st.session_state.get("notes_mode", False))
         a_cols = st.columns(2)
         with a_cols[0]:
             if st.button(
                 "Notes",
                 key="light-notes",
-                type="primary" if st.session_state.notes_mode else "secondary",
+                type="primary" if notes_mode else "secondary",
                 use_container_width=True,
             ):
-                st.session_state.notes_mode = not st.session_state.notes_mode
+                st.session_state.notes_mode = not notes_mode
                 st.rerun()
         with a_cols[1]:
-            can_clear = not st.session_state.given[sel_r][sel_c] and (
+            sel_is_given = (
+                sel_r < len(given) and sel_c < len(given[sel_r]) and given[sel_r][sel_c]
+            )
+            can_clear = not sel_is_given and (
                 st.session_state.board[sel_r][sel_c] != 0
-                or f"{sel_r},{sel_c}" in st.session_state.notes
+                or f"{sel_r},{sel_c}" in notes_map
             )
             if st.button(
                 "Clear cell",
@@ -552,7 +625,7 @@ def main() -> None:
 
         st.write("")
         if st.button("New game", key="light-new", use_container_width=True):
-            init_state(use_reference=False, difficulty=st.session_state.difficulty)
+            init_state(use_reference=False, difficulty=current_diff)
             st.rerun()
 
         st.markdown(
@@ -568,4 +641,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    st.set_page_config(page_title="Sudoku", layout="centered")
     main()
