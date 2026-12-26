@@ -231,17 +231,20 @@ def _base_css() -> str:
         background:#13182C;
         box-shadow:0 12px 28px rgba(0,0,0,0.35);
     }
-    .st-key-sdk_grid_box [data-testid="stVerticalBlock"],
-    .st-key-sdk_grid_box [data-testid="stHorizontalBlock"]{
+    .st-key-sdk_grid_box [data-testid='stVerticalBlock'],
+    .st-key-sdk_grid_box [data-testid='stHorizontalBlock']{
         gap:0 !important;
         row-gap:0 !important;
         column-gap:0 !important;
         margin:0 !important;
         padding:0 !important;
+        min-height:48px !important;
+        height:48px !important;
+        line-height:0 !important;
     }
-    .st-key-sdk_grid_box [data-testid="stColumn"],
-    .st-key-sdk_grid_box [data-testid="stElementContainer"],
-    .st-key-sdk_grid_box [data-testid="stButton"]{
+    .st-key-sdk_grid_box [data-testid='stColumn'],
+    .st-key-sdk_grid_box [data-testid='stElementContainer'],
+    .st-key-sdk_grid_box [data-testid='stButton']{
         flex:1 1 0 !important;
         width:100% !important;
         min-width:0 !important;
@@ -254,9 +257,10 @@ def _base_css() -> str:
     .st-key-sdk_countdown_slot > div,
     .st-key-sdk_countdown_slot [data-testid="stMarkdown"]{
         position:absolute !important;
-        inset:0 !important;
-        width:100% !important;
-        height:100% !important;
+        top:0 !important;
+        left:0 !important;
+        right:0 !important;
+        height:436px !important;
         z-index:40 !important;
         pointer-events:none !important;
         margin:0 !important;
@@ -324,8 +328,13 @@ def _inject_css(
             if not is_counting and val != 0 and val != sol[r][c]:
                 bg, fg = "#7F1D1D", "#FECACA"
 
-            bt = "none" if r == 0 else ("2px solid #94A3B8" if r in (3, 6) else "1px solid #334155")
-            bl = "none" if c == 0 else ("2px solid #94A3B8" if c in (3, 6) else "1px solid #334155")
+            shadows: list[str] = []
+            if r in (3, 6):
+                shadows.append("inset 0 2px 0 #94A3B8")
+            if c in (3, 6):
+                shadows.append("inset 2px 0 0 #94A3B8")
+            box_shadow = ", ".join(shadows) if shadows else "none"
+
             fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "20px"
             extra_btn = "pointer-events:none !important;" if is_counting else ""
 
@@ -334,9 +343,10 @@ def _inject_css(
                 f".st-key-sdk_c_{r}_{c} > div{{width:100% !important;height:100% !important;margin:0 !important;padding:0 !important;}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
-                f"border-top:{bt} !important;border-left:{bl} !important;border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;width:100% !important;height:48px !important;min-height:48px !important;max-height:48px !important;"
-                f"padding:0 !important;margin:0 !important;box-shadow:none !important;display:flex !important;align-items:center !important;justify-content:center !important;{extra_btn}}}"
+                f"border:none !important;border-radius:0 !important;"
+                f"width:100% !important;height:48px !important;min-height:48px !important;max-height:48px !important;"
+                f"padding:0 !important;margin:0 !important;box-shadow:{box_shadow} !important;"
+                f"display:flex !important;align-items:center !important;justify-content:center !important;{extra_btn}}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{color:{fg} !important;font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
             )
 
@@ -382,6 +392,22 @@ def _cell_label(r: int, c: int) -> str:
 
 
 @st.fragment(run_every=1)
+def _countdown_ticker(slot):
+    countdown = _countdown_remaining()
+    if countdown > 0:
+        slot.markdown(
+            f'<div class="sdk-countdown-overlay">'
+            f'<div class="sdk-countdown-num">{countdown}</div>'
+            f'<div class="sdk-countdown-sub">Starting in</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        slot.empty()
+        st.rerun(scope="fragment")
+
+
+@st.fragment
 def render_sudoku():
     countdown = _countdown_remaining()
     _sync_timer()
@@ -402,13 +428,7 @@ def render_sudoku():
     with board_col, st.container(key="sdk_board_col"):
         overlay_slot = st.empty()
         if countdown > 0:
-            overlay_slot.markdown(
-                f'<div class="sdk-countdown-overlay">'
-                f'<div class="sdk-countdown-num">{countdown}</div>'
-                f'<div class="sdk-countdown-sub">Starting in</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+            _countdown_ticker(overlay_slot)
         with st.container(key="sdk_grid_box"):
             for r in range(9):
                 cols = st.columns(9, gap=None)
@@ -420,7 +440,7 @@ def render_sudoku():
                             val = st.session_state.sdk_board[r][c]
                             if val != 0:
                                 st.session_state.sdk_active_num = val
-                            st.rerun()
+                            st.rerun(scope="fragment")
 
     with side_col:
         st.markdown('<div class="sdk-diff-row">', unsafe_allow_html=True)
@@ -429,7 +449,7 @@ def render_sudoku():
             with d_cols[i], st.container(key=f"sdk_diff_{level.lower()}"):
                 if st.button(level, key=f"btn_sdk_diff_{level}", use_container_width=True):
                     _init_game(level, countdown=True)
-                    st.rerun()
+                    st.rerun(scope="fragment")
         st.markdown("</div>", unsafe_allow_html=True)
 
         m_left, m_right = st.columns(2, gap="small")
@@ -452,7 +472,7 @@ def render_sudoku():
                 with pad_cols[col_idx], st.container(key=f"sdk_n_{num}"):
                     if st.button(f"{num}\n{rem[num]}", key=f"pad_sdk_{num}", use_container_width=True):
                         _apply_number(num)
-                        st.rerun()
+                        st.rerun(scope="fragment")
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown('<div class="sdk-act-row">', unsafe_allow_html=True)
@@ -461,17 +481,17 @@ def render_sudoku():
             if st.button("Notes ✓" if notes_mode else "Notes", key="btn_sdk_notes", use_container_width=True):
                 _sync_timer()
                 st.session_state.sdk_notes_mode = not notes_mode
-                st.rerun()
+                st.rerun(scope="fragment")
         with a_right, st.container(key="sdk_clear_btn"):
             if st.button("Clear cell", key="btn_sdk_clear", use_container_width=True):
                 _clear_cell()
-                st.rerun()
+                st.rerun(scope="fragment")
         st.markdown("</div>", unsafe_allow_html=True)
 
         with st.container(key="sdk_new_btn"):
             if st.button("New game", key="btn_sdk_new", use_container_width=True):
                 _init_game(difficulty, countdown=True)
-                st.rerun()
+                st.rerun(scope="fragment")
 
         st.markdown(
             '<div class="sdk-hint-card">Keyboard: arrows move, 1-9 fill, N notes, Backspace clears.</div>',
