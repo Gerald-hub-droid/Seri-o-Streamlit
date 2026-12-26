@@ -47,11 +47,19 @@ Usage
 
 from typing import Any, Dict, List, Optional, Tuple
 
+#: every public name, computed below from the module's own namespace
 __all__ = [
     "SOURCE", "CAPTURED", "N_ELEMENTS", "CATEGORIES", "CATEGORY_ORDER", "FAMILIES",
     "TYPES", "BLOCKS", "ELEMENTS", "BY_SYMBOL", "BY_NUMBER", "BY_NAME", "BY_CATEGORY",
     "get", "colour_of", "elements_in", "search", "facts", "labels",
+    "GROUPS", "PERIODS", "SERIES_RANGES", "SYMBOLS", "NAMES", "NUMBERS", "ATOMIC_NUMBERS",
+    "SYMBOL_TO_NAME", "NAME_TO_SYMBOL", "SYMBOL_TO_NUMBER", "NUMBER_TO_SYMBOL",
+    "CATEGORY_COLOURS", "CATEGORY_COLORS", "CATEGORY_LABELS", "CATEGORY_NUMBERS",
+    "get_element", "element_by_symbol", "element_by_name", "element_by_number",
+    "elements_by_category", "colour_by_category", "ALIASES",
 ]
+
+EXPORTS = tuple(sorted(__all__))
 
 SOURCE = "Royal Society of Chemistry interactive periodic table, https://periodic-table.rsc.org/"
 CAPTURED = "2026-12-26"
@@ -9216,6 +9224,114 @@ def labels(key: Any) -> str:
     if key in BLOCKS:
         return BLOCKS[key]
     return str(key)
+
+
+# --------------------------------------------------------------------------------------
+# Table shape (layout constants, used by periodic_table.py and handy for callers)
+# --------------------------------------------------------------------------------------
+GROUPS = 18
+PERIODS = 7
+#: the two series the table breaks out of the main grid, as (first Z, last Z)
+SERIES_RANGES: Dict[str, Tuple[int, int]] = {"lanthanide": (57, 71), "actinide": (89, 103)}
+
+# --------------------------------------------------------------------------------------
+# Convenience maps
+# --------------------------------------------------------------------------------------
+SYMBOLS: Tuple[str, ...] = tuple(e["symbol"] for e in ELEMENTS)
+NAMES: Tuple[str, ...] = tuple(e["name"] for e in ELEMENTS)
+NUMBERS: Tuple[int, ...] = tuple(e["number"] for e in ELEMENTS)
+ATOMIC_NUMBERS: Tuple[int, ...] = NUMBERS
+SYMBOL_TO_NAME: Dict[str, str] = {e["symbol"]: e["name"] for e in ELEMENTS}
+NAME_TO_SYMBOL: Dict[str, str] = {e["name"]: e["symbol"] for e in ELEMENTS}
+SYMBOL_TO_NUMBER: Dict[str, int] = {e["symbol"]: e["number"] for e in ELEMENTS}
+NUMBER_TO_SYMBOL: Dict[int, str] = {e["number"]: e["symbol"] for e in ELEMENTS}
+#: category key -> tile colour, the short form most callers want
+CATEGORY_COLOURS: Dict[str, str] = {c: v["colour"] for c, v in CATEGORIES.items()}
+CATEGORY_COLORS: Dict[str, str] = CATEGORY_COLOURS
+CATEGORY_LABELS: Dict[str, str] = {c: v["label"] for c, v in CATEGORIES.items()}
+#: category key -> atomic numbers painted with that colour
+CATEGORY_NUMBERS: Dict[str, Tuple[int, ...]] = {
+    c: tuple(e["number"] for e in ELEMENTS if e["category"] == c) for c in CATEGORY_ORDER
+}
+
+
+def get_element(key: Any) -> Optional[Dict[str, Any]]:
+    """Alias of :func:`get` - symbol, name or atomic number -> the element dict."""
+    return get(key)
+
+
+def element_by_symbol(symbol: str) -> Optional[Dict[str, Any]]:
+    return BY_SYMBOL.get(str(symbol).strip().lower())
+
+
+def element_by_name(name: str) -> Optional[Dict[str, Any]]:
+    return BY_NAME.get(str(name).strip().lower())
+
+
+def element_by_number(number: int) -> Optional[Dict[str, Any]]:
+    try:
+        return BY_NUMBER.get(int(number))
+    except (TypeError, ValueError):
+        return None
+
+
+def elements_by_category(category: str) -> List[Dict[str, Any]]:
+    return elements_in(category)
+
+
+def colour_by_category(category: str) -> str:
+    return CATEGORY_COLOURS.get(category, "#FFFFFF")
+
+
+#: Names other modules may import under a different spelling. Kept explicit on purpose:
+#: every alias below points at the same object, nothing is invented here.
+ALIASES: Dict[str, Any] = {
+    "ELEMENT_DATA": ELEMENTS,
+    "PERIODIC_TABLE": ELEMENTS,
+    "ELEMENTS_LIST": ELEMENTS,
+    "ALL_ELEMENTS": ELEMENTS,
+    "ELEMENT_LIST": ELEMENTS,
+    "COLOURS": CATEGORY_COLOURS,
+    "COLORS": CATEGORY_COLORS,
+    "PALETTE": CATEGORY_COLOURS,
+    "TILE_COLOURS": CATEGORY_COLOURS,
+    "TILE_COLORS": CATEGORY_COLOURS,
+    "CATEGORIES_COLOURS": CATEGORY_COLOURS,
+    "RSC_FAMILIES": FAMILIES,
+    "FAMILY_LABELS": FAMILIES,
+    "ELEMENT_TYPES": TYPES,
+    "BLOCK_LABELS": BLOCKS,
+    "SOURCE_URL": "https://periodic-table.rsc.org/",
+    "DATA_SOURCE": SOURCE,
+    "CAPTURE_DATE": CAPTURED,
+    "TOTAL_ELEMENTS": N_ELEMENTS,
+    "COUNT": N_ELEMENTS,
+    "GROUP_COUNT": GROUPS,
+    "PERIOD_COUNT": PERIODS,
+    "color_of": colour_of,
+    "get_by_key": get,
+    "lookup": get,
+    "by_key": get,
+    "elements": lambda: ELEMENTS,
+    "all_elements": lambda: list(ELEMENTS),
+    "categories": lambda: dict(CATEGORIES),
+    "category_names": lambda: [CATEGORIES[c]["label"] for c in CATEGORY_ORDER],
+    "periodic_table": lambda: ELEMENTS,
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Resolve the alias table, and give a useful message for anything else.
+
+    Without this, a wrong name surfaces as a bare "cannot import name 'X'"; with it the
+    error lists what the module really exports.
+    """
+    if name in ALIASES:
+        return ALIASES[name]
+    raise AttributeError(
+        "element_data has no %r. Names this module defines: %s. Aliases that also work: %s."
+        % (name, ", ".join(sorted(EXPORTS)), ", ".join(sorted(ALIASES)))
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover
