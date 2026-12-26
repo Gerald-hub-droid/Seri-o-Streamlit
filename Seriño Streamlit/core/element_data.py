@@ -314,7 +314,7 @@ def get_table_position(number, group, period):
 ELEMENTS = []
 
 for number, symbol, name, mass in ELEMENTS_RAW:
-    group = GROUP_BY_NUMBER[number]
+    group = GROUP_BY_NUMBER.get(number, 3)
     period = PERIOD_BY_NUMBER[number]
     category = get_category(number)
     block = get_block(number, group)
