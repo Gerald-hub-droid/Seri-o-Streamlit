@@ -472,12 +472,56 @@ html, body {
         min-height: 48px;
     }
 }
+
+/* COUNTDOWN OVERLAY */
+
+.countdown-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 17, 39, 0.94);
+    border-radius: 20px;
+}
+
+.countdown-overlay.active {
+    display: flex;
+}
+
+.countdown-number {
+    font-size: clamp(90px, 18vw, 150px);
+    font-weight: 900;
+    color: #a5b4fc;
+    text-shadow: 0 0 35px rgba(129, 140, 248, 0.7);
+    animation: countdownPop 0.65s ease;
+}
+
+@keyframes countdownPop {
+    0% {
+        transform: scale(0.35);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
 </style>
 </head>
 
 <body>
 
-<div class="game-card">
+<div class="game-card" style="position:relative; overflow:hidden;">
+
+    <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-number" id="countdownNumber">3</div>
+    </div>
 
     <h1 class="game-title">Indigo Hour</h1>
 
@@ -590,9 +634,10 @@ html, body {
     let mistakes = 0;
     let noteMode = false;
     let gameOver = false;
-    let startedAt = Date.now();
+    let startedAt = null;
     let difficulty = "Medium";
     let timerInterval = null;
+    let countdownActive = false;
 
     const boardElement = document.getElementById("board");
     const numberPad = document.getElementById("numberPad");
@@ -786,7 +831,51 @@ html, body {
     // -----------------------------------------------------
     // GAME INITIALIZATION
     // -----------------------------------------------------
-
+    
+    function startCountdown() {
+        if (countdownActive) return;
+    
+        countdownActive = true;
+    
+        const overlay = document.getElementById("countdownOverlay");
+        const number = document.getElementById("countdownNumber");
+    
+        let count = 3;
+    
+        overlay.classList.add("active");
+        number.textContent = count;
+    
+        const countdown = setInterval(() => {
+            count--;
+    
+            if (count > 0) {
+                number.textContent = count;
+    
+                // Restart animation
+                number.style.animation = "none";
+                void number.offsetWidth;
+                number.style.animation = "countdownPop 0.65s ease";
+            } else {
+                clearInterval(countdown);
+    
+                number.textContent = "GO!";
+    
+                setTimeout(() => {
+                    overlay.classList.remove("active");
+    
+                    startedAt = Date.now();
+    
+                    if (timerInterval) {
+                        clearInterval(timerInterval);
+                    }
+    
+                    timerInterval = setInterval(updateTimer, 1000);
+    
+                    countdownActive = false;
+                }, 600);
+            }
+        }, 1000);
+    }
     function startNewGame(level) {
         difficulty = level || difficulty;
 
@@ -806,22 +895,33 @@ html, body {
         mistakes = 0;
         noteMode = false;
         gameOver = false;
-        startedAt = Date.now();
+        startedAt = null;
+        
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        
+        timerElement.textContent = "00:00";
 
         difficultySelect.value = difficulty;
         difficultyLabel.textContent = difficulty.toUpperCase();
-
+        
         notesButton.classList.remove("active");
-
+        
         hideMessage();
         renderAll();
-        updateTimer();
-
-        if (timerInterval) clearInterval(timerInterval);
-
-        timerInterval = setInterval(updateTimer, 1000);
-    }
-
+        
+        startedAt = null;
+        
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        
+        timerElement.textContent = "00:00";
+        
+        startCountdown();
 
     // -----------------------------------------------------
     // BOARD RENDERING
@@ -1127,13 +1227,13 @@ html, body {
     }
 
     function updateTimer() {
-        if (gameOver) return;
-
+        if (gameOver || startedAt === null) return;
+    
         const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-
+    
         const minutes = Math.floor(elapsed / 60);
         const seconds = elapsed % 60;
-
+    
         timerElement.textContent =
             String(minutes).padStart(2, "0") +
             ":" +
