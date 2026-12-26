@@ -21,9 +21,9 @@ radioactive elements, e.g. actinium "[227]".
 Colours
 -------
 The hex colours in CATEGORIES were sampled pixel-by-pixel from the reference
-table image supplied with this project (flat tile fill of every one of the 118
-cells, then the median per class), together with the page background and the
-cream used for the heading.  They are therefore the colours the table picture
+table image supplied with this project (750x500 ThoughtCo "Element Names and
+Atomic Numbers" chart: flat tile fill of every one of the 118 cells, ink and
+background pixels dropped, median per class).  They are the colours the picture
 actually uses, grouped into the ten visual classes that picture paints:
 reactive non-metals, halogens and noble gases each get their own tint, and
 polonium shares the metalloid tint.
@@ -31,8 +31,31 @@ polonium shares the metalloid tint.
 Two other classifications are kept per element so nothing from the site is lost:
 
 * ``family`` -- the twelve groups the RSC tiles are sorted into on its own table
-  (hydrogen, alkali metals ..., chalcogens, pnictogens, halogens, noble gases).
+  (hydrogen, alkali metals ..., chalcogens, pnictogens, halogens, noble gases),
+  which are the site's CSS classes e_1..e_12; ``TILE_CLASSES`` records each one
+  with the member list read off the tiles, the picture colour of those same
+  elements (``family_colour``) and the hue the site's own tile sprite uses.
 * ``type``   -- the RSC "metal / non-metal / metalloid / unknown" switch.
+
+The page, not just the numbers
+------------------------------
+The site is more than a fact dump, so its structure is transcribed too:
+
+* ``LAYOUT`` / ``POSITIONS`` - the table as the page lays it out: nine rows of
+  eighteen cells, lanthanum at group 3 of period 6, actinium at group 3 of
+  period 7, and the two series rows below holding the fourteen tiles 58-71 and
+  90-103 starting under group 3.
+* ``GROUP_PANEL`` (18, with the family name and tooltip text each group button
+  carries), ``PERIOD_PANEL`` (7 periods plus the two series rows), ``BLOCK_PANEL``
+  and ``CLASSIFICATION_PANEL`` - with ``elements``, the highlight set the site
+  uses for each button.
+* ``TRENDS`` - the 17 properties the "Data trends" charts plot, with a value for
+  all 118 elements.
+* ``IONISATION_ENERGIES`` (successive, kJ mol-1 and eV) and ``ISOTOPES`` (mass,
+  natural abundance, half life and decay mode) from the element pages.
+* ``ELEMENT_EXTRAS`` merged into every record: the Supply risk panel, the
+  specific heat capacity and the elastic moduli, important oxidation states and
+  the page's remaining prose.  Each record has 65 fields.
 
 Each record
 ----------
@@ -60,7 +83,15 @@ Usage
     >>> [e["symbol"] for e in search_elements("noble gas", 3)]
     ['He', 'Ne', 'Ar']
     >>> colour_of("Noble gas")
-    '#A699B8'
+    '#A598B8'
+    >>> [e for e in LAYOUT[0] if e]
+    [1, 2]
+    >>> POSITIONS[57]
+    (2, 5)
+    >>> TRENDS["MeltingPointC"]["values"]["Fe"]
+    '1538'
+    >>> GROUP_PANEL_BY_GROUP[1]["title"]
+    'Alkali Metals'
 """
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -81,6 +112,12 @@ __all__ = [
     "colour_by_category", "ALIASES",
     "find_element", "search_elements", "category_key_of", "CATEGORY_KEYS",
     "CATEGORY_KEYS_OF", "CATEGORY_LABEL_TO_KEY",
+    "LAYOUT", "POSITIONS", "TILE_CLASSES", "TILE_CLASS_BY_FAMILY", "TILE_CLASS_BY_CODE",
+    "GROUP_PANEL", "GROUP_PANEL_BY_GROUP", "PERIOD_PANEL", "PERIOD_PANEL_BY_GROUP",
+    "BLOCK_PANEL", "BLOCK_PANEL_BY_BLOCK", "CLASSIFICATION_PANEL",
+    "CLASSIFICATION_PANEL_BY_PROPERTY", "TRENDS", "TREND_ORDER", "IONISATION_ENERGIES",
+    "ISOTOPES", "ELEMENT_EXTRAS", "ADDED_FIELDS", "FACT_BOX_PAIRS", "PAGE_SECTIONS",
+    "family_colour", "ionisation_string", "isotope_html",
 ]
 
 EXPORTS = tuple(sorted(__all__))
@@ -102,47 +139,47 @@ CATEGORIES: Dict[str, Dict[str, Any]] = {
     },
     "alkali-metal": {
         "label": "Alkali metal",
-        "colour": "#AD9B88",
+        "colour": "#AC9A87",
         "note": "Group 1: lithium, sodium, potassium, rubidium, caesium, francium.",
     },
     "alkaline-earth-metal": {
         "label": "Alkaline earth metal",
-        "colour": "#B2C49B",
+        "colour": "#B1C49A",
         "note": "Group 2: beryllium, magnesium, calcium, strontium, barium, radium.",
     },
     "transition-metal": {
         "label": "Transition metal",
-        "colour": "#70B2B5",
+        "colour": "#6FB1B5",
         "note": "Groups 3-12, scandium through copernicium.",
     },
     "post-transition-metal": {
         "label": "Post-transition metal",
-        "colour": "#ACC3CD",
+        "colour": "#ABC3CD",
         "note": "Aluminium, gallium, indium, tin, thallium, lead, bismuth and 113-116.",
     },
     "metalloid": {
         "label": "Metalloid",
-        "colour": "#95A0B7",
+        "colour": "#94A0B7",
         "note": "Boron, silicon, germanium, arsenic, antimony, tellurium (+ polonium).",
     },
     "halogen": {
         "label": "Halogen",
-        "colour": "#B992A2",
+        "colour": "#B991A2",
         "note": "Group 17: fluorine, chlorine, bromine, iodine, astatine, tennessine.",
     },
     "noble-gas": {
         "label": "Noble gas",
-        "colour": "#A699B8",
+        "colour": "#A598B8",
         "note": "Group 18: helium through oganesson.",
     },
     "lanthanide": {
         "label": "Lanthanide",
-        "colour": "#80B47B",
+        "colour": "#80B37A",
         "note": "57-71, lanthanum to lutetium.",
     },
     "actinide": {
         "label": "Actinide",
-        "colour": "#8CAD7F",
+        "colour": "#8AAD7E",
         "note": "89-103, actinium to lawrencium.",
     },
 }
@@ -211,8 +248,8 @@ EXTRA_FIELDS: Tuple[Tuple[str, str, str], ...] = (
     ("electron_affinity", "Electron affinity", " kJ mol⁻¹"),
     ("atomic_radius", "Atomic radius, non-bonded", " Å"),
     ("covalent_radius", "Covalent radius", " Å"),
-    ("molar_heat_capacity", "Molar heat capacity", " J K⁻¹ mol⁻¹"),
-    ("crustal_abundance", "Crustal abundance", " mg kg⁻¹"),
+    ("specific_heat_capacity", "Specific heat capacity", " J kg⁻¹ K⁻¹"),
+    ("crustal_abundance", "Crustal abundance", " ppm"),
     ("discovery_year", "Discovery date", ""),
     ("discovered_by", "Discovered by", ""),
     ("allotropes", "Allotropes", ""),
@@ -9500,6 +9537,31 @@ for _g in range(3, 13):
     GROUP_LABELS.setdefault(_g, "Transition metals")
 
 
+def family_colour(key: Any) -> str:
+    """The picture's colour for an RSC tile class (accepts e_1..e_12 or a family code)."""
+    tile = TILE_CLASS_BY_CODE.get(str(key)) or TILE_CLASS_BY_FAMILY.get(str(key))
+    return tile["colour"] if tile else "#FFFFFF"
+
+
+def ionisation_string(symbol: str, up_to: int = 3) -> str:
+    """"1st 762.466, 2nd 1561.876, 3rd 2957.469" as the element page's fact box writes it."""
+    out = []
+    for serial, kj, _ev in IONISATION_ENERGIES.get(symbol, ())[:up_to]:
+        out.append("%s %s" % ({1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th",
+                               7: "7th", 8: "8th"}.get(serial, str(serial) + "th"), kj))
+    return ", ".join(out)
+
+
+def isotope_html(isotope: str) -> str:
+    """Turn a stored "^54Fe" into the superscript the site prints (<sup>54</sup>Fe)."""
+    if isotope.startswith("^"):
+        i = 1
+        while i < len(isotope) and isotope[i].isdigit():
+            i += 1
+        return "<sup>%s</sup>%s" % (isotope[1:i], isotope[i:])
+    return isotope
+
+
 def available() -> List[str]:
     """Every name that can be imported from this module, aliases included."""
     return sorted(set(EXPORTS) | set(ALIASES))
@@ -9583,6 +9645,675 @@ def __getattr__(name: str) -> Any:
         "element_data has no %r. Names this module defines: %s. Aliases that also work: %s."
         % (name, ", ".join(sorted(EXPORTS)), ", ".join(sorted(ALIASES)))
     )
+
+
+
+
+
+# =======================================================================================
+# The RSC page itself: its grid, its colour classes, its filter panels, its trend data,
+# its ionisation series and its isotope tables - all transcribed from the live page.
+# =======================================================================================
+#: The page lays the 118 tiles out in nine rows of eighteen cells: hydrogen at group 1 of
+#: period 1, helium at group 18, lanthanum at group 3 of period 6 and actinium at group 3 of
+#: period 7, and the two series rows below holding the fourteen tiles 58-71 and 90-103
+#: starting under group 3. Read off the markup of https://periodic-table.rsc.org/ (the
+#: "element_Z" divs in document order, with the "element_blank" cells kept), so this is the
+#: site's own layout rather than the reference picture's.
+LAYOUT: Tuple[Tuple[Optional[int], ...], ...] = (
+    (1, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, 2),
+    (3, 4, None, None, None, None, None, None, None, None, None, None, 5, 6, 7, 8, 9, 10),
+    (11, 12, None, None, None, None, None, None, None, None, None, None, 13, 14, 15, 16, 17, 18),
+    (19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36),
+    (37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54),
+    (55, 56, 57, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86),
+    (87, 88, 89, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118),
+    (None, None, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, None, None),
+    (None, None, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, None, None),
+)
+
+#: atomic number -> (column, row) in LAYOUT, both 0-based
+POSITIONS: Dict[int, Tuple[int, int]] = {
+    1: (0, 0),
+    2: (17, 0),
+    3: (0, 1),
+    4: (1, 1),
+    5: (12, 1),
+    6: (13, 1),
+    7: (14, 1),
+    8: (15, 1),
+    9: (16, 1),
+    10: (17, 1),
+    11: (0, 2),
+    12: (1, 2),
+    13: (12, 2),
+    14: (13, 2),
+    15: (14, 2),
+    16: (15, 2),
+    17: (16, 2),
+    18: (17, 2),
+    19: (0, 3),
+    20: (1, 3),
+    21: (2, 3),
+    22: (3, 3),
+    23: (4, 3),
+    24: (5, 3),
+    25: (6, 3),
+    26: (7, 3),
+    27: (8, 3),
+    28: (9, 3),
+    29: (10, 3),
+    30: (11, 3),
+    31: (12, 3),
+    32: (13, 3),
+    33: (14, 3),
+    34: (15, 3),
+    35: (16, 3),
+    36: (17, 3),
+    37: (0, 4),
+    38: (1, 4),
+    39: (2, 4),
+    40: (3, 4),
+    41: (4, 4),
+    42: (5, 4),
+    43: (6, 4),
+    44: (7, 4),
+    45: (8, 4),
+    46: (9, 4),
+    47: (10, 4),
+    48: (11, 4),
+    49: (12, 4),
+    50: (13, 4),
+    51: (14, 4),
+    52: (15, 4),
+    53: (16, 4),
+    54: (17, 4),
+    55: (0, 5),
+    56: (1, 5),
+    57: (2, 5),
+    58: (2, 7),
+    59: (3, 7),
+    60: (4, 7),
+    61: (5, 7),
+    62: (6, 7),
+    63: (7, 7),
+    64: (8, 7),
+    65: (9, 7),
+    66: (10, 7),
+    67: (11, 7),
+    68: (12, 7),
+    69: (13, 7),
+    70: (14, 7),
+    71: (15, 7),
+    72: (3, 5),
+    73: (4, 5),
+    74: (5, 5),
+    75: (6, 5),
+    76: (7, 5),
+    77: (8, 5),
+    78: (9, 5),
+    79: (10, 5),
+    80: (11, 5),
+    81: (12, 5),
+    82: (13, 5),
+    83: (14, 5),
+    84: (15, 5),
+    85: (16, 5),
+    86: (17, 5),
+    87: (0, 6),
+    88: (1, 6),
+    89: (2, 6),
+    90: (2, 8),
+    91: (3, 8),
+    92: (4, 8),
+    93: (5, 8),
+    94: (6, 8),
+    95: (7, 8),
+    96: (8, 8),
+    97: (9, 8),
+    98: (10, 8),
+    99: (11, 8),
+    100: (12, 8),
+    101: (13, 8),
+    102: (14, 8),
+    103: (15, 8),
+    104: (3, 6),
+    105: (4, 6),
+    106: (5, 6),
+    107: (6, 6),
+    108: (7, 6),
+    109: (8, 6),
+    110: (9, 6),
+    111: (10, 6),
+    112: (11, 6),
+    113: (12, 6),
+    114: (13, 6),
+    115: (14, 6),
+    116: (15, 6),
+    117: (16, 6),
+    118: (17, 6),
+}
+
+#: The twelve colour classes the site paints its tiles with - the CSS classes e_1..e_12 that
+#: each tile carries, which is how the page groups the elements. ``numbers`` is the member
+#: list read off the tiles; ``colour`` is the colour the reference picture uses for those same
+#: elements (the picture is the colour authority, as asked); ``rsc_hue`` records what the
+#: site's own tile sprite paints at that offset, so the two schemes can be compared. Four
+#: pairs of classes share one picture colour, because the picture does not separate hydrogen
+#: from the reactive non-metals, boron family from carbon family, or pnictogens from
+#: chalcogens.
+TILE_CLASSES: Tuple[Dict[str, Any], ...] = (
+    {'code': 'e_1', 'family': 'hydrogen', 'label': 'Hydrogen', 'numbers': [1],
+     'colour': '#D8858E', 'rsc_hue': {'light': '#A3C7D2', 'base': '#A3C7D2', 'dark': '#3D697C'}},
+    {'code': 'e_2', 'family': 'alkali-metal', 'label': 'Alkali metals', 'numbers': [3, 11, 19, 37, 55, 87],
+     'colour': '#AC9A87', 'rsc_hue': {'light': '#EBBFD8', 'base': '#EBBFD8', 'dark': '#910048'}},
+    {'code': 'e_3', 'family': 'alkaline-earth-metal', 'label': 'Alkali earth metals', 'numbers': [4, 12, 20, 38, 56, 88],
+     'colour': '#B1C49A', 'rsc_hue': {'light': '#FBC9E5', 'base': '#FBC9E5', 'dark': '#E31C79'}},
+    {'code': 'e_4', 'family': 'transition-metal', 'label': 'Transition metals', 'numbers': [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 72, 73, 74, 75, 76, 77, 78, 79, 80, 104, 105, 106, 107, 108, 109, 110, 111, 112],
+     'colour': '#6FB1B5', 'rsc_hue': {'light': '#5BC2E7', 'base': '#5BC2E7', 'dark': '#166FB9'}},
+    {'code': 'e_5', 'family': 'lanthanide', 'label': 'Lanthanides', 'numbers': [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71],
+     'colour': '#80B37A', 'rsc_hue': {'light': '#BFEAEC', 'base': '#BFEAEC', 'dark': '#008C95'}},
+    {'code': 'e_6', 'family': 'actinide', 'label': 'Actinides', 'numbers': [89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103],
+     'colour': '#8AAD7E', 'rsc_hue': {'light': '#A2D34D', 'base': '#A2D34D', 'dark': '#458A05'}},
+    {'code': 'e_7', 'family': 'boron-family', 'label': 'Boron family', 'numbers': [5, 13, 31, 49, 81, 113],
+     'colour': '#ABC3CD', 'rsc_hue': {'light': '#CEDC00', 'base': '#CEDC00', 'dark': '#537300'}},
+    {'code': 'e_8', 'family': 'carbon-family', 'label': 'Carbon family', 'numbers': [6, 14, 32, 50, 82, 114],
+     'colour': '#ABC3CD', 'rsc_hue': {'light': '#D1A2CB', 'base': '#D1A2CB', 'dark': '#833177'}},
+    {'code': 'e_12', 'family': 'pnictogen', 'label': 'Pnictogens', 'numbers': [7, 15, 33, 51, 83, 115],
+     'colour': '#D8858E', 'rsc_hue': {'light': '#B5B9BA', 'base': '#B5B9BA', 'dark': '#505759'}},
+    {'code': 'e_10', 'family': 'chalcogen', 'label': 'Chalcogens', 'numbers': [8, 16, 34, 52, 84, 116],
+     'colour': '#D8858E', 'rsc_hue': {'light': '#F0B323', 'base': '#F0B323', 'dark': '#B72A00'}},
+    {'code': 'e_9', 'family': 'halogen', 'label': 'Halogens', 'numbers': [9, 17, 35, 53, 85, 117],
+     'colour': '#B991A2', 'rsc_hue': {'light': '#EAB37F', 'base': '#EAB37F', 'dark': '#BE4D00'}},
+    {'code': 'e_11', 'family': 'noble-gas', 'label': 'Noble gases', 'numbers': [2, 10, 18, 36, 54, 86, 118],
+     'colour': '#A598B8', 'rsc_hue': {'light': '#EADA24', 'base': '#EADA24', 'dark': '#9D6D00'}},
+)
+
+TILE_CLASS_BY_FAMILY: Dict[str, Dict[str, Any]] = {t['family']: t for t in TILE_CLASSES}
+TILE_CLASS_BY_CODE: Dict[str, Dict[str, Any]] = {t['code']: t for t in TILE_CLASSES}
+
+#: The site's "Groups" filter: eighteen group buttons, the family name each one
+#: carries as its tooltip title, the tooltip text itself, and the elements the site
+#: highlights when the button is pressed (group 1 includes hydrogen, group 3 includes
+#: lanthanum and actinium - both straight from the page's own highlight sets).
+GROUP_PANEL: Tuple[Dict[str, Any], ...] = (
+    {'group': 1, 'title': 'Alkali Metals', 'description': 'Group 1 includes hydrogen and the alkali metals, which have one electron in their outermost s sub-shell. The alkali metals are soft, highly reactive metals, and their reactivity increases down the group. Hydrogen behaves very differently from elements in the lower periods and so scientists disagree over whether it should belong to group 1 or 17.', 'elements': [1, 3, 11, 19, 37, 55, 87]},
+    {'group': 2, 'title': 'Alkali Earth Metals', 'description': 'The group 2 elements are also called the ‘alkaline earth metals’. They are all reactive metals with distinctive flame colours. In general they are harder, denser and have higher melting points than each alkali metal in the same period. Group 2 elements have two electrons in their outermost s sub-shell.', 'elements': [4, 12, 20, 38, 56, 88]},
+    {'group': 3, 'title': 'Scandium Family', 'description': 'Group 3 is a family of transition metal elements. They each have a valence electron configuration of d^1s^2. They are most often found in the +3 oxidation state. Scientists do not always agree whether lanthanum and actinium, or lutetium and lawrencium, should be included in this group.', 'elements': [21, 39]},
+    {'group': 4, 'title': 'Titanium Family', 'description': 'Group 4 is a group of transition metal elements with high melting points. They typically have a valence electron configuration of d^2s^2.', 'elements': [22, 40, 72, 104]},
+    {'group': 5, 'title': 'Vanadium Family', 'description': 'Group 5 is a group of reactive transition metal elements with high melting points. They typically have a valence electron configuration of d^3s^2.', 'elements': [23, 41, 73, 105]},
+    {'group': 6, 'title': 'Chromium Family', 'description': 'Group 6 is a group of transition metal elements. The aufbau principle predicts that they will each have a valence electron configuration of d^4s^2. However, chromium and molybdenum are exceptions to this rule and have a valence electron configuration of d^5s^1.', 'elements': [24, 42, 74, 106]},
+    {'group': 7, 'title': 'Manganese Family', 'description': 'Group 7 is a group of transition metal elements containing manganese, technetium, rhenium and bohrium. They typically have a valence electron configuration of d^5s^2.\nNote: If you’re looking for the Halogens, click on group 17.', 'elements': [25, 43, 75, 107]},
+    {'group': 8, 'title': 'Iron Family', 'description': 'Group 8 is a group of shiny, silvery transition metals containing iron, ruthenium, osmium and hassium. They typically have a valence electron configuration of d^6s^2.\nNote: If you’re looking for the Noble gases, click on group 18.', 'elements': [26, 44, 76, 108]},
+    {'group': 9, 'title': 'Cobalt Family', 'description': 'Group 9 is a group of silvery-white transition metal elements with high melting points. The group contains cobalt, rhodium, iridium and meitnerium. They typically have a valence electron configuration of d^7s^2.', 'elements': [27, 45, 77, 109]},
+    {'group': 10, 'title': 'Nickel Family', 'description': 'Group 10 is a group of white to light grey transition metal elements. The group contains nickel, palladium, platinum and darmstadtium. The aufbau principle predicts that they will each have a valence electron configuration of d^8s^2, however, palladium, platinum and darmstadtium are all exceptions to this rule.', 'elements': [28, 46, 78, 110]},
+    {'group': 11, 'title': 'Copper Family', 'description': "Group 11 is a group of transition metals. The group includes copper, silver and gold, which are sometimes called the 'coinage metals'. They typically have a valence electron configuration of d^10s^1.", 'elements': [29, 47, 79, 111]},
+    {'group': 12, 'title': 'Zinc Family', 'description': 'Group 12 is a group of metals. They each have a full d sub-shell. The elements in this group tend to have low melting points and mercury is the only metal that is a liquid at room temperature.', 'elements': [30, 48, 80, 112]},
+    {'group': 13, 'title': 'Boron Family', 'description': 'Group 13 is the boron group. All the elements in this group are metals except for boron, which is a metalloid. Boron and aluminium each have three electrons in their outer electron shell.', 'elements': [5, 13, 31, 49, 81, 113]},
+    {'group': 14, 'title': 'Carbon Family', 'description': 'Group 14 is the carbon group. It contains a combination of non-metals, metalloids and metals. Carbon and silicon each have four electrons in their outer electron shell.', 'elements': [6, 14, 32, 50, 82, 114]},
+    {'group': 15, 'title': 'Pnictogens', 'description': 'Group 15 is called the pnictogens or nitrogen group. It contains a combination of non-metals, metalloids and metals. Nitrogen and phosphorus each have five electrons in their outer electron shell.', 'elements': [7, 15, 33, 51, 83, 115]},
+    {'group': 16, 'title': 'Chalcogens', 'description': 'Group 16 is called the chalcogens, or oxygen family. It contains a combination of non-metals, metalloids and metals. Oxygen and sulfur have six electrons in their outer electron shell.', 'elements': [8, 16, 34, 52, 84, 116]},
+    {'group': 17, 'title': 'Halogens', 'description': 'Group 17 is called the halogens. This is a group of highly reactive non-metals. This is the only group that contains elements in all three states of matter at room temperature and pressure. Fluorine and chlorine are gases, bromine is a liquid and iodine is a solid. Fluorine and chlorine have seven electrons in their outer electron shell.', 'elements': [9, 17, 35, 53, 85, 117]},
+    {'group': 18, 'title': 'Noble Gases', 'description': 'The group 18 elements are commonly known as the noble gases. They are typically unreactive. At one time they were known as the inert gases, but some compounds (particularly of Xe) are now known. Reactivity increases down the group with radon being the most reactive. The noble gases each have a full outer electron shell.', 'elements': [2, 10, 18, 36, 54, 86, 118]},
+)
+GROUP_PANEL_BY_GROUP: Dict[Any, Dict[str, Any]] = {p['group']: p for p in GROUP_PANEL}
+
+#: The site's "Periods" filter: the seven periods plus the lanthanide and actinide
+#: rows (numbers 19 and 20 in the page's highlight data), with their tooltip text.
+PERIOD_PANEL: Tuple[Dict[str, Any], ...] = (
+    {'group': 1, 'period': 1, 'title': 'Period 1', 'description': 'The first period contains two elements: hydrogen and helium. These are both colourless gases. They have electrons in the first electron shell only, in an s orbital. Helium is usually placed in group 18 with the noble gases. Hydrogen behaves very differently from elements in the lower periods and so scientists disagree over whether it should belong to group 1 or 17.', 'series': False, 'elements': [1, 2]},
+    {'group': 2, 'period': 2, 'title': 'Period 2', 'description': 'The second period contains eight elements (six more elements than the first period). This is because across this period electrons fill the second electron shell, which has both s and p orbitals. Elements in this period typically follow the so-called ‘octet rule’. This means that these elements tend to form compounds in which each atom has eight electrons in its outer electron shell.', 'series': False, 'elements': [3, 4, 5, 6, 7, 8, 9, 10]},
+    {'group': 3, 'period': 3, 'title': 'Period 3', 'description': "The third period contains eight elements. This is because across this period electrons fill the third electron shell, which has both s and p orbitals. Elements in this period typically follow the so-called 'octet rule'. This means that these elements tend to form compounds in which each atom has eight electrons in its outer electron shell.", 'series': False, 'elements': [11, 12, 13, 14, 15, 16, 17, 18]},
+    {'group': 4, 'period': 4, 'title': 'Period 4', 'description': "The fourth period contains 18 elements. The elements in this period have valence electrons in the 4s, 3d and 4p orbitals. The 'octet rule', which applied to the second and third periods, does not apply here because of the introduction of the d sub-shell.", 'series': False, 'elements': [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]},
+    {'group': 5, 'period': 5, 'title': 'Period 5', 'description': 'The fifth period contains 18 elements. The elements in this period have valence electrons in the 5s, 4d and 5p orbitals.', 'series': False, 'elements': [37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54]},
+    {'group': 6, 'period': 6, 'title': 'Period 6', 'description': 'The sixth period contains 32 elements, and includes the lanthanides. The elements in this period have valence electrons in the 6s, 4f, 5d and 6p orbitals. This period contains lead, which is the heaviest stable element in the periodic table.', 'series': False, 'elements': [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86]},
+    {'group': 7, 'period': 7, 'title': 'Period 7', 'description': 'The seventh period contains 32 elements, and includes the actinides. The elements in this period have valence electrons in the 7s, 5f, 6d and 7p orbitals. This period ends with oganesson which is the heaviest element for which discovery has been claimed.', 'series': False, 'elements': [87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118]},
+    {'group': 19, 'period': None, 'title': 'Lanthanides', 'description': 'The lanthanides are often called the rare earth elements. They actually sit in the sixth period between barium and hafnium. They are usually shown as a separate row below the rest of the periodic table to make it easier to display the whole table. The lanthanides most commonly form cations with a +3 charge.', 'series': True, 'elements': [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]},
+    {'group': 20, 'period': None, 'title': 'Actinides', 'description': 'The actinides actually sit in the seventh period between radium and rutherfordium. They are usually shown as a separate row below the rest of the periodic table to make it easier to display the whole table. The actinides include plutonium, which is the heaviest naturally occurring element.', 'series': True, 'elements': [89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103]},
+)
+PERIOD_PANEL_BY_GROUP: Dict[Any, Dict[str, Any]] = {p['group']: p for p in PERIOD_PANEL}
+
+#: The site's "Blocks" filter: s, p, d and f with the tooltip text each shows.
+BLOCK_PANEL: Tuple[Dict[str, Any], ...] = (
+    {'block': 's', 'label': 's', 'title': '', 'description': 'The s block includes the alkali metals and alkaline earth metals. These are soft and reactive metals. The s block also contains hydrogen and helium, which are non-metals and gases. The elements of the s block have their valence electrons in s orbitals. The s sub-shell can contain a maximum of two electrons. This explains why the block is two columns wide.', 'elements': [1, 2, 3, 4, 11, 12, 19, 20, 37, 38, 55, 56, 87, 88]},
+    {'block': 'p', 'label': 'p', 'title': '', 'description': 'The p block consists of elements with quite varied properties. It contains non-metals, metalloids and metals. Metalloids are elements with properties that are in between those of metals and non-metals. The p sub-shell can hold a maximum of six electrons, in three distinct orbitals.', 'elements': [5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18, 31, 32, 33, 34, 35, 36, 49, 50, 51, 52, 53, 54, 81, 82, 83, 84, 85, 86, 113, 114, 115, 116, 117, 118]},
+    {'block': 'd', 'label': 'd', 'title': '', 'description': "The d block is also commonly known as the 'transition metals'. It contains metals that are typically hard and dense, and good conductors of heat and electricity. They are less reactive than the s-block metals, and they often form coloured compounds. The d sub-shell can hold a maximum of ten electrons, in five distinct orbitals.", 'elements': [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 57, 72, 73, 74, 75, 76, 77, 78, 79, 80, 89, 104, 105, 106, 107, 108, 109, 110, 111, 112]},
+    {'block': 'f', 'label': 'f', 'title': '', 'description': 'The f block consists of the lanthanides and actinides. These are all soft metals and many are radioactive. Most of the lanthanides can be found naturally on Earth, but the actinides are typically made in nuclear reactors and not found in nature. The f sub-shell can contain up to 14 electrons, in seven distinct orbitals.', 'elements': [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103]},
+)
+BLOCK_PANEL_BY_BLOCK: Dict[Any, Dict[str, Any]] = {p['block']: p for p in BLOCK_PANEL}
+
+#: The site's "Classification" filter. The page shows two buttons (Metal,
+#: Non-metal) whose tooltips are quoted here word for word; its data holds four classes, and
+#: the highlight set for each is included.
+CLASSIFICATION_PANEL: Tuple[Dict[str, Any], ...] = (
+    {'property': 'metal', 'label': 'Metal', 'description': 'Metals are generally shiny, malleable elements that conduct heat and electricity well. Most are solid at room temperature. In reactions metals tend to form positive ions. Metalloids have properties that are in between those of metals and non-metals.', 'elements': [3, 4, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112]},
+    {'property': 'non-metal', 'label': 'Non-metal', 'description': 'Non-metallic elements have more varied properties than metals. They are poor conductors of heat and electricity and in reactions they commonly form negative ions. Metalloids have properties that are in between those of metals and non-metals.', 'elements': [1, 2, 6, 7, 8, 9, 10, 15, 16, 17, 18, 34, 35, 36, 53, 54, 85, 86]},
+    {'property': 'metalloid', 'label': 'Metalloid', 'description': 'Metalloids have properties that are in between those of metals and non-metals - the sentence the RSC page repeats inside both of its classification descriptions. Metalloid is the third of the four classes its data carries.', 'elements': [5, 14, 32, 33, 51, 52]},
+    {'property': 'unknown', 'label': 'Unknown', 'description': "The fourth classification class in the page's data, for elements whose metal / non-metal behaviour is not settled. The page publishes no description of it.", 'elements': [113, 114, 115, 116, 117, 118]},
+)
+CLASSIFICATION_PANEL_BY_PROPERTY: Dict[Any, Dict[str, Any]] = {p['property']: p for p in CLASSIFICATION_PANEL}
+
+#: The numbers behind the site's "Data trends" charts: every property the page graphs, the
+#: label and unit it prints, and a value for all 118 elements (an empty string is a value the
+#: site leaves blank). Taken from elementsData.TrendsAttributes, which is 118 blocks of 18
+#: attributes in the site's own order, so the values are the ones the charts plot.
+TRENDS: Dict[str, Dict[str, Any]] = {
+    'AtomicRadius': {'label': 'Atomic radius, non-bonded', 'unit': ' Å', 'values': {'H': '1.10', 'He': '1.400', 'Li': '1.82', 'Be': '1.53', 'B': '1.92', 'C': '1.70', 'N': '1.55', 'O': '1.52', 'F': '1.47', 'Ne': '1.54', 'Na': '2.27', 'Mg': '1.73', 'Al': '1.84', 'Si': '2.10', 'P': '1.80', 'S': '1.80', 'Cl': '1.75', 'Ar': '1.88', 'K': '2.75', 'Ca': '2.31', 'Sc': '2.15', 'Ti': '2.11', 'V': '2.07', 'Cr': '2.06', 'Mn': '2.05', 'Fe': '2.04', 'Co': '2.00', 'Ni': '1.97', 'Cu': '1.96', 'Zn': '2.01', 'Ga': '1.87', 'Ge': '2.11', 'As': '1.85', 'Se': '1.90', 'Br': '1.85', 'Kr': '2.02', 'Rb': '3.03', 'Sr': '2.49', 'Y': '2.32', 'Zr': '2.23', 'Nb': '2.18', 'Mo': '2.17', 'Tc': '2.16', 'Ru': '2.13', 'Rh': '2.10', 'Pd': '2.10', 'Ag': '2.11', 'Cd': '2.18', 'In': '1.93', 'Sn': '2.17', 'Sb': '2.06', 'Te': '2.06', 'I': '1.98', 'Xe': '2.16', 'Cs': '3.43', 'Ba': '2.68', 'La': '2.43', 'Ce': '2.42', 'Pr': '2.40', 'Nd': '2.39', 'Pm': '2.38', 'Sm': '2.36', 'Eu': '2.35', 'Gd': '2.34', 'Tb': '2.33', 'Dy': '2.31', 'Ho': '2.30', 'Er': '2.29', 'Tm': '2.27', 'Yb': '2.26', 'Lu': '2.24', 'Hf': '2.23', 'Ta': '2.22', 'W': '2.18', 'Re': '2.16', 'Os': '2.16', 'Ir': '2.13', 'Pt': '2.13', 'Au': '2.14', 'Hg': '2.23', 'Tl': '1.96', 'Pb': '2.02', 'Bi': '2.07', 'Po': '1.97', 'At': '2.02', 'Rn': '2.20', 'Fr': '3.48', 'Ra': '2.83', 'Ac': '2.47', 'Th': '2.45', 'Pa': '2.43', 'U': '2.41', 'Np': '2.39', 'Pu': '2.43', 'Am': '2.44', 'Cm': '2.450', 'Bk': '2.44', 'Cf': '2.45', 'Es': '2.45', 'Fm': '2.45', 'Md': '2.46', 'No': '2.46', 'Lr': '2.46', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'CovalentRadii': {'label': 'Covalent radius', 'unit': ' Å', 'values': {'H': '0.320', 'He': '0.370', 'Li': '1.300', 'Be': '0.990', 'B': '0.840', 'C': '0.750', 'N': '0.710', 'O': '0.640', 'F': '0.600', 'Ne': '0.620', 'Na': '1.600', 'Mg': '1.400', 'Al': '1.240', 'Si': '1.140', 'P': '1.090', 'S': '1.040', 'Cl': '1.000', 'Ar': '1.010', 'K': '2.000', 'Ca': '1.740', 'Sc': '1.590', 'Ti': '1.480', 'V': '1.440', 'Cr': '1.300', 'Mn': '1.290', 'Fe': '1.240', 'Co': '1.180', 'Ni': '1.170', 'Cu': '1.220', 'Zn': '1.200', 'Ga': '1.230', 'Ge': '1.200', 'As': '1.200', 'Se': '1.180', 'Br': '1.170', 'Kr': '1.160', 'Rb': '2.150', 'Sr': '1.900', 'Y': '1.760', 'Zr': '1.640', 'Nb': '1.560', 'Mo': '1.460', 'Tc': '1.380', 'Ru': '1.360', 'Rh': '1.340', 'Pd': '1.300', 'Ag': '1.360', 'Cd': '1.400', 'In': '1.420', 'Sn': '1.400', 'Sb': '1.400', 'Te': '1.370', 'I': '1.360', 'Xe': '1.360', 'Cs': '2.380', 'Ba': '2.060', 'La': '1.940', 'Ce': '1.840', 'Pr': '1.900', 'Nd': '1.880', 'Pm': '1.860', 'Sm': '1.850', 'Eu': '1.830', 'Gd': '1.820', 'Tb': '1.810', 'Dy': '1.800', 'Ho': '1.790', 'Er': '1.770', 'Tm': '1.770', 'Yb': '1.780', 'Lu': '1.740', 'Hf': '1.640', 'Ta': '1.580', 'W': '1.500', 'Re': '1.410', 'Os': '1.360', 'Ir': '1.320', 'Pt': '1.300', 'Au': '1.300', 'Hg': '1.320', 'Tl': '1.440', 'Pb': '1.450', 'Bi': '1.500', 'Po': '1.420', 'At': '1.480', 'Rn': '1.460', 'Fr': '2.420', 'Ra': '2.110', 'Ac': '2.010', 'Th': '1.900', 'Pa': '1.840', 'U': '1.830', 'Np': '1.800', 'Pu': '1.800', 'Am': '1.730', 'Cm': '1.680', 'Bk': '1.680', 'Cf': '1.680', 'Es': '1.650', 'Fm': '1.670', 'Md': '1.730', 'No': '1.760', 'Lr': '1.610', 'Rf': '1.570', 'Db': '1.490', 'Sg': '1.430', 'Bh': '1.410', 'Hs': '1.340', 'Mt': '1.290', 'Ds': '1.280', 'Rg': '1.210', 'Cn': '1.220', 'Nh': '1.360', 'Fl': '1.430', 'Mc': '1.620', 'Lv': '1.750', 'Ts': '1.650', 'Og': '1.570'}},
+    'ElectroNegativity': {'label': 'Electronegativity (Pauling scale)', 'unit': '', 'values': {'H': '2.20', 'He': '', 'Li': '0.98', 'Be': '1.57', 'B': '2.04', 'C': '2.55', 'N': '3.04', 'O': '3.44', 'F': '3.98', 'Ne': '', 'Na': '0.93', 'Mg': '1.31', 'Al': '1.61', 'Si': '1.90', 'P': '2.19', 'S': '2.58', 'Cl': '3.16', 'Ar': '', 'K': '0.82', 'Ca': '1.00', 'Sc': '1.36', 'Ti': '1.54', 'V': '1.63', 'Cr': '1.66', 'Mn': '1.55', 'Fe': '1.83', 'Co': '1.88', 'Ni': '1.91', 'Cu': '1.90', 'Zn': '1.65', 'Ga': '1.81', 'Ge': '2.01', 'As': '2.18', 'Se': '2.55', 'Br': '2.96', 'Kr': '', 'Rb': '0.82', 'Sr': '0.95', 'Y': '1.22', 'Zr': '1.33', 'Nb': '1.6', 'Mo': '2.16', 'Tc': '2.10', 'Ru': '2.2', 'Rh': '2.28', 'Pd': '2.20', 'Ag': '1.93', 'Cd': '1.69', 'In': '1.78', 'Sn': '1.96', 'Sb': '2.05', 'Te': '2.1', 'I': '2.66', 'Xe': '2.60', 'Cs': '0.79', 'Ba': '0.89', 'La': '1.10', 'Ce': '1.12', 'Pr': '1.13', 'Nd': '1.14', 'Pm': '', 'Sm': '1.17', 'Eu': '', 'Gd': '1.20', 'Tb': '', 'Dy': '1.22', 'Ho': '1.23', 'Er': '1.24', 'Tm': '1.25', 'Yb': '', 'Lu': '1.0', 'Hf': '1.3', 'Ta': '1.5', 'W': '1.7', 'Re': '1.9', 'Os': '2.2', 'Ir': '2.2', 'Pt': '2.2', 'Au': '2.4', 'Hg': '1.9', 'Tl': '1.8', 'Pb': '1.8', 'Bi': '1.9', 'Po': '2.0', 'At': '2.2', 'Rn': '', 'Fr': '0.7', 'Ra': '0.9', 'Ac': '1.1', 'Th': '1.3', 'Pa': '1.5', 'U': '1.7', 'Np': '1.3', 'Pu': '1.3', 'Am': '', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'MeltingPointC': {'label': 'Melting point', 'unit': ' °C', 'values': {'H': '-259.16', 'He': '', 'Li': '180.50', 'Be': '1287', 'B': '2077', 'C': '3825', 'N': '-210.0', 'O': '-218.79', 'F': '-219.67', 'Ne': '-248.59', 'Na': '97.794', 'Mg': '650', 'Al': '660.323', 'Si': '1414', 'P': '44.15', 'S': '115.21', 'Cl': '-101.5', 'Ar': '-189.34', 'K': '63.5', 'Ca': '842', 'Sc': '1541', 'Ti': '1670', 'V': '1910', 'Cr': '1907', 'Mn': '1246', 'Fe': '1538', 'Co': '1495', 'Ni': '1455', 'Cu': '1084.62', 'Zn': '419.527', 'Ga': '29.7646', 'Ge': '938.25', 'As': '616', 'Se': '220.8', 'Br': '-7.2', 'Kr': '-157.37', 'Rb': '39.30', 'Sr': '777', 'Y': '1522', 'Zr': '1854', 'Nb': '2477', 'Mo': '2622', 'Tc': '2157', 'Ru': '2333', 'Rh': '1963', 'Pd': '1554.8', 'Ag': '961.78', 'Cd': '321.069', 'In': '156.60', 'Sn': '231.928', 'Sb': '630.628', 'Te': '449.51', 'I': '113.7', 'Xe': '-111.75', 'Cs': '28.5', 'Ba': '727', 'La': '920', 'Ce': '799', 'Pr': '931', 'Nd': '1016', 'Pm': '1042', 'Sm': '1072', 'Eu': '822', 'Gd': '1313', 'Tb': '1359', 'Dy': '1412', 'Ho': '1472', 'Er': '1529', 'Tm': '1545', 'Yb': '824', 'Lu': '1663', 'Hf': '2233', 'Ta': '3017', 'W': '3414', 'Re': '3185', 'Os': '3033', 'Ir': '2446', 'Pt': '1768.2', 'Au': '1064.18', 'Hg': '-38.829', 'Tl': '304', 'Pb': '327.462', 'Bi': '271.406', 'Po': '254', 'At': '300', 'Rn': '-71', 'Fr': '21', 'Ra': '696', 'Ac': '1050', 'Th': '1750', 'Pa': '1572', 'U': '1135', 'Np': '644', 'Pu': '640', 'Am': '1176', 'Cm': '1345', 'Bk': '986', 'Cf': '900', 'Es': '860', 'Fm': '1527', 'Md': '827', 'No': '827', 'Lr': '1627', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'MeltingPointK': {'label': 'Melting point', 'unit': ' K', 'values': {'H': '13.99', 'He': '', 'Li': '453.65', 'Be': '1560', 'B': '2350', 'C': '4098', 'N': '63.2', 'O': '54.36', 'F': '53.48', 'Ne': '24.56', 'Na': '370.944', 'Mg': '923', 'Al': '933.473', 'Si': '1687', 'P': '317.3', 'S': '388.36', 'Cl': '171.7', 'Ar': '83.81', 'K': '336.7', 'Ca': '1115', 'Sc': '1814', 'Ti': '1943', 'V': '2183', 'Cr': '2180', 'Mn': '1519', 'Fe': '1811', 'Co': '1768', 'Ni': '1728', 'Cu': '1357.77', 'Zn': '692.677', 'Ga': '302.9146', 'Ge': '1211.4', 'As': '889', 'Se': '494', 'Br': '266', 'Kr': '115.78', 'Rb': '312.45', 'Sr': '1050', 'Y': '1795', 'Zr': '2127', 'Nb': '2750', 'Mo': '2895', 'Tc': '2430', 'Ru': '2606', 'Rh': '2236', 'Pd': '1828', 'Ag': '1234.93', 'Cd': '594.219', 'In': '429.75', 'Sn': '505.078', 'Sb': '903.778', 'Te': '722.66', 'I': '386.9', 'Xe': '161.4', 'Cs': '301.7', 'Ba': '1000', 'La': '1193', 'Ce': '1072', 'Pr': '1204', 'Nd': '1289', 'Pm': '1315', 'Sm': '1345', 'Eu': '1095', 'Gd': '1586', 'Tb': '1632', 'Dy': '1685', 'Ho': '1745', 'Er': '1802', 'Tm': '1818', 'Yb': '1097', 'Lu': '1936', 'Hf': '2506', 'Ta': '3290', 'W': '3687', 'Re': '3458', 'Os': '3306', 'Ir': '2719', 'Pt': '2041.4', 'Au': '1337.33', 'Hg': '234.321', 'Tl': '577', 'Pb': '600.612', 'Bi': '544.556', 'Po': '527', 'At': '573', 'Rn': '202', 'Fr': '294', 'Ra': '969', 'Ac': '1323', 'Th': '2023', 'Pa': '1845', 'U': '1408', 'Np': '917', 'Pu': '913', 'Am': '1449', 'Cm': '1618', 'Bk': '1259', 'Cf': '1173', 'Es': '1133', 'Fm': '1800', 'Md': '1100', 'No': '1100', 'Lr': '1900', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'MeltingPointF': {'label': 'Melting point', 'unit': ' °F', 'values': {'H': '-434.49', 'He': '', 'Li': '356.90', 'Be': '2349', 'B': '3771', 'C': '6917', 'N': '-346.0', 'O': '-361.82', 'F': '-363.41', 'Ne': '-415.46', 'Na': '208.029', 'Mg': '1202', 'Al': '1220.581', 'Si': '2577', 'P': '111.47', 'S': '239.38', 'Cl': '-150.7', 'Ar': '-308.81', 'K': '146.3', 'Ca': '1548', 'Sc': '2806', 'Ti': '3038', 'V': '3470', 'Cr': '3465', 'Mn': '2275', 'Fe': '2800', 'Co': '2723', 'Ni': '2651', 'Cu': '1984.32', 'Zn': '787.149', 'Ga': '85.5763', 'Ge': '1720.85', 'As': '1141', 'Se': '429.4', 'Br': '19', 'Kr': '-251.27', 'Rb': '102.74', 'Sr': '1431', 'Y': '2772', 'Zr': '3369', 'Nb': '4491', 'Mo': '4752', 'Tc': '3915', 'Ru': '4231', 'Rh': '3565', 'Pd': '2830.6', 'Ag': '1763.2', 'Cd': '609.924', 'In': '313.88', 'Sn': '449.47', 'Sb': '1167.13', 'Te': '841.12', 'I': '236.7', 'Xe': '-169.15', 'Cs': '83.3', 'Ba': '1341', 'La': '1688', 'Ce': '1470', 'Pr': '1708', 'Nd': '1861', 'Pm': '1908', 'Sm': '1962', 'Eu': '1512', 'Gd': '2395', 'Tb': '2478', 'Dy': '2574', 'Ho': '2682', 'Er': '2784', 'Tm': '2813', 'Yb': '1515', 'Lu': '3025', 'Hf': '4051', 'Ta': '5463', 'W': '6177', 'Re': '5765', 'Os': '5491', 'Ir': '4435', 'Pt': '3214.8', 'Au': '1947.52', 'Hg': '-37.892', 'Tl': '579', 'Pb': '621.432', 'Bi': '520.531', 'Po': '489', 'At': '572', 'Rn': '-96', 'Fr': '70', 'Ra': '1285', 'Ac': '1922', 'Th': '3182', 'Pa': '2862', 'U': '2075', 'Np': '1191', 'Pu': '1184', 'Am': '2149', 'Cm': '2453', 'Bk': '1807', 'Cf': '1652', 'Es': '1580', 'Fm': '2781', 'Md': '1521', 'No': '1521', 'Lr': '2961', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'BoilingPointC': {'label': 'Boiling point', 'unit': ' °C', 'values': {'H': '-252.879', 'He': '-268.928', 'Li': '1342', 'Be': '2468', 'B': '4000', 'C': '3825', 'N': '-195.795', 'O': '-182.962', 'F': '-188.11', 'Ne': '-246.046', 'Na': '882.940', 'Mg': '1090', 'Al': '2519', 'Si': '3265', 'P': '280.5', 'S': '444.61', 'Cl': '-34.04', 'Ar': '-185.848', 'K': '759', 'Ca': '1484', 'Sc': '2836', 'Ti': '3287', 'V': '3407', 'Cr': '2671', 'Mn': '2061', 'Fe': '2861', 'Co': '2927', 'Ni': '2913', 'Cu': '2560', 'Zn': '907', 'Ga': '2229', 'Ge': '2833', 'As': '616', 'Se': '685', 'Br': '58.8', 'Kr': '-153.415', 'Rb': '688', 'Sr': '1377', 'Y': '3345', 'Zr': '4406', 'Nb': '4741', 'Mo': '4639', 'Tc': '4262', 'Ru': '4147', 'Rh': '3695', 'Pd': '2963', 'Ag': '2162', 'Cd': '767', 'In': '2027', 'Sn': '2586', 'Sb': '1587', 'Te': '988', 'I': '184.4', 'Xe': '-108.099', 'Cs': '671', 'Ba': '1845', 'La': '3464', 'Ce': '3443', 'Pr': '3520', 'Nd': '3074', 'Pm': '3000', 'Sm': '1794', 'Eu': '1529', 'Gd': '3273', 'Tb': '3230', 'Dy': '2567', 'Ho': '2700', 'Er': '2868', 'Tm': '1950', 'Yb': '1196', 'Lu': '3402', 'Hf': '4600', 'Ta': '5455', 'W': '5555', 'Re': '5590', 'Os': '5008', 'Ir': '4428', 'Pt': '3825', 'Au': '2836', 'Hg': '356.619', 'Tl': '1473', 'Pb': '1749', 'Bi': '1564', 'Po': '962', 'At': '350', 'Rn': '-61.7', 'Fr': '650', 'Ra': '1500', 'Ac': '3200', 'Th': '4785', 'Pa': '4000', 'U': '4131', 'Np': '3902', 'Pu': '3228', 'Am': '2011', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'BoilingPointK': {'label': 'Boiling point', 'unit': ' K', 'values': {'H': '20.271', 'He': '4.222', 'Li': '1615', 'Be': '2741', 'B': '4273', 'C': '4098', 'N': '77.355', 'O': '90.188', 'F': '85.04', 'Ne': '27.104', 'Na': '1156.090', 'Mg': '1363', 'Al': '2792', 'Si': '3538', 'P': '553.7', 'S': '717.76', 'Cl': '239.11', 'Ar': '87.302', 'K': '1032', 'Ca': '1757', 'Sc': '3109', 'Ti': '3560', 'V': '3680', 'Cr': '2944', 'Mn': '2334', 'Fe': '3134', 'Co': '3200', 'Ni': '3186', 'Cu': '2833', 'Zn': '1180', 'Ga': '2502', 'Ge': '3106', 'As': '889', 'Se': '958', 'Br': '332', 'Kr': '119.735', 'Rb': '961', 'Sr': '1650', 'Y': '3618', 'Zr': '4679', 'Nb': '5014', 'Mo': '4912', 'Tc': '4535', 'Ru': '4420', 'Rh': '3968', 'Pd': '3236', 'Ag': '2435', 'Cd': '1040', 'In': '2300', 'Sn': '2859', 'Sb': '1860', 'Te': '1261', 'I': '457.6', 'Xe': '165.051', 'Cs': '944', 'Ba': '2118', 'La': '3737', 'Ce': '3716', 'Pr': '3793', 'Nd': '3347', 'Pm': '3273', 'Sm': '2067', 'Eu': '1802', 'Gd': '3546', 'Tb': '3503', 'Dy': '2840', 'Ho': '2973', 'Er': '3141', 'Tm': '2223', 'Yb': '1469', 'Lu': '3675', 'Hf': '4873', 'Ta': '5728', 'W': '5828', 'Re': '5863', 'Os': '5281', 'Ir': '4701', 'Pt': '4098', 'Au': '3109', 'Hg': '629.769', 'Tl': '1746', 'Pb': '2022', 'Bi': '1837', 'Po': '1235', 'At': '623', 'Rn': '211.5', 'Fr': '923', 'Ra': '1773', 'Ac': '3473', 'Th': '5058', 'Pa': '4273', 'U': '4404', 'Np': '4175', 'Pu': '3501', 'Am': '2284', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'BoilingPointF': {'label': 'Boiling point', 'unit': ' °F', 'values': {'H': '-423.182', 'He': '-452.07', 'Li': '2448', 'Be': '4474', 'B': '7232', 'C': '', 'N': '-320.431', 'O': '-297.332', 'F': '-306.6', 'Ne': '-410.883', 'Na': '1621.292', 'Mg': '1994', 'Al': '4566', 'Si': '5909', 'P': '536.9', 'S': '832.3', 'Cl': '-29.27', 'Ar': '-302.526', 'K': '1398', 'Ca': '2703', 'Sc': '5137', 'Ti': '5949', 'V': '6165', 'Cr': '4840', 'Mn': '3742', 'Fe': '5182', 'Co': '5301', 'Ni': '5275', 'Cu': '4640', 'Zn': '1665', 'Ga': '4044', 'Ge': '5131', 'As': '', 'Se': '1265', 'Br': '137.8', 'Kr': '-244.147', 'Rb': '1270', 'Sr': '2511', 'Y': '6053', 'Zr': '7963', 'Nb': '8566', 'Mo': '8382', 'Tc': '7704', 'Ru': '7497', 'Rh': '6683', 'Pd': '5365', 'Ag': '3924', 'Cd': '1413', 'In': '3681', 'Sn': '4687', 'Sb': '2889', 'Te': '1810', 'I': '363.9', 'Xe': '-162.578', 'Cs': '1240', 'Ba': '3353', 'La': '6267', 'Ce': '6229', 'Pr': '6368', 'Nd': '5565', 'Pm': '5432', 'Sm': '3261', 'Eu': '2784', 'Gd': '5923', 'Tb': '5846', 'Dy': '4653', 'Ho': '4892', 'Er': '5194', 'Tm': '3542', 'Yb': '2185', 'Lu': '6156', 'Hf': '8312', 'Ta': '9851', 'W': '10031', 'Re': '10094', 'Os': '9046', 'Ir': '8002', 'Pt': '6917', 'Au': '5137', 'Hg': '673.914', 'Tl': '2683', 'Pb': '3180', 'Bi': '2847', 'Po': '1764', 'At': '662', 'Rn': '-79.1', 'Fr': '1202', 'Ra': '2732', 'Ac': '5792', 'Th': '8645', 'Pa': '7232', 'U': '7468', 'Np': '7056', 'Pu': '5842', 'Am': '3652', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'Density': {'label': 'Density', 'unit': ' g cm−3', 'values': {'H': '0.000082', 'He': '0.000164', 'Li': '0.534', 'Be': '1.85', 'B': '2.34', 'C': '3.513 (diamond); 2.2 (graphite)', 'N': '0.001145', 'O': '0.001308', 'F': '0.001553', 'Ne': '0.000825', 'Na': '0.97', 'Mg': '1.74', 'Al': '2.70', 'Si': '2.3296', 'P': '1.823 (white)', 'S': '2.07', 'Cl': '0.002898', 'Ar': '0.001633', 'K': '0.89', 'Ca': '1.54', 'Sc': '2.99', 'Ti': '4.506', 'V': '6.0', 'Cr': '7.15', 'Mn': '7.3', 'Fe': '7.87', 'Co': '8.86', 'Ni': '8.90', 'Cu': '8.96', 'Zn': '7.134', 'Ga': '5.91', 'Ge': '5.3234', 'As': '5.75', 'Se': '4.809', 'Br': '3.1028', 'Kr': '0.003425', 'Rb': '1.53', 'Sr': '2.64', 'Y': '4.47', 'Zr': '6.52', 'Nb': '8.57', 'Mo': '10.2', 'Tc': '11', 'Ru': '12.1', 'Rh': '12.4', 'Pd': '12.0', 'Ag': '10.5', 'Cd': '8.69', 'In': '7.31', 'Sn': '7.287', 'Sb': '6.68', 'Te': '6.232', 'I': '4.933', 'Xe': '0.005366', 'Cs': '1.873', 'Ba': '3.62', 'La': '6.15', 'Ce': '6.77', 'Pr': '6.77', 'Nd': '7.01', 'Pm': '7.26', 'Sm': '7.52', 'Eu': '5.24', 'Gd': '7.90', 'Tb': '8.23', 'Dy': '8.55', 'Ho': '8.80', 'Er': '9.07', 'Tm': '9.32', 'Yb': '6.90', 'Lu': '9.84', 'Hf': '13.3', 'Ta': '16.4', 'W': '19.3', 'Re': '20.8', 'Os': '22.5872', 'Ir': '22.5622', 'Pt': '21.5', 'Au': '19.3', 'Hg': '13.5336', 'Tl': '11.8', 'Pb': '11.3', 'Bi': '9.79', 'Po': '9.20', 'At': '', 'Rn': '0.009074', 'Fr': '', 'Ra': '5', 'Ac': '10', 'Th': '11.7', 'Pa': '15.4', 'U': '19.1', 'Np': '20.2', 'Pu': '19.7', 'Am': '12', 'Cm': '13.51', 'Bk': '14.78', 'Cf': '15.1', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'DensityValue': {'label': 'Density', 'unit': ' g cm−3', 'values': {'H': '0.000082', 'He': '0.000164', 'Li': '0.534', 'Be': '1.85', 'B': '2.34', 'C': '2.2', 'N': '0.001145', 'O': '0.001308', 'F': '0.001553', 'Ne': '0.000825', 'Na': '0.97', 'Mg': '1.74', 'Al': '2.70', 'Si': '2.3296', 'P': '1.823', 'S': '2.07', 'Cl': '0.002898', 'Ar': '0.001633', 'K': '0.89', 'Ca': '1.54', 'Sc': '2.99', 'Ti': '4.506', 'V': '6.0', 'Cr': '7.15', 'Mn': '7.3', 'Fe': '7.87', 'Co': '8.86', 'Ni': '8.90', 'Cu': '8.96', 'Zn': '7.134', 'Ga': '5.91', 'Ge': '5.3234', 'As': '5.75', 'Se': '4.809', 'Br': '3.1028', 'Kr': '0.003425', 'Rb': '1.53', 'Sr': '2.64', 'Y': '4.47', 'Zr': '6.52', 'Nb': '8.57', 'Mo': '10.2', 'Tc': '11', 'Ru': '12.1', 'Rh': '12.4', 'Pd': '12.0', 'Ag': '10.5', 'Cd': '8.69', 'In': '7.31', 'Sn': '7.287', 'Sb': '6.68', 'Te': '6.232', 'I': '4.933', 'Xe': '0.005366', 'Cs': '1.873', 'Ba': '3.62', 'La': '6.15', 'Ce': '6.77', 'Pr': '6.77', 'Nd': '7.01', 'Pm': '7.26', 'Sm': '7.52', 'Eu': '5.24', 'Gd': '7.90', 'Tb': '8.23', 'Dy': '8.55', 'Ho': '8.80', 'Er': '9.07', 'Tm': '9.32', 'Yb': '6.90', 'Lu': '9.84', 'Hf': '13.3', 'Ta': '16.4', 'W': '19.3', 'Re': '20.8', 'Os': '22.5872', 'Ir': '22.5622', 'Pt': '21.5', 'Au': '19.3', 'Hg': '13.5336', 'Tl': '11.8', 'Pb': '11.3', 'Bi': '9.79', 'Po': '9.20', 'At': '', 'Rn': '0.009074', 'Fr': '', 'Ra': '5', 'Ac': '10', 'Th': '11.7', 'Pa': '15.4', 'U': '19.1', 'Np': '20.2', 'Pu': '19.7', 'Am': '12', 'Cm': '13.51', 'Bk': '14.78', 'Cf': '15.1', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'CrustalAbundance': {'label': 'Crustal abundance', 'unit': ' ppm', 'values': {'H': '1400', 'He': '0.008', 'Li': '16', 'Be': '1.9', 'B': '11', 'C': '200', 'N': '19', 'O': '461000', 'F': '553', 'Ne': '0.005', 'Na': '23600', 'Mg': '28104', 'Al': '84149', 'Si': '282000', 'P': '567', 'S': '404', 'Cl': '145', 'Ar': '3.5', 'K': '22774', 'Ca': '41500', 'Sc': '0.3', 'Ti': '4136', 'V': '138', 'Cr': '135', 'Mn': '774', 'Fe': '52157', 'Co': '26.6', 'Ni': '26.6', 'Cu': '27', 'Zn': '72', 'Ga': '16', 'Ge': '1.3', 'As': '2.5', 'Se': '0.13', 'Br': '0.88', 'Kr': '0.0001', 'Rb': '90', 'Sr': '320', 'Y': '33', 'Zr': '132', 'Nb': '8', 'Mo': '0.8', 'Tc': '', 'Ru': '0.000037', 'Rh': '0.000037', 'Pd': '0.000037', 'Ag': '0.055', 'Cd': '0.08', 'In': '0.052', 'Sn': '1.7', 'Sb': '0.2', 'Te': '0.001', 'I': '0.71', 'Xe': '0.00003', 'Cs': '3', 'Ba': '456', 'La': '0.3', 'Ce': '0.3', 'Pr': '0.3', 'Nd': '0.3', 'Pm': '', 'Sm': '0.3', 'Eu': '0.3', 'Gd': '0.3', 'Tb': '0.3', 'Dy': '0.3', 'Ho': '0.3', 'Er': '0.3', 'Tm': '0.3', 'Yb': '0.3', 'Lu': '0.3', 'Hf': '3.0', 'Ta': '0.7', 'W': '1', 'Re': '0.000188', 'Os': '0.000037', 'Ir': '0.000037', 'Pt': '0.000037', 'Au': '0.0013', 'Hg': '0.03', 'Tl': '0.85', 'Pb': '11', 'Bi': '0.18', 'Po': '0.0000000002', 'At': '', 'Rn': '0.0000000000004', 'Fr': '', 'Ra': '0.0000009', 'Ac': '0.00000000055', 'Th': '5.6', 'Pa': '0.0000014', 'U': '1.3', 'Np': '', 'Pu': '', 'Am': '', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'ReserveBaseDistribution': {'label': 'Reserve base distribution', 'unit': ' %', 'values': {'H': '', 'He': '21', 'Li': '58', 'Be': '', 'B': '', 'C': '', 'N': '', 'O': '', 'F': '17', 'Ne': '', 'Na': '', 'Mg': '26', 'Al': '26', 'Si': '', 'P': '44.7', 'S': '', 'Cl': '', 'Ar': '', 'K': '61.1', 'Ca': '', 'Sc': '50', 'Ti': '29', 'V': '36', 'Cr': '46', 'Mn': '24', 'Fe': '21', 'Co': '45', 'Ni': '36', 'Cu': '28', 'Zn': '22', 'Ga': '', 'Ge': '', 'As': '', 'Se': '22', 'Br': '63.6', 'Kr': '', 'Rb': '', 'Sr': '100', 'Y': '50', 'Zr': '40', 'Nb': '97', 'Mo': '43', 'Tc': '', 'Ru': '95', 'Rh': '95', 'Pd': '95', 'Ag': '23', 'Cd': '20', 'In': '', 'Sn': '31', 'Sb': '53', 'Te': '', 'I': '66.7', 'Xe': '', 'Cs': '', 'Ba': '42', 'La': '50', 'Ce': '50', 'Pr': '50', 'Nd': '50', 'Pm': '', 'Sm': '50', 'Eu': '50', 'Gd': '50', 'Tb': '50', 'Dy': '50', 'Ho': '50', 'Er': '50', 'Tm': '50', 'Yb': '50', 'Lu': '50', 'Hf': '', 'Ta': '54', 'W': '61', 'Re': '52', 'Os': '95', 'Ir': '95', 'Pt': '95', 'Au': '15', 'Hg': '29', 'Tl': '', 'Pb': '34', 'Bi': '75', 'Po': '', 'At': '', 'Rn': '', 'Fr': '', 'Ra': '', 'Ac': '', 'Th': '31', 'Pa': '', 'U': '31', 'Np': '', 'Pu': '', 'Am': '', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'ProductionConcentrations': {'label': 'Production concentration', 'unit': ' %', 'values': {'H': '', 'He': '22.2', 'Li': '62', 'Be': '85', 'B': '33.6', 'C': '', 'N': '', 'O': '', 'F': '56', 'Ne': '', 'Na': '24.3', 'Mg': '64', 'Al': '31', 'Si': '', 'P': '38.5', 'S': '17.4', 'Cl': '24.3', 'Ar': '', 'K': '20.9', 'Ca': '65.2', 'Sc': '97', 'Ti': '21', 'V': '34', 'Cr': '37', 'Mn': '33', 'Fe': '41', 'Co': '67', 'Ni': '17', 'Cu': '34', 'Zn': '30', 'Ga': '54', 'Ge': '67', 'As': '64', 'Se': '35', 'Br': '44.2', 'Kr': '', 'Rb': '', 'Sr': '83', 'Y': '97', 'Zr': '39', 'Nb': '98', 'Mo': '40', 'Tc': '', 'Ru': '60', 'Rh': '60', 'Pd': '60', 'Ag': '19', 'Cd': '32', 'In': '53', 'Sn': '46', 'Sb': '88', 'Te': '', 'I': '59.7', 'Xe': '', 'Cs': '', 'Ba': '44', 'La': '97', 'Ce': '97', 'Pr': '97', 'Nd': '97', 'Pm': '', 'Sm': '97', 'Eu': '97', 'Gd': '97', 'Tb': '97', 'Dy': '97', 'Ho': '97', 'Er': '97', 'Tm': '97', 'Yb': '97', 'Lu': '97', 'Hf': '', 'Ta': '25', 'W': '84', 'Re': '51', 'Os': '60', 'Ir': '60', 'Pt': '60', 'Au': '13', 'Hg': '74', 'Tl': '', 'Pb': '44', 'Bi': '42', 'Po': '', 'At': '', 'Rn': '', 'Fr': '', 'Ra': '', 'Ac': '', 'Th': '80', 'Pa': '', 'U': '33', 'Np': '', 'Pu': '', 'Am': '', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'PoliticalStabilityProducer': {'label': 'Political stability of top producer', 'unit': '', 'values': {'H': '', 'He': '56.6', 'Li': '74.5', 'Be': '56.6', 'B': '11.8', 'C': '', 'N': '', 'O': '', 'F': '24.1', 'Ne': '', 'Na': '24.1', 'Mg': '24.1', 'Al': '74.5', 'Si': '', 'P': '24.1', 'S': '24.1', 'Cl': '24.1', 'Ar': '', 'K': '81.1', 'Ca': '24.1', 'Sc': '24.1', 'Ti': '81.1', 'V': '44.3', 'Cr': '44.3', 'Mn': '24.1', 'Fe': '24.1', 'Co': '2.8', 'Ni': '18.4', 'Cu': '67.5', 'Zn': '24.1', 'Ga': '24.1', 'Ge': '24.1', 'As': '24.1', 'Se': '76.9', 'Br': '56.6', 'Kr': '', 'Rb': '', 'Sr': '24.1', 'Y': '24.1', 'Zr': '74.5', 'Nb': '48.1', 'Mo': '24.1', 'Tc': '', 'Ru': '44.3', 'Rh': '44.3', 'Pd': '44.3', 'Ag': '22.6', 'Cd': '24.1', 'In': '24.1', 'Sn': '24.1', 'Sb': '24.1', 'Te': '', 'I': '67.5', 'Xe': '', 'Cs': '', 'Ba': '24.1', 'La': '24.1', 'Ce': '24.1', 'Pr': '24.1', 'Nd': '24.1', 'Pm': '', 'Sm': '24.1', 'Eu': '24.1', 'Gd': '24.1', 'Tb': '24.1', 'Dy': '24.1', 'Ho': '24.1', 'Er': '24.1', 'Tm': '24.1', 'Yb': '24.1', 'Lu': '24.1', 'Hf': '', 'Ta': '48.1', 'W': '24.1', 'Re': '67.5', 'Os': '44.3', 'Ir': '44.3', 'Pt': '44.3', 'Au': '24.1', 'Hg': '24.1', 'Tl': '', 'Pb': '24.1', 'Bi': '24.1', 'Po': '', 'At': '', 'Rn': '', 'Fr': '', 'Ra': '', 'Ac': '', 'Th': '10.8', 'Pa': '', 'U': '61.8', 'Np': '', 'Pu': '', 'Am': '', 'Cm': '', 'Bk': '', 'Cf': '', 'Es': '', 'Fm': '', 'Md': '', 'No': '', 'Lr': '', 'Rf': '', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'IonisationEnergyKJMOL': {'label': 'First ionisation energy', 'unit': ' kJ mol−1', 'values': {'H': '1312.05', 'He': '2372.322', 'Li': '520.222', 'Be': '899.504', 'B': '800.637', 'C': '1086.454', 'N': '1402.328', 'O': '1313.942', 'F': '1681.045', 'Ne': '2080.662', 'Na': '495.845', 'Mg': '737.75', 'Al': '577.539', 'Si': '786.518', 'P': '1011.812', 'S': '999.589', 'Cl': '1251.186', 'Ar': '1520.571', 'K': '418.81', 'Ca': '589.83', 'Sc': '633.088', 'Ti': '658.813', 'V': '650.908', 'Cr': '652.869', 'Mn': '717.274', 'Fe': '762.466', 'Co': '760.402', 'Ni': '737.129', 'Cu': '745.482', 'Zn': '906.402', 'Ga': '578.845', 'Ge': '762.179', 'As': '944.456', 'Se': '940.963', 'Br': '1139.859', 'Kr': '1350.757', 'Rb': '403.032', 'Sr': '549.47', 'Y': '599.878', 'Zr': '640.074', 'Nb': '652.13', 'Mo': '684.316', 'Tc': '702.41', 'Ru': '710.18', 'Rh': '719.675', 'Pd': '804.389', 'Ag': '730.995', 'Cd': '867.772', 'In': '558.299', 'Sn': '708.581', 'Sb': '830.583', 'Te': '869.294', 'I': '1008.393', 'Xe': '1170.352', 'Cs': '375.705', 'Ba': '502.849', 'La': '538.089', 'Ce': '534.403', 'Pr': '528.064', 'Nd': '533.082', 'Pm': '538.581', 'Sm': '544.534', 'Eu': '547.109', 'Gd': '593.366', 'Tb': '565.771', 'Dy': '573.017', 'Ho': '580.987', 'Er': '589.304', 'Tm': '596.695', 'Yb': '603.435', 'Lu': '523.516', 'Hf': '658.519', 'Ta': '728.423', 'W': '758.764', 'Re': '755.82', 'Os': '814.165', 'Ir': '865.186', 'Pt': '864.393', 'Au': '890.128', 'Hg': '1007.066', 'Tl': '589.351', 'Pb': '715.596', 'Bi': '702.944', 'Po': '811.828', 'At': '', 'Rn': '1037.073', 'Fr': '392.96', 'Ra': '509.29', 'Ac': '498.83', 'Th': '608.504', 'Pa': '568.3', 'U': '597.64', 'Np': '604.548', 'Pu': '581.421', 'Am': '576.384', 'Cm': '578.082', 'Bk': '598.007', 'Cf': '606.092', 'Es': '619.44', 'Fm': '627.2', 'Md': '634.87', 'No': '641.63', 'Lr': '472.8', 'Rf': '579', 'Db': '', 'Sg': '', 'Bh': '', 'Hs': '', 'Mt': '', 'Ds': '', 'Rg': '', 'Cn': '', 'Nh': '', 'Fl': '', 'Mc': '', 'Lv': '', 'Ts': '', 'Og': ''}},
+    'IsSublime': {'label': 'Is sublime', 'unit': '', 'values': {'H': 'False', 'He': 'False', 'Li': 'False', 'Be': 'False', 'B': 'False', 'C': 'True', 'N': 'False', 'O': 'False', 'F': 'False', 'Ne': 'False', 'Na': 'False', 'Mg': 'False', 'Al': 'False', 'Si': 'False', 'P': 'False', 'S': 'False', 'Cl': 'False', 'Ar': 'False', 'K': 'False', 'Ca': 'False', 'Sc': 'False', 'Ti': 'False', 'V': 'False', 'Cr': 'False', 'Mn': 'False', 'Fe': 'False', 'Co': 'False', 'Ni': 'False', 'Cu': 'False', 'Zn': 'False', 'Ga': 'False', 'Ge': 'False', 'As': 'True', 'Se': 'False', 'Br': 'False', 'Kr': 'False', 'Rb': 'False', 'Sr': 'False', 'Y': 'False', 'Zr': 'False', 'Nb': 'False', 'Mo': 'False', 'Tc': 'False', 'Ru': 'False', 'Rh': 'False', 'Pd': 'False', 'Ag': 'False', 'Cd': 'False', 'In': 'False', 'Sn': 'False', 'Sb': 'False', 'Te': 'False', 'I': 'False', 'Xe': 'False', 'Cs': 'False', 'Ba': 'False', 'La': 'False', 'Ce': 'False', 'Pr': 'False', 'Nd': 'False', 'Pm': 'False', 'Sm': 'False', 'Eu': 'False', 'Gd': 'False', 'Tb': 'False', 'Dy': 'False', 'Ho': 'False', 'Er': 'False', 'Tm': 'False', 'Yb': 'False', 'Lu': 'False', 'Hf': 'False', 'Ta': 'False', 'W': 'False', 'Re': 'False', 'Os': 'False', 'Ir': 'False', 'Pt': 'False', 'Au': 'False', 'Hg': 'False', 'Tl': 'False', 'Pb': 'False', 'Bi': 'False', 'Po': 'False', 'At': 'False', 'Rn': 'False', 'Fr': 'False', 'Ra': 'False', 'Ac': 'False', 'Th': 'False', 'Pa': 'False', 'U': 'False', 'Np': 'False', 'Pu': 'False', 'Am': 'False', 'Cm': 'False', 'Bk': 'False', 'Cf': 'False', 'Es': 'False', 'Fm': 'False', 'Md': 'False', 'No': 'False', 'Lr': 'False', 'Rf': 'False', 'Db': 'False', 'Sg': 'False', 'Bh': 'False', 'Hs': 'False', 'Mt': 'False', 'Ds': 'False', 'Rg': 'False', 'Cn': 'False', 'Nh': 'False', 'Fl': 'False', 'Mc': 'False', 'Lv': 'False', 'Ts': 'False', 'Og': 'False'}},
+}
+TREND_ORDER: Tuple[str, ...] = tuple(TRENDS)
+
+#: Successive ionisation energies, as the element page's "Atomic data" table lists them:
+#: (serial number, kJ mol-1, eV where the site gives one). From elementsData.IonisationEnergies.
+IONISATION_ENERGIES: Dict[str, Tuple[Tuple[int, str, str], ...]] = {
+    'H': [(1, '1312.05', '')],
+    'He': [(1, '2372.322', ''), (2, '5250.516', '')],
+    'Li': [(1, '520.222', ''), (2, '7298.15', ''), (3, '11815.044', '')],
+    'Be': [(1, '899.504', ''), (2, '1757.108', ''), (3, '14848.767', ''), (4, '21006.658', '')],
+    'B': [(1, '800.637', ''), (2, '2427.069', ''), (3, '3659.751', ''), (4, '25025.905', ''), (5, '32826.802', '')],
+    'C': [(1, '1086.454', ''), (2, '2352.631', ''), (3, '4620.471', ''), (4, '6222.716', ''), (5, '37830.648', ''), (6, '47277.174', '')],
+    'N': [(1, '1402.328', ''), (2, '2856.092', ''), (3, '4578.156', ''), (4, '7475.057', ''), (5, '9444.969', ''), (6, '53266.835', ''), (7, '64360.16', '')],
+    'O': [(1, '1313.942', ''), (2, '3388.671', ''), (3, '5300.47', ''), (4, '7469.271', ''), (5, '10989.584', ''), (6, '13326.526', ''), (7, '71330.65', ''), (8, '84078.3', '')],
+    'F': [(1, '1681.045', ''), (2, '3374.17', ''), (3, '6050.441', ''), (4, '8407.713', ''), (5, '11022.755', ''), (6, '15164.128', ''), (7, '17867.734', ''), (8, '92038.447', '')],
+    'Ne': [(1, '2080.662', ''), (2, '3952.325', ''), (3, '6121.99', ''), (4, '9370.66', ''), (5, '12177.41', ''), (6, '15237.93', ''), (7, '19999.086', ''), (8, '23069.539', '')],
+    'Na': [(1, '495.845', ''), (2, '4562.444', ''), (3, '6910.28', ''), (4, '9543.36', ''), (5, '13353.6', ''), (6, '16612.85', ''), (7, '20117.2', ''), (8, '25496.25', '')],
+    'Mg': [(1, '737.75', ''), (2, '1450.683', ''), (3, '7732.692', ''), (4, '10542.519', ''), (5, '13630.48', ''), (6, '18019.6', ''), (7, '21711.13', ''), (8, '25661.24', '')],
+    'Al': [(1, '577.539', ''), (2, '1816.679', ''), (3, '2744.781', ''), (4, '11577.469', ''), (5, '14841.857', ''), (6, '18379.49', ''), (7, '23326.3', ''), (8, '27465.52', '')],
+    'Si': [(1, '786.518', ''), (2, '1577.134', ''), (3, '3231.585', ''), (4, '4355.523', ''), (5, '16090.571', ''), (6, '19805.55', ''), (7, '23783.6', ''), (8, '29287.16', '')],
+    'P': [(1, '1011.812', ''), (2, '1907.467', ''), (3, '2914.118', ''), (4, '4963.582', ''), (5, '6273.969', ''), (6, '21267.395', ''), (7, '25430.64', ''), (8, '29871.9', '')],
+    'S': [(1, '999.589', ''), (2, '2251.763', ''), (3, '3356.72', ''), (4, '4556.231', ''), (5, '7004.305', ''), (6, '8495.824', ''), (7, '27107.363', ''), (8, '31719.56', '')],
+    'Cl': [(1, '1251.186', ''), (2, '2297.663', ''), (3, '3821.78', ''), (4, '5158.608', ''), (5, '6541.7', ''), (6, '9361.97', ''), (7, '11018.221', ''), (8, '33603.91', '')],
+    'Ar': [(1, '1520.571', ''), (2, '2665.857', ''), (3, '3930.81', ''), (4, '5770.79', ''), (5, '7238.33', ''), (6, '8781.034', ''), (7, '11995.347', ''), (8, '13841.79', '')],
+    'K': [(1, '418.81', ''), (2, '3051.83', ''), (3, '4419.607', ''), (4, '5876.92', ''), (5, '7975.48', ''), (6, '9590.6', ''), (7, '11342.82', ''), (8, '14943.65', '')],
+    'Ca': [(1, '589.83', ''), (2, '1145.447', ''), (3, '4912.368', ''), (4, '6490.57', ''), (5, '8153', ''), (6, '10495.68', ''), (7, '12272.9', ''), (8, '14206.5', '')],
+    'Sc': [(1, '633.088', ''), (2, '1234.99', ''), (3, '2388.655', ''), (4, '7090.65', ''), (5, '8842.88', ''), (6, '10679', ''), (7, '13315', ''), (8, '15254.3', '')],
+    'Ti': [(1, '658.813', ''), (2, '1309.837', ''), (3, '2652.546', ''), (4, '4174.651', ''), (5, '9581', ''), (6, '11532.89', ''), (7, '13585.1', ''), (8, '16441.1', '')],
+    'V': [(1, '650.908', ''), (2, '1410.423', ''), (3, '2828.082', ''), (4, '4506.734', ''), (5, '6298.727', ''), (6, '12362.67', ''), (7, '14530.7', ''), (8, '16730.6', '')],
+    'Cr': [(1, '652.869', ''), (2, '1590.628', ''), (3, '2987.19', ''), (4, '4743.22', ''), (5, '6701.87', ''), (6, '8744.939', ''), (7, '15455.02', ''), (8, '17820.8', '')],
+    'Mn': [(1, '717.274', ''), (2, '1509.03', ''), (3, '3248.468', ''), (4, '4940', ''), (5, '6985.5', ''), (6, '9224', ''), (7, '11501.342', ''), (8, '18766.4', '')],
+    'Fe': [(1, '762.466', ''), (2, '1561.876', ''), (3, '2957.469', ''), (4, '5287.4', ''), (5, '7236', ''), (6, '9561.7', ''), (7, '12058.74', ''), (8, '14575.08', '')],
+    'Co': [(1, '760.402', ''), (2, '1648.356', ''), (3, '3232.3', ''), (4, '4949.7', ''), (5, '7670.6', ''), (6, '9842', ''), (7, '12437', ''), (8, '15225.4', '')],
+    'Ni': [(1, '737.129', ''), (2, '1753.027', ''), (3, '3395.32', ''), (4, '5297', ''), (5, '7338.67', ''), (6, '10420', ''), (7, '12833', ''), (8, '15631', '')],
+    'Cu': [(1, '745.482', ''), (2, '1957.919', ''), (3, '3554.616', ''), (4, '5536.33', ''), (5, '7699.5', ''), (6, '9938', ''), (7, '13411', ''), (8, '16017', '')],
+    'Zn': [(1, '906.402', ''), (2, '1733.3', ''), (3, '3832.687', ''), (4, '5731.2', ''), (5, '7969.7', ''), (6, '10420', ''), (7, '12929', ''), (8, '16788', '')],
+    'Ga': [(1, '578.845', ''), (2, '1979.411', ''), (3, '2964.589', ''), (4, '6101.829', ''), (5, '8298.7', ''), (6, '10873.9', ''), (7, '13594.8', ''), (8, '16392.9', '')],
+    'Ge': [(1, '762.179', ''), (2, '1537.456', ''), (3, '3302.124', ''), (4, '4410.644', ''), (5, '9021.4', '')],
+    'As': [(1, '944.456', ''), (2, '1793.585', ''), (3, '2735.456', ''), (4, '4836.81', ''), (5, '6042.88', ''), (6, '12311.5', '')],
+    'Se': [(1, '940.963', ''), (2, '2044.52', ''), (3, '2973.717', ''), (4, '4143.563', ''), (5, '6589.9', ''), (6, '7882.9', ''), (7, '14993.8', '')],
+    'Br': [(1, '1139.859', ''), (2, '2083.215', ''), (3, '3473', ''), (4, '4563.8', ''), (5, '5760.2', ''), (6, '8548.6', ''), (7, '9938', ''), (8, '18602.4', '')],
+    'Kr': [(1, '1350.757', ''), (2, '2350.367', ''), (3, '3565.13', ''), (4, '5065.5', ''), (5, '6242.6', ''), (6, '7574.1', ''), (7, '10710', ''), (8, '12138.049', '')],
+    'Rb': [(1, '403.032', ''), (2, '2633.037', ''), (3, '3859', ''), (4, '5075.1', ''), (5, '6850', ''), (6, '8143.4', ''), (7, '9571.3', ''), (8, '13122', '')],
+    'Sr': [(1, '549.47', ''), (2, '1064.243', ''), (3, '4138.26', ''), (4, '5500', ''), (5, '6908.4', ''), (6, '8760.9', ''), (7, '10227', ''), (8, '11800.2', '')],
+    'Y': [(1, '599.878', ''), (2, '1179.437', ''), (3, '1979.88', ''), (4, '5846.722', ''), (5, '7429', ''), (6, '8973', ''), (7, '11192', ''), (8, '12447', '')],
+    'Zr': [(1, '640.074', ''), (2, '1264', ''), (3, '2218.2', ''), (4, '3313.31', ''), (5, '7752.404', '')],
+    'Nb': [(1, '652.13', ''), (2, '1351', ''), (3, '2415.99', ''), (4, '3695.4', ''), (5, '4877.33', ''), (6, '9847.004', ''), (7, '12061', '')],
+    'Mo': [(1, '684.316', ''), (2, '1559.2', ''), (3, '2617.65', ''), (4, '4476.9', ''), (5, '5257.49', ''), (6, '6640.854', ''), (7, '12124.734', ''), (8, '13855.3', '')],
+    'Tc': [(1, '702.41', ''), (2, '1472.37', ''), (3, '2850.18', '')],
+    'Ru': [(1, '710.18', ''), (2, '1617.09', ''), (3, '2746.94', '')],
+    'Rh': [(1, '719.675', ''), (2, '1744.45', ''), (3, '2996.83', '')],
+    'Pd': [(1, '804.389', ''), (2, '1874.71', ''), (3, '3177.26', '')],
+    'Ag': [(1, '730.995', ''), (2, '2072.26', ''), (3, '3360.58', '')],
+    'Cd': [(1, '867.772', ''), (2, '1631.404', ''), (3, '3616.27', '')],
+    'In': [(1, '558.299', ''), (2, '1820.707', ''), (3, '2704.48', ''), (4, '5210', '')],
+    'Sn': [(1, '708.581', ''), (2, '1411.793', ''), (3, '2943.054', ''), (4, '3930.332', ''), (5, '6973.96', '')],
+    'Sb': [(1, '830.583', ''), (2, '1604.55', ''), (3, '2441.1', ''), (4, '4264.7', ''), (5, '5403', ''), (6, '10420', '')],
+    'Te': [(1, '869.294', ''), (2, '1794.6', ''), (3, '2697.73', ''), (4, '3609.52', ''), (5, '5668.51', ''), (6, '6821.5', ''), (7, '13218', '')],
+    'I': [(1, '1008.393', ''), (2, '1845.89', ''), (3, '3184', '')],
+    'Xe': [(1, '1170.352', ''), (2, '2023.78', ''), (3, '3099.399', '')],
+    'Cs': [(1, '375.705', ''), (2, '2234.353', '')],
+    'Ba': [(1, '502.849', ''), (2, '965.223', '')],
+    'La': [(1, '538.089', ''), (2, '1067.031', ''), (3, '1850.328', ''), (4, '4819.44', ''), (5, '5943.5', '')],
+    'Ce': [(1, '534.403', ''), (2, '1046.87', ''), (3, '1948.811', ''), (4, '3546.608', ''), (5, '6324.61', ''), (6, '7487.3', '')],
+    'Pr': [(1, '528.064', ''), (2, '1017.92', ''), (3, '2086.399', ''), (4, '3761', ''), (5, '5550.8', '')],
+    'Nd': [(1, '533.082', ''), (2, '1034.32', ''), (3, '2132.3', ''), (4, '3898', '')],
+    'Pm': [(1, '538.581', ''), (2, '1051.7', ''), (3, '2151.6', ''), (4, '3965.5', '')],
+    'Sm': [(1, '544.534', ''), (2, '1068.09', ''), (3, '2257.8', ''), (4, '3994.5', '')],
+    'Eu': [(1, '547.109', ''), (2, '1085.46', ''), (3, '2404.41', ''), (4, '4119.9', '')],
+    'Gd': [(1, '593.366', ''), (2, '1166.51', ''), (3, '1990.49', ''), (4, '4245', '')],
+    'Tb': [(1, '565.771', ''), (2, '1111.51', ''), (3, '2113.99', ''), (4, '3839.15', '')],
+    'Dy': [(1, '573.017', ''), (2, '1125.98', ''), (3, '2199.9', ''), (4, '4001.25', '')],
+    'Ho': [(1, '580.987', ''), (2, '1138.5', ''), (3, '2203.73', ''), (4, '4100.6', '')],
+    'Er': [(1, '589.304', ''), (2, '1151.07', ''), (3, '2194.08', ''), (4, '4119.9', '')],
+    'Tm': [(1, '596.695', ''), (2, '1162.65', ''), (3, '2284.77', ''), (4, '4119.9', '')],
+    'Yb': [(1, '603.435', ''), (2, '1174.805', ''), (3, '2416.96', ''), (4, '4202.9', '')],
+    'Lu': [(1, '523.516', ''), (2, '1341.1', ''), (3, '2022.275', ''), (4, '4365.96', ''), (5, '6445.2', '')],
+    'Hf': [(1, '658.519', ''), (2, '1447', ''), (3, '2248.1', ''), (4, '3215.86', '')],
+    'Ta': [(1, '728.423', '')],
+    'W': [(1, '758.764', ''), (2, '1553.4', '')],
+    'Re': [(1, '755.82', '')],
+    'Os': [(1, '814.165', '')],
+    'Ir': [(1, '865.186', '')],
+    'Pt': [(1, '864.393', ''), (2, '1791.057', '')],
+    'Au': [(1, '890.128', ''), (2, '1949', '')],
+    'Hg': [(1, '1007.066', ''), (2, '1809.756', ''), (3, '3299.8', '')],
+    'Tl': [(1, '589.351', ''), (2, '1971.032', ''), (3, '2878.16', '')],
+    'Pb': [(1, '715.596', ''), (2, '1450.414', ''), (3, '3081.481', ''), (4, '4083.26', ''), (5, '6638.2', '')],
+    'Bi': [(1, '702.944', ''), (2, '1611.595', ''), (3, '2466.17', ''), (4, '4370.8', ''), (5, '5403', ''), (6, '8519.7', '')],
+    'Po': [(1, '811.828', '')],
+    'At': [],
+    'Rn': [(1, '1037.073', '')],
+    'Fr': [(1, '392.96', '')],
+    'Ra': [(1, '509.29', ''), (2, '979.051', '')],
+    'Ac': [(1, '498.83', ''), (2, '1133.7', '')],
+    'Th': [(1, '608.504', ''), (2, '1148.2', ''), (3, '1930', ''), (4, '2778.8', '')],
+    'Pa': [(1, '568.3', '')],
+    'U': [(1, '597.64', ''), (2, '1022.7', '')],
+    'Np': [(1, '604.548', '')],
+    'Pu': [(1, '581.421', ''), (2, '1080.6', '')],
+    'Am': [(1, '576.384', '')],
+    'Cm': [(1, '578.082', '')],
+    'Bk': [(1, '598.007', '')],
+    'Cf': [(1, '606.092', ''), (2, '1138.5', '')],
+    'Es': [(1, '619.44', ''), (2, '1158', '')],
+    'Fm': [(1, '627.2', '')],
+    'Md': [(1, '634.87', '')],
+    'No': [(1, '641.63', '')],
+    'Lr': [(1, '472.8', '')],
+    'Rf': [(1, '579', '')],
+    'Db': [],
+    'Sg': [],
+    'Bh': [],
+    'Hs': [],
+    'Mt': [],
+    'Ds': [],
+    'Rg': [],
+    'Cn': [],
+    'Nh': [],
+    'Fl': [],
+    'Mc': [],
+    'Lv': [],
+    'Ts': [],
+    'Og': [],
+}
+
+#: The element page's isotope table from "Oxidation states and isotopes": each row is
+#: (isotope, atomic mass, natural abundance %, decay paths, is a key isotope) where a decay
+#: path is (half life, mode of decay). The site writes the mass number as a superscript, so
+#: "^54Fe" here means the page's superscript-54 Fe. From elementsData.Isotopes.
+ISOTOPES: Dict[str, Tuple[Tuple[str, str, str, Tuple[Tuple[str, str], ...], bool], ...]] = {
+    'H': [['^1H', '1.008', '99.9885', [], True], ['^2H', '2.014', '0.0115', [], True], ['^3H', '3.016', '', [('12.31 y', 'β-')], False]],
+    'He': [['^3He', '3.016', '0.000134', [], False], ['^4He', '4.003', '99.9999', [], True]],
+    'Li': [['^6Li', '6.015', '7.59', [], False], ['^7Li', '7.016', '92.41', [], True]],
+    'Be': [['^9Be', '9.012', '100', [], True]],
+    'B': [['^10B', '10.013', '19.9', [], False], ['^11B', '11.009', '80.1', [], True]],
+    'C': [['^12C', '12.000', '98.93', [], True], ['^13C', '13.003', '1.07', [], True], ['^14C', '14.003', '', [('5715 y', 'β-')], True]],
+    'N': [['^14N', '14.003', '99.636', [], True], ['^15N', '15.000', '0.364', [], False]],
+    'O': [['^16O', '15.995', '99.757', [], True], ['^17O', '16.999', '0.038', [], False], ['^18O', '17.999', '0.205', [], False]],
+    'F': [['^19F', '18.998', '100', [], True]],
+    'Ne': [['^20Ne', '19.992', '90.48', [], True], ['^21Ne', '20.994', '0.27', [], False], ['^22Ne', '21.991', '9.25', [], False]],
+    'Na': [['^23Na', '22.990', '100', [], True]],
+    'Mg': [['^24Mg', '23.985', '78.99', [], True], ['^25Mg', '24.986', '10', [], False], ['^26Mg', '25.983', '11.01', [], False]],
+    'Al': [['^27Al', '26.982', '100', [], True]],
+    'Si': [['^28Si', '27.977', '92.223', [], True], ['^29Si', '28.976', '4.685', [], False], ['^30Si', '29.974', '3.092', [], True]],
+    'P': [['^31P', '30.974', '100', [], True]],
+    'S': [['^32S', '31.972', '94.99', [], True], ['^33S', '32.971', '0.75', [], False], ['^34S', '33.968', '4.25', [], False], ['^36S', '35.967', '0.01', [], False]],
+    'Cl': [['^35Cl', '34.969', '75.76', [], True], ['^37Cl', '36.966', '24.24', [], True]],
+    'Ar': [['^36Ar', '35.968', '0.3336', [], False], ['^38Ar', '37.963', '0.0629', [], False], ['^40Ar', '39.962', '99.6035', [], True]],
+    'K': [['^39K', '38.964', '93.2581', [], True], ['^40K', '39.964', '0.0117', [('1.248 x 10^9 y', 'β-'), ('', 'β+')], False], ['^41K', '40.962', '6.7302', [], False]],
+    'Ca': [['^40Ca', '39.963', '96.941', [('5.92 x 10^21 y', 'EC-EC')], True], ['^42Ca', '41.959', '0.647', [], False], ['^43Ca', '42.959', '0.135', [], False], ['^44Ca', '43.955', '2.086', [], False], ['^46Ca', '45.954', '0.004', [('> 0.4 x 10^16 y', 'β-β-')], False], ['^48Ca', '47.953', '0.187', [('4.4 x 10^19 y', 'β-β-'), ('> 7.1 x 10^19 y', 'β-')], False]],
+    'Sc': [['^45Sc', '44.956', '100', [], True]],
+    'Ti': [['^46Ti', '45.953', '8.25', [], False], ['^47Ti', '46.952', '7.44', [], False], ['^48Ti', '47.948', '73.72', [], True], ['^49Ti', '48.948', '5.41', [], False], ['^50Ti', '49.945', '5.18', [], False]],
+    'V': [['^50V', '49.947', '0.25', [('1.4 x 10^17 y', 'EC')], False], ['^51V', '50.944', '99.75', [], True]],
+    'Cr': [['^50Cr', '49.946', '4.345', [('> 1.3 x 10^18 y', 'β+EC')], False], ['^52Cr', '51.941', '83.789', [], True], ['^53Cr', '52.941', '9.501', [], False], ['^54Cr', '53.939', '2.365', [], False]],
+    'Mn': [['^55Mn', '54.938', '100', [], True]],
+    'Fe': [['^54Fe', '53.940', '5.845', [('> 3.1 x 10^22 y', 'EC-EC')], False], ['^56Fe', '55.935', '91.754', [], True], ['^57Fe', '56.935', '2.119', [], False], ['^58Fe', '57.933', '0.282', [], False]],
+    'Co': [['^59Co', '58.933', '100', [], True]],
+    'Ni': [['^58Ni', '57.935', '68.077', [('> 4 x 10^19 y', 'EC-EC')], True], ['^60Ni', '59.931', '26.223', [], False], ['^61Ni', '60.931', '1.1399', [], False], ['^62Ni', '61.928', '3.6346', [], False], ['^64Ni', '63.928', '0.9255', [], False]],
+    'Cu': [['^63Cu', '62.930', '69.15', [], True], ['^65Cu', '64.928', '30.85', [], False]],
+    'Zn': [['^64Zn', '63.929', '49.17', [('> 7 x 10^20 y', 'EC-β+')], True], ['^66Zn', '65.926', '27.73', [], False], ['^67Zn', '66.927', '4.04', [], False], ['^68Zn', '67.925', '18.45', [], False], ['^70Zn', '69.925', '0.61', [('> 2.3 x 10^16 y', 'β-β-')], False]],
+    'Ga': [['^69Ga', '68.926', '60.108', [], True], ['^71Ga', '70.925', '39.892', [('> 2.4 x 10^26 y', 'β-')], False]],
+    'Ge': [['^70Ge', '69.924', '20.57', [], False], ['^72Ge', '71.922', '27.45', [], False], ['^73Ge', '72.923', '7.75', [('> 1.8 x 10^23 y', 'β-')], True], ['^74Ge', '73.921', '36.5', [], True], ['^76Ge', '75.921', '7.73', [('1.6 X 10^21 y', 'β-β-')], False]],
+    'As': [['^75As', '74.922', '100', [], True]],
+    'Se': [['^74Se', '73.922', '0.89', [('> 5.5 x 10^18 y', 'EC-EC')], False], ['^76Se', '75.919', '9.37', [], False], ['^77Se', '76.920', '7.63', [], False], ['^78Se', '77.917', '23.77', [], False], ['^80Se', '79.917', '49.61', [], True], ['^82Se', '81.917', '8.73', [('> 9.5 x 10^19 y', 'β-β-')], False]],
+    'Br': [['^79Br', '78.918', '50.69', [], True], ['^81Br', '80.916', '49.31', [], False]],
+    'Kr': [['^78Kr', '77.920', '0.355', [('> 1.5 x 10^21 y', 'EC-EC')], False], ['^80Kr', '79.916', '2.286', [], False], ['^82Kr', '81.913', '11.593', [], False], ['^83Kr', '82.914', '11.5', [], False], ['^84Kr', '83.911', '56.987', [], True], ['^86Kr', '85.911', '17.279', [], False]],
+    'Rb': [['^85Rb', '84.912', '72.17', [], True], ['^87Rb', '86.909', '27.83', [('4.88 x 10^10 y', 'β-')], True]],
+    'Sr': [['^84Sr', '83.913', '0.56', [], False], ['^86Sr', '85.909', '9.86', [], True], ['^87Sr', '86.909', '7', [], True], ['^88Sr', '87.906', '82.58', [], True]],
+    'Y': [['^89Y', '88.906', '100', [], True]],
+    'Zr': [['^90Zr', '89.905', '51.45', [], True], ['^91Zr', '90.906', '11.22', [], False], ['^92Zr', '91.905', '17.15', [], True], ['^94Zr', '93.906', '17.38', [('> 10^17 y', 'β-β-')], True], ['^96Zr', '95.908', '2.8', [('2.3 x 10^19 y', 'β-β-'), ('> 1.7 x^18 y', 'β-')], False]],
+    'Nb': [['^93Nb', '92.906', '100', [], True]],
+    'Mo': [['^100Mo', '99.907', '9.82', [('6 x 10^20 y', 'β-β-')], False], ['^92Mo', '91.907', '14.53', [('> 3 x 10^17 y', 'β+-EC')], False], ['^94Mo', '93.905', '9.15', [], False], ['^95Mo', '94.906', '15.8', [], True], ['^96Mo', '95.905', '16.67', [], True], ['^97Mo', '96.906', '9.60', [], False], ['^98Mo', '97.905', '24.39', [], True]],
+    'Tc': [['^97Tc', '96.906', '', [('4.2 x 10^6 y', 'EC')], False], ['^98Tc', '97.907', '', [('6.6 x 10^6 y', 'β-'), ('', 'EC')], False], ['^99Tc', '98.906', '', [('2.13 x 10^5 y', 'β-')], False]],
+    'Ru': [['^100Ru', '99.904', '12.6', [], False], ['^101Ru', '100.906', '17.06', [], True], ['^102Ru', '101.904', '31.55', [], True], ['^104Ru', '103.905', '18.62', [], True], ['^96Ru', '95.908', '5.54', [('> 3.1 x 10^16 y', 'β+β+')], False], ['^98Ru', '97.905', '1.87', [], False], ['^99Ru', '98.906', '12.76', [], False]],
+    'Rh': [['^103Rh', '102.905', '100', [], True]],
+    'Pd': [['^102Pd', '101.906', '1.02', [], False], ['^104Pd', '103.904', '11.14', [], False], ['^105Pd', '104.905', '22.33', [], False], ['^106Pd', '105.903', '27.33', [], True], ['^108Pd', '107.904', '26.46', [], False], ['^110Pd', '109.905', '11.72', [], False]],
+    'Ag': [['^107Ag', '106.905', '51.839', [], True], ['^109Ag', '108.905', '48.161', [], False]],
+    'Cd': [['^106Cd', '105.906', '1.25', [('> 1.9 x 10^19 y', 'EC, EC')], False], ['^108Cd', '107.904', '0.89', [('> 4.1 x 10^17 y', 'EC EC')], False], ['^110Cd', '109.903', '12.49', [], False], ['^111Cd', '110.904', '12.8', [], False], ['^112Cd', '111.903', '24.13', [], False], ['^113Cd', '112.904', '12.22', [('8.04 x 10^15 y', 'β-β-')], False], ['^114Cd', '113.903', '28.73', [('> 1.3 x 10^18 y', 'β-β-')], True], ['^116Cd', '115.905', '7.49', [('3.8 x 10^19 y', 'β-β-')], False]],
+    'In': [['^115In', '114.904', '95.71', [('4.4 x 10^14 y', 'β-')], True]],
+    'Sn': [['^112Sn', '111.905', '0.97', [], False], ['^114Sn', '113.903', '0.66', [], False], ['^115Sn', '114.903', '0.34', [], False], ['^116Sn', '115.902', '14.54', [], False], ['^117Sn', '116.903', '7.68', [], False], ['^118Sn', '117.902', '24.22', [], False], ['^119Sn', '118.903', '8.59', [], False], ['^120Sn', '119.902', '32.58', [], True], ['^122Sn', '121.903', '4.63', [], False], ['^124Sn', '123.905', '5.79', [('> 2.2 x 10^18 y', 'β-β-')], False]],
+    'Sb': [['^121Sb', '120.904', '57.21', [], True], ['^123Sb', '122.904', '42.79', [], False]],
+    'Te': [['^120Te', '119.904', '0.09', [('1.9 x 10^17 y', 'β+EC')], False], ['^122Te', '121.903', '2.55', [], False], ['^123Te', '122.904', '0.89', [('> 9.2 x 10^16 y', 'EC')], False], ['^124Te', '123.903', '4.74', [], False], ['^125Te', '124.904', '7.07', [], False], ['^126Te', '125.903', '18.84', [], False], ['^128Te', '127.904', '31.74', [('2.2 x 10^24 y', 'β-β-')], False], ['^130Te', '129.906', '34.08', [('8 x 10^20 y', 'β-β-')], True]],
+    'I': [['^127I', '126.904', '100', [], True]],
+    'Xe': [['^124Xe', '123.906', '0.0952', [('> 10^17 y', 'β-β-')], False], ['^126Xe', '125.904', '0.089', [], False], ['^128Xe', '127.904', '1.9102', [], False], ['^129Xe', '128.905', '26.4006', [], False], ['^130Xe', '129.904', '4.071', [], False], ['^131Xe', '130.905', '21.2324', [], False], ['^132Xe', '131.904', '26.9086', [], True], ['^134Xe', '133.905', '10.4357', [('> 1.1 x 10^16 y', 'β-β-')], False], ['^136Xe', '135.907', '8.8573', [('> 8.5 x 10^21 y', 'β-β-')], False]],
+    'Cs': [['^133Cs', '132.905', '100', [], True]],
+    'Ba': [['^130Ba', '129.906', '0.106', [('2.2 x 10^21 y', 'β+β+')], False], ['^132Ba', '131.905', '0.101', [('1.3 x 10^21 y', 'EC EC')], False], ['^134Ba', '133.905', '2.417', [], False], ['^135Ba', '134.906', '6.592', [], False], ['^136Ba', '135.905', '7.854', [], False], ['^137Ba', '136.906', '11.232', [], False], ['^138Ba', '137.905', '71.698', [], True]],
+    'La': [['^138La', '137.907', '0.09', [('1.06 x 10^11 y', '')], False], ['^139La', '138.906', '99.91', [], True]],
+    'Ce': [['^136Ce', '135.907', '0.185', [('> 0.7 x 10^14 y', 'EC EC'), ('> 4.2 x 10^15 y', 'β- β-')], False], ['^138Ce', '137.906', '0.251', [('>3.7 x 10^14 y', 'EC EC')], False], ['^140Ce', '139.905', '88.45', [], True], ['^142Ce', '141.909', '11.114', [('> 1.6 x 10^17 y', 'β-β-')], False]],
+    'Pr': [['^141Pr', '140.908', '100', [], True]],
+    'Nd': [['^142Nd', '141.908', '27.2', [], True], ['^143Nd', '142.910', '12.2', [], False], ['^144Nd', '143.910', '23.8', [('2.1 x 10^15 y', 'a')], False], ['^145Nd', '144.913', '8.3', [], False], ['^146Nd', '145.913', '17.2', [], False], ['^148Nd', '147.917', '5.8', [], False], ['^150Nd', '149.921', '5.6', [('1.33 x 10^20 y', 'β-β-')], False]],
+    'Pm': [['^145Pm', '144.913', '', [('17.7 y', 'EC')], True], ['^147Pm', '146.915', '', [('2.623 y', 'β-')], True]],
+    'Sm': [['^144Sm', '143.912', '3.07', [], False], ['^147Sm', '146.915', '14.99', [('1.06 x 10^11 y', 'a')], False], ['^148Sm', '147.915', '11.24', [('7 x 10^15 y', 'a')], False], ['^149Sm', '148.917', '13.82', [('10^16 y', 'a')], False], ['^150Sm', '149.917', '7.38', [], False], ['^152Sm', '151.920', '26.75', [], True], ['^154Sm', '153.922', '22.75', [], False]],
+    'Eu': [['^151Eu', '150.920', '47.81', [('> 1.7x10^18 y', '')], False], ['^153Eu', '152.921', '52.19', [], True]],
+    'Gd': [['^152Gd', '151.920', '0.2', [], False], ['^154Gd', '153.921', '2.18', [], False], ['^155Gd', '154.923', '14.8', [], False], ['^156Gd', '155.922', '20.47', [], False], ['^157Gd', '156.924', '15.65', [], False], ['^158Gd', '157.924', '24.84', [], True], ['^160Gd', '159.927', '21.86', [('> 1.9 x 10^19 y', 'β-β-')], False]],
+    'Tb': [['^159Tb', '158.925', '100', [], True]],
+    'Dy': [['^156Dy', '155.924', '0.056', [], False], ['^158Dy', '157.924', '0.095', [], False], ['^160Dy', '159.925', '2.329', [], False], ['^161Dy', '160.927', '18.889', [], False], ['^162Dy', '161.927', '25.475', [], False], ['^163Dy', '162.929', '24.896', [], False], ['^164Dy', '163.929', '28.26', [], True]],
+    'Ho': [['^165Ho', '164.930', '100', [], True]],
+    'Er': [['^162Er', '161.929', '0.139', [], False], ['^164Er', '163.929', '1.601', [], False], ['^166Er', '165.930', '33.503', [], True], ['^167Er', '166.932', '22.869', [], False], ['^168Er', '167.932', '26.978', [], False], ['^170Er', '169.935', '14.91', [], False]],
+    'Tm': [['^169Tm', '168.934', '100', [], True]],
+    'Yb': [['^168Yb', '167.934', '0.12', [], False], ['^170Yb', '169.935', '2.98', [], False], ['^171Yb', '170.936', '14.09', [], False], ['^172Yb', '171.936', '21.68', [], True], ['^173Yb', '172.938', '16.10', [], True], ['^174Yb', '173.939', '32.03', [], True], ['^176Yb', '175.943', '13.00', [('10^26 y', 'β-β-')], False]],
+    'Lu': [['^175Lu', '174.941', '97.40', [], True], ['^176Lu', '175.943', '2.60', [('3.73 x 10^10 y', 'β-'), ('', 'β+'), ('', 'EC')], False]],
+    'Hf': [['^174Hf', '173.940', '0.16', [('2.0 x 10^15 y', '')], False], ['^176Hf', '175.941', '5.26', [], False], ['^177Hf', '176.943', '18.6', [], True], ['^178Hf', '177.944', '27.28', [], True], ['^179Hf', '178.946', '13.62', [], False], ['^180Hf', '179.947', '35.08', [], True]],
+    'Ta': [['^180Ta', '179.947', '0.012', [('3.65 x 10^16 y', ''), ('4.5 x 10^16 y', 'β-'), ('> 2.0 x 10^16 y', 'EC')], True], ['^181Ta', '180.948', '99.988', [], True]],
+    'W': [['^180W', '179.947', '0.12', [('1.8 x 10^18 y', 'α')], False], ['^182W', '181.948', '26.5', [('> 7.7 x 10^21 y', 'α')], True], ['^183W', '182.950', '14.31', [('> 4.1 x 10^21 y', 'α')], False], ['^184W', '183.951', '30.64', [('> 8.9 x 10^21 y', 'α')], True], ['^186W', '185.954', '28.43', [('> 8.2 x 10^21 y', 'α')], True]],
+    'Re': [['^185Re', '184.953', '37.4', [], False], ['^187Re', '186.956', '62.6', [('4.16 x 10^10 y', 'β-')], True]],
+    'Os': [['^184Os', '183.952', '0.02', [], False], ['^186Os', '185.954', '1.59', [('2 x 10^15 y', 'α')], False], ['^187Os', '186.956', '1.96', [], False], ['^188Os', '187.956', '13.24', [], False], ['^189Os', '188.958', '16.15', [], False], ['^190Os', '189.958', '26.26', [], False], ['^192Os', '191.961', '40.78', [], True]],
+    'Ir': [['^191Ir', '190.961', '37.3', [], False], ['^193Ir', '192.963', '62.7', [], True]],
+    'Pt': [['^190Pt', '189.960', '0.012', [('4.5 x 10^11 y', 'α')], False], ['^192Pt', '191.961', '0.782', [], False], ['^194Pt', '193.963', '32.86', [], False], ['^195Pt', '194.965', '33.78', [], True], ['^196Pt', '195.965', '25.21', [], False], ['^198Pt', '197.968', '7.356', [], False]],
+    'Au': [['^197Au', '196.967', '100', [], True], ['^198Au', '197.968', '', [('2.695 d', 'β-')], False]],
+    'Hg': [['^196Hg', '195.966', '0.15', [('> 2.5 x 10^18 y', 'α')], False], ['^198Hg', '197.967', '9.97', [], False], ['^199Hg', '198.968', '16.87', [], False], ['^200Hg', '199.968', '23.1', [], False], ['^201Hg', '200.970', '13.18', [], False], ['^202Hg', '201.971', '29.86', [], True], ['^204Hg', '203.973', '6.87', [], False]],
+    'Tl': [['^203Tl', '202.972', '29.52', [], False], ['^205Tl', '204.974', '70.48', [], True]],
+    'Pb': [['^204Pb', '203.973', '1.4', [], False], ['^206Pb', '205.974', '24.1', [], False], ['^207Pb', '206.976', '22.1', [], False], ['^208Pb', '207.977', '52.4', [('> 2 x 10^19 y', 'sf')], True]],
+    'Bi': [['^209Bi', '208.980', '100', [('1.9 x 10^19 y', 'α')], True]],
+    'Po': [['^209Po', '208.982', '', [('128 y', 'α')], True], ['^210Po', '209.983', '', [('138.4 d', 'α')], True]],
+    'At': [['^210At', '209.987', '', [('8.1 h', 'EC'), ('', 'α')], True], ['^211At', '210.987', '', [('7.21 h', 'EC'), ('', 'α')], True]],
+    'Rn': [['^211Rn', '210.991', '', [('14.6 h', 'β+,EC'), ('', 'α')], True], ['^220Rn', '220.011', '', [('55.6 s', 'α')], True], ['^222Rn', '222.018', '', [('3.823 d', 'α')], True]],
+    'Fr': [['^223Fr', '223.020', '', [('22.0 m', 'β-'), ('', 'α')], True]],
+    'Ra': [['^223Ra', '223.019', '', [('11.43 d', 'α')], False], ['^224Ra', '224.020', '', [('3.66 d', 'α')], False], ['^226Ra', '226.025', '', [('1599 y', 'α'), ('> 4 x 10^18 y', 'sf')], True], ['^228Ra', '228.031', '', [('5.76 y', 'β-'), ('', 'βf')], False]],
+    'Ac': [['^227Ac', '227.028', '', [('21.77 y', 'β-'), ('', 'α')], True]],
+    'Th': [['^230Th', '230.033', '', [('7.56 x 10^4 y', 'α'), ('> 2 x 10^18 y', 'sf')], True], ['^232Th', '232.038', '100', [('1.4 x 10^10 y', 'α'), ('1.2 x 10^21 y', 'sf')], True]],
+    'Pa': [['^231Pa', '231.036', '100', [('3.25 x 10^4 y', 'α'), ('> 2 x 10^17 y', 'sf')], True]],
+    'U': [['^233U', '233.040', '', [('1.590 x 10^5 y', 'α'), ('> 2.7 x 10^17 y', 'sf')], False], ['^234U', '234.041', '0.0054', [('2.453 x 10^5 y', 'α'), ('1.5 x 10^16 y', 'sf')], True], ['^235U', '235.044', '0.7204', [('7.03 x 10^8 y', 'α'), ('1.0 x 10^19 y', 'sf')], True], ['^236U', '236.046', '', [('2.342 x 10^7 y', 'α'), ('2.5 x 10^16 y', 'sf')], False], ['^238U', '238.051', '99.2742', [('8.2 x 10^15 y', 'sf')], True]],
+    'Np': [['^236Np', '236.047', '', [('1.55 x 10^5 y', 'EC'), ('', 'β-')], False], ['^237Np', '237.048', '', [('2.14 x 10^6 y', 'α'), ('1 x 10^18 y', 'sf')], True]],
+    'Pu': [['^238Pu', '238.050', '', [('87.7 y', 'α'), ('4.75 x 10^10 y', 'sf')], True], ['^239Pu', '239.052', '', [('2.410 x 10^4 y', 'α'), ('8 x 10^5 y', 'sf')], True], ['^240Pu', '240.054', '', [('6.56 x 10^3 y', 'α'), ('1.14 x 10^11 y', 'sf')], True], ['^241Pu', '241.057', '', [('14.33 y', 'β-'), ('', 'α'), ('> 6 x 10^16 y', 'sf')], False], ['^242Pu', '242.059', '', [('3.75 x 10^5 y', 'α'), ('6.77 x 10^10 y', 'sf')], False], ['^244Pu', '244.064', '', [('8.12 x 10^7 y', 'α'), ('6.6 x 10^10 y', 'sf')], False]],
+    'Am': [['^241Am', '241.057', '', [('432.7 y', 'α'), ('1.2 x 10^14 y', 'sf')], True], ['^243Am', '243.061', '', [('7.37 x 10^3 y', 'α'), ('2 x 10^14 y', 'sf')], True]],
+    'Cm': [['^243Cm', '243.061', '', [('29.1 y', 'α'), ('5.5 x 10^11 y', 'sf')], True], ['^244Cm', '244.063', '', [('18.1 y', 'α'), ('1.32 x 10^7 y', 'sf')], False], ['^245Cm', '245.065', '', [('8.48 x 10^3 y', 'α'), ('1.4 x 10^12 y', 'sf')], False], ['^246Cm', '246.067', '', [('4.76 x 10^3 y', 'α'), ('1.8 x 10^7 y', 'sf')], False], ['^247Cm', '247.070', '', [('1.56 x 10^7 y', 'α')], False], ['^248Cm', '248.072', '', [('3.48 x 10^5 y', 'α')], True]],
+    'Bk': [['^247Bk', '247.070', '', [('1.43 x 10^3 y', 'α')], True], ['^249Bk', '249.075', '', [('320 d', 'β'), ('', 'α'), ('1.8 x 10^9 y', 'sf')], True]],
+    'Cf': [['^249Cf', '249.075', '', [('351 y', 'α'), ('8 x 10^10 y', 'sf')], True], ['^250Cf', '250.076', '', [('13.1 y', 'α'), ('1.7 x 10^4 y', 'sf')], False], ['^251Cf', '251.080', '', [('9 x 10^2 y', 'α')], False], ['^252Cf', '252.082', '', [('2.65 y', 'α'), ('86 y', 'sf')], True]],
+    'Es': [['^252Es', '252.083', '', [('1.29 y', 'α'), ('', 'EC')], True]],
+    'Fm': [['^257Fm', '257.095', '', [('100.5 d', 'α'), ('', 'sf')], True]],
+    'Md': [['^258Md', '258.098', '', [('51.5 d', 'α'), ('', 'sf')], True], ['^260Md', '260.104', '', [('~ 27.8 d', 'sf')], True]],
+    'No': [['^259No', '259.101', '', [('58 m', 'α'), ('', 'EC'), ('', 'sf')], True]],
+    'Lr': [['^262Lr', '262.110', '', [('3.6 h', 'EC'), ('', 'sf')], True]],
+    'Rf': [['^265Rf', '265.117', '', [('~ 2 m', 'α')], True]],
+    'Db': [['^268Db', '268.126', '', [('1.2 d', 'fs, EC')], True]],
+    'Sg': [['^271Sg', '271.134', '', [('2 m', 'α'), ('', 'sf')], True]],
+    'Bh': [['^272Bh', '272.138', '', [('~ 10 s', 'α')], True]],
+    'Hs': [['^270Hs', '270.134', '', [('0.3 m', 'α')], True]],
+    'Mt': [['^276Mt', '276.152', '', [('~ 0.7 s', 'α')], True]],
+    'Ds': [['^281Ds', '281.165', '', [('13 s', 'sf')], True]],
+    'Rg': [['^280Rg', '280.165', '', [('~ 3.6 s', 'α')], True]],
+    'Cn': [['^285Cn', '285.177', '', [('~ 29 s', 'α')], True]],
+    'Nh': [['^284Nh', '284.179', '', [('~ 0.48 s', 'α')], False], ['^286Nh', '286.182', '', [], True]],
+    'Fl': [['^289Fl', '289.190', '', [('~ 2.1 s', 'α')], True]],
+    'Mc': [['^288Mc', '288.193', '', [('~ 0.09 s', 'α')], False], ['^289Mc', '289.194', '', [], True]],
+    'Lv': [['^293Lv', '293', '', [('0.06 s', 'α')], True]],
+    'Ts': [['^292Ts', '292.207', '', [], False], ['^294Ts', '294.210', '', [], True]],
+    'Og': [['^294Og', '294.214', '', [('0.9 s', 'α')], True]],
+}
+
+#: Everything else an element page carries: the "Supply risk" panel (relative supply risk,
+#: crustal abundance, recycling rate, substitutability, production concentration, reserve
+#: distribution, top three producers and reserve holders, political stability of each), the
+#: "Pressure and temperature data - advanced" panel (specific heat capacity, Young's, shear
+#: and bulk moduli), important oxidation states, the remaining prose of the page and the
+#: filename of its podcast. Merged into every record of ELEMENTS just below, so
+#: get('Fe')['relative_supply_risk'] works.
+ELEMENT_EXTRAS: Dict[str, Dict[str, Any]] = {
+    'H': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '14304', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Hydrogen.mp3'},
+    'He': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '5193', 'is_sublime': False, 'relative_supply_risk': 6.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 22.2, 'reserve_distribution': 21, 'top_producers': 'USA; Algeria; Russia', 'top_reserve_holders': 'USA; Qatar; Algeria', 'political_stability_producer': 56.6, 'political_stability_reserve_holder': '56.6', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Helium.mp3'},
+    'Li': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '11.1', 'specific_heat_capacity': '3582', 'is_sublime': False, 'relative_supply_risk': 6.7, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 62, 'reserve_distribution': 58, 'top_producers': 'Australia; Chile; China', 'top_reserve_holders': 'Chile; China; Australia', 'political_stability_producer': 74.5, 'political_stability_reserve_holder': '67.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Lithium.mp3'},
+    'Be': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '1825', 'is_sublime': False, 'relative_supply_risk': 8.1, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 85, 'reserve_distribution': None, 'top_producers': 'USA; China; Mozambique', 'top_reserve_holders': 'Unknown (likely USA)', 'political_stability_producer': 56.6, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Beryllium.mp3'},
+    'B': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '1026', 'is_sublime': False, 'relative_supply_risk': 4.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 33.6, 'reserve_distribution': None, 'top_producers': 'Turkey; USA; Chile', 'top_reserve_holders': 'Turkey; Russia; USA', 'political_stability_producer': 11.8, 'political_stability_reserve_holder': '11.8', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Boron.mp3'},
+    'C': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '542 (diamond);33 (graphite)', 'specific_heat_capacity': '709 (graphite)', 'is_sublime': True, 'relative_supply_risk': 5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': 'very versitile element many uses', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Carbon.mp3'},
+    'N': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '1040', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Nitrogen.mp3'},
+    'O': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '918', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Oxygen.mp3'},
+    'F': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '824', 'is_sublime': False, 'relative_supply_risk': 6.7, 'recycling_rate': '', 'substitutability': 'High', 'production_concentration': 56, 'reserve_distribution': 17, 'top_producers': 'China; Mexico; Mongolia', 'top_reserve_holders': 'South Africa; Mexico; China', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Fluorine.mp3'},
+    'Ne': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '1030', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Neon.mp3'},
+    'Na': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '6.3', 'specific_heat_capacity': '1228', 'is_sublime': False, 'relative_supply_risk': 4, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 24.3, 'reserve_distribution': None, 'top_producers': 'China; India; USA', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Sodium.mp3'},
+    'Mg': {'youngs_modulus': '44.7', 'shear_modulus': '17.3', 'bulk_modulus': '44.7', 'specific_heat_capacity': '1023', 'is_sublime': False, 'relative_supply_risk': 7.1, 'recycling_rate': '10–30', 'substitutability': 'High', 'production_concentration': 64, 'reserve_distribution': 26, 'top_producers': 'China; Russia; Turkey', 'top_reserve_holders': 'Russia; China; North Korea', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '18.4', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Magnesium.mp3'},
+    'Al': {'youngs_modulus': '70.3', 'shear_modulus': '26.1', 'bulk_modulus': '75.5', 'specific_heat_capacity': '897', 'is_sublime': False, 'relative_supply_risk': 4.8, 'recycling_rate': '>30', 'substitutability': 'Medium', 'production_concentration': 31, 'reserve_distribution': 26, 'top_producers': 'Australia; Brazil; China', 'top_reserve_holders': 'Guinea; Austrailia; Brazil', 'political_stability_producer': 74.5, 'political_stability_reserve_holder': '4.7', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Aluminium.mp3'},
+    'Si': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '100', 'specific_heat_capacity': '712', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Silicon.mp3'},
+    'P': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '10.9 (red); 4.9 (white)', 'specific_heat_capacity': '769', 'is_sublime': False, 'relative_supply_risk': 5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 38.5, 'reserve_distribution': 44.7, 'top_producers': 'China; Mexico; Morocco', 'top_reserve_holders': 'Morocco; China; USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '29.4', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Phosphorus.mp3'},
+    'S': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '7.7', 'specific_heat_capacity': '708', 'is_sublime': False, 'relative_supply_risk': 3.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 17.4, 'reserve_distribution': None, 'top_producers': 'China; USA; Canada', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Sulfur.mp3'},
+    'Cl': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '1.1 (liquid)', 'specific_heat_capacity': '479', 'is_sublime': False, 'relative_supply_risk': 4, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 24.3, 'reserve_distribution': None, 'top_producers': 'China; India; USA', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Chlorine.mp3'},
+    'Ar': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '520', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Argon.mp3'},
+    'K': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '3.1', 'specific_heat_capacity': '757', 'is_sublime': False, 'relative_supply_risk': 4.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 20.9, 'reserve_distribution': 61.1, 'top_producers': 'Canada; Russia; Belarus', 'top_reserve_holders': 'Canada; Russia; Belarus', 'political_stability_producer': 81.1, 'political_stability_reserve_holder': '81.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Potassium.mp3'},
+    'Ca': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '17.2', 'specific_heat_capacity': '647', 'is_sublime': False, 'relative_supply_risk': 5.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 65.2, 'reserve_distribution': None, 'top_producers': 'China; USA; India', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Calcium.mp3'},
+    'Sc': {'youngs_modulus': '74.4', 'shear_modulus': '29.1', 'bulk_modulus': '56.6', 'specific_heat_capacity': '568', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Scandium.mp3'},
+    'Ti': {'youngs_modulus': '115.7', 'shear_modulus': '43.8', 'bulk_modulus': '', 'specific_heat_capacity': '524', 'is_sublime': False, 'relative_supply_risk': 4.8, 'recycling_rate': '>30', 'substitutability': 'Medium', 'production_concentration': 21, 'reserve_distribution': 29, 'top_producers': 'Canada; Australia; South Africa', 'top_reserve_holders': 'China; Australia; India', 'political_stability_producer': 81.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Titanium.mp3'},
+    'V': {'youngs_modulus': '127.6', 'shear_modulus': '46.7', 'bulk_modulus': '158.0', 'specific_heat_capacity': '489', 'is_sublime': False, 'relative_supply_risk': 6.7, 'recycling_rate': '<10', 'substitutability': 'Low', 'production_concentration': 34, 'reserve_distribution': 36, 'top_producers': 'South Africa; China; Russia', 'top_reserve_holders': 'China; Russia; South Africa', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Vanadium.mp3'},
+    'Cr': {'youngs_modulus': '279.1', 'shear_modulus': '115.4', 'bulk_modulus': '160.1', 'specific_heat_capacity': '449', 'is_sublime': False, 'relative_supply_risk': 6.2, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 37, 'reserve_distribution': 46, 'top_producers': 'South Africa; Kazakhstan; India', 'top_reserve_holders': 'Kazakhstan; South Africa; India', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '61.8', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Chromium.mp3'},
+    'Mn': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '118', 'specific_heat_capacity': '479', 'is_sublime': False, 'relative_supply_risk': 5.7, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 33, 'reserve_distribution': 24, 'top_producers': 'China; South Africa; Australia', 'top_reserve_holders': 'South Africa; Ukraine; Brazil', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Manganese.mp3'},
+    'Fe': {'youngs_modulus': '211.4 (soft); 152.3 (cast)', 'shear_modulus': '81.6 (soft); 60.0 (cast)', 'bulk_modulus': '169.8', 'specific_heat_capacity': '449', 'is_sublime': False, 'relative_supply_risk': 5.2, 'recycling_rate': '>30', 'substitutability': 'Medium', 'production_concentration': 41, 'reserve_distribution': 21, 'top_producers': 'China; Australia; Brazil', 'top_reserve_holders': 'Australia; Brazil; Russia', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Iron.mp3'},
+    'Co': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '421', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'Medium', 'production_concentration': 67, 'reserve_distribution': 45, 'top_producers': 'DRC; China; Zambia', 'top_reserve_holders': 'DRC; Australia; Cuba', 'political_stability_producer': 2.8, 'political_stability_reserve_holder': '2.8', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Cobalt.mp3'},
+    'Ni': {'youngs_modulus': '199.5 (soft): 219.2 (hard)', 'shear_modulus': '76.0 (soft): 83.9 (hard)', 'bulk_modulus': '177.3 (soft); 187.6 (hard)', 'specific_heat_capacity': '444', 'is_sublime': False, 'relative_supply_risk': 6.2, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 17, 'reserve_distribution': 36, 'top_producers': 'Russia; Indonesia; Philippines', 'top_reserve_holders': 'Australia; New Caledonia; Brazil', 'political_stability_producer': 18.4, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Nickel.mp3'},
+    'Cu': {'youngs_modulus': '129.8', 'shear_modulus': '48.3', 'bulk_modulus': '137.8', 'specific_heat_capacity': '385', 'is_sublime': False, 'relative_supply_risk': 4.3, 'recycling_rate': '>30', 'substitutability': 'Low', 'production_concentration': 34, 'reserve_distribution': 28, 'top_producers': 'Chile; Peru; China', 'top_reserve_holders': 'Chile; Peru; Australia', 'political_stability_producer': 67.5, 'political_stability_reserve_holder': '67.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Copper.mp3'},
+    'Zn': {'youngs_modulus': '108.4', 'shear_modulus': '43.4', 'bulk_modulus': '72.0', 'specific_heat_capacity': '388', 'is_sublime': False, 'relative_supply_risk': 4.8, 'recycling_rate': '>30', 'substitutability': 'Low', 'production_concentration': 30, 'reserve_distribution': 22, 'top_producers': 'China; Australia; Peru', 'top_reserve_holders': 'Australia; China; Peru', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Zinc.mp3'},
+    'Ga': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '373', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '<10', 'substitutability': 'Medium', 'production_concentration': 54, 'reserve_distribution': None, 'top_producers': 'China; Germany; Kazakhstan', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Gallium.mp3'},
+    'Ge': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '320', 'is_sublime': False, 'relative_supply_risk': 8.1, 'recycling_rate': '<10', 'substitutability': 'Medium', 'production_concentration': 67, 'reserve_distribution': None, 'top_producers': 'China; Russia; Germany (likely)', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Germanium.mp3'},
+    'As': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '22', 'specific_heat_capacity': '329', 'is_sublime': True, 'relative_supply_risk': 7.6, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 64, 'reserve_distribution': None, 'top_producers': 'China; Chile; Kazakhstan', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Arsenic.mp3'},
+    'Se': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '8.3', 'specific_heat_capacity': '321', 'is_sublime': False, 'relative_supply_risk': 7.1, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 35, 'reserve_distribution': 22, 'top_producers': 'Japan; Germany; Belgium', 'top_reserve_holders': 'Russia; Chile; Peru', 'political_stability_producer': 76.9, 'political_stability_reserve_holder': '18.4', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Selenium.mp3'},
+    'Br': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '1.9', 'specific_heat_capacity': '474', 'is_sublime': False, 'relative_supply_risk': 7, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 44.2, 'reserve_distribution': 63.6, 'top_producers': 'USA; China; Israel', 'top_reserve_holders': 'USA; China; Spain', 'political_stability_producer': 56.6, 'political_stability_reserve_holder': '56.6', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Bromine.mp3'},
+    'Kr': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '248', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Krypton.mp3'},
+    'Rb': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '2.5', 'specific_heat_capacity': '363', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Rubidium.mp3'},
+    'Sr': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '306', 'is_sublime': False, 'relative_supply_risk': 8.6, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 83, 'reserve_distribution': 100, 'top_producers': 'China; Spain; Mexico', 'top_reserve_holders': 'China', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Strontium.mp3'},
+    'Y': {'youngs_modulus': '63.5', 'shear_modulus': '25.6', 'bulk_modulus': '41.2', 'specific_heat_capacity': '298', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Yttrium.mp3'},
+    'Zr': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '278', 'is_sublime': False, 'relative_supply_risk': 5.7, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 39, 'reserve_distribution': 40, 'top_producers': 'Australia; South Africa; China', 'top_reserve_holders': 'Australia; South Africa; Ukraine', 'political_stability_producer': 74.5, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Zirconium.mp3'},
+    'Nb': {'youngs_modulus': '104.9', 'shear_modulus': '37.5', 'bulk_modulus': '', 'specific_heat_capacity': '265', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'Medium', 'production_concentration': 98, 'reserve_distribution': 97, 'top_producers': 'Brazil; Canada', 'top_reserve_holders': 'Brazil; Canada', 'political_stability_producer': 48.1, 'political_stability_reserve_holder': '48.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Niobium.mp3'},
+    'Mo': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '231', 'specific_heat_capacity': '251', 'is_sublime': False, 'relative_supply_risk': 8.6, 'recycling_rate': '10–30', 'substitutability': 'High', 'production_concentration': 40, 'reserve_distribution': 43, 'top_producers': 'China; USA; Chile', 'top_reserve_holders': 'China; USA; Chile', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Molybdenum.mp3'},
+    'Tc': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Technetium.mp3'},
+    'Ru': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '238', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Ruthenium.mp3'},
+    'Rh': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '243', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Rhodium.mp3'},
+    'Pd': {'youngs_modulus': '46', 'shear_modulus': '18', 'bulk_modulus': '33', 'specific_heat_capacity': '244', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Palladium.mp3'},
+    'Ag': {'youngs_modulus': '82.7', 'shear_modulus': '30.3', 'bulk_modulus': '103.6', 'specific_heat_capacity': '235', 'is_sublime': False, 'relative_supply_risk': 6.2, 'recycling_rate': '>30', 'substitutability': 'Low', 'production_concentration': 19, 'reserve_distribution': 23, 'top_producers': 'Mexico; Peru; China', 'top_reserve_holders': 'Peru; Poland: Chile', 'political_stability_producer': 22.6, 'political_stability_reserve_holder': '20.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Silver.mp3'},
+    'Cd': {'youngs_modulus': '49.9', 'shear_modulus': '19.2', 'bulk_modulus': '41.6', 'specific_heat_capacity': '231', 'is_sublime': False, 'relative_supply_risk': 6.7, 'recycling_rate': '10–30', 'substitutability': 'Low', 'production_concentration': 32, 'reserve_distribution': 20, 'top_producers': 'China; Republic of Korea; Japan', 'top_reserve_holders': 'India; China; Australia', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '10.8', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Cadmium.mp3'},
+    'In': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '233', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '<10', 'substitutability': 'Low', 'production_concentration': 53, 'reserve_distribution': None, 'top_producers': 'China; Republic of Korea; Japan', 'top_reserve_holders': '', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Indium.mp3'},
+    'Sn': {'youngs_modulus': '49.9', 'shear_modulus': '18.4', 'bulk_modulus': '58.2', 'specific_heat_capacity': '227', 'is_sublime': False, 'relative_supply_risk': 6.7, 'recycling_rate': '>30', 'substitutability': '', 'production_concentration': 46, 'reserve_distribution': 31, 'top_producers': 'China; Indonesia; Peru', 'top_reserve_holders': 'China; Indonesia; Brazil', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Tin.mp3'},
+    'Sb': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '42', 'specific_heat_capacity': '207', 'is_sublime': False, 'relative_supply_risk': 9, 'recycling_rate': '<10', 'substitutability': 'Medium', 'production_concentration': 88, 'reserve_distribution': 53, 'top_producers': 'China; Bolivia; Tajikistan', 'top_reserve_holders': 'China; Russia; Bolivia', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Antimony.mp3'},
+    'Te': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '202', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Tellurium.mp3'},
+    'I': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '7.7', 'specific_heat_capacity': '214', 'is_sublime': False, 'relative_supply_risk': 6.5, 'recycling_rate': '', 'substitutability': '', 'production_concentration': 59.7, 'reserve_distribution': 66.7, 'top_producers': 'Chile; Japan; USA', 'top_reserve_holders': 'Chile; Japan; USA', 'political_stability_producer': 67.5, 'political_stability_reserve_holder': '67.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Iodine.mp3'},
+    'Xe': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '158', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Xenon.mp3'},
+    'Cs': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '1.6', 'specific_heat_capacity': '242', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Caesium.mp3'},
+    'Ba': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '204', 'is_sublime': False, 'relative_supply_risk': 8.1, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 44, 'reserve_distribution': 42, 'top_producers': 'China; India; USA', 'top_reserve_holders': 'China; India; Algeria', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Barium.mp3'},
+    'La': {'youngs_modulus': '36.6', 'shear_modulus': '14.3', 'bulk_modulus': '27.9', 'specific_heat_capacity': '195', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Lanthanum.mp3'},
+    'Ce': {'youngs_modulus': '33.6', 'shear_modulus': '13.5', 'bulk_modulus': '21.5', 'specific_heat_capacity': '192', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Cerium.mp3'},
+    'Pr': {'youngs_modulus': '37.3', 'shear_modulus': '14.8', 'bulk_modulus': '28.8', 'specific_heat_capacity': '193', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Praseodymium.mp3'},
+    'Nd': {'youngs_modulus': '41.4', 'shear_modulus': '16.3', 'bulk_modulus': '31.8', 'specific_heat_capacity': '190', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Neodymium.mp3'},
+    'Pm': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Promethium.mp3'},
+    'Sm': {'youngs_modulus': '49.7', 'shear_modulus': '19.5', 'bulk_modulus': '37.8', 'specific_heat_capacity': '196', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Samarium.mp3'},
+    'Eu': {'youngs_modulus': '18.2', 'shear_modulus': '7.9', 'bulk_modulus': '8.3', 'specific_heat_capacity': '182', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Europium.mp3'},
+    'Gd': {'youngs_modulus': '54.8', 'shear_modulus': '21.8', 'bulk_modulus': '37.9', 'specific_heat_capacity': '235', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Gadolinium.mp3'},
+    'Tb': {'youngs_modulus': '55.7', 'shear_modulus': '22.1', 'bulk_modulus': '38.7', 'specific_heat_capacity': '182', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Terbium.mp3'},
+    'Dy': {'youngs_modulus': '61.4', 'shear_modulus': '24.7', 'bulk_modulus': '40.5', 'specific_heat_capacity': '173', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Dysprosium.mp3'},
+    'Ho': {'youngs_modulus': '64.8', 'shear_modulus': '26.3', 'bulk_modulus': '40.2', 'specific_heat_capacity': '165', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Holmium.mp3'},
+    'Er': {'youngs_modulus': '69.9', 'shear_modulus': '28.3', 'bulk_modulus': '44.4', 'specific_heat_capacity': '168', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Erbium.mp3'},
+    'Tm': {'youngs_modulus': '74', 'shear_modulus': '30.5', 'bulk_modulus': '44.5', 'specific_heat_capacity': '160', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Thulium.mp3'},
+    'Yb': {'youngs_modulus': '23.9', 'shear_modulus': '9.9', 'bulk_modulus': '30.5', 'specific_heat_capacity': '155', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Ytterbium.mp3'},
+    'Lu': {'youngs_modulus': '68.6', 'shear_modulus': '27.2', 'bulk_modulus': '47.6', 'specific_heat_capacity': '154', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '<10', 'substitutability': 'High', 'production_concentration': 97, 'reserve_distribution': 50, 'top_producers': 'China; Russia; Malaysia', 'top_reserve_holders': 'China; CIS Countries (inc. Russia); USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Lutetium.mp3'},
+    'Hf': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '144', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Hafnium.mp3'},
+    'Ta': {'youngs_modulus': '185.7', 'shear_modulus': '69.2', 'bulk_modulus': '', 'specific_heat_capacity': '140', 'is_sublime': False, 'relative_supply_risk': 7.1, 'recycling_rate': '<10', 'substitutability': 'Medium', 'production_concentration': 25, 'reserve_distribution': 54, 'top_producers': 'Brazil; Rwanda; China', 'top_reserve_holders': 'Brazil; Australia; Mozambique', 'political_stability_producer': 48.1, 'political_stability_reserve_holder': '48.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Tantalum.mp3'},
+    'W': {'youngs_modulus': '411.0', 'shear_modulus': '160.6', 'bulk_modulus': '311.0', 'specific_heat_capacity': '132', 'is_sublime': False, 'relative_supply_risk': 9.5, 'recycling_rate': '10–30', 'substitutability': 'High', 'production_concentration': 84, 'reserve_distribution': 61, 'top_producers': 'China; Russia; Bolivia', 'top_reserve_holders': 'China; Russia; USA', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Tungsten.mp3'},
+    'Re': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '137', 'is_sublime': False, 'relative_supply_risk': 6.2, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 51, 'reserve_distribution': 52, 'top_producers': 'Chile; USA; Poland', 'top_reserve_holders': 'Chile; USA; Russia', 'political_stability_producer': 67.5, 'political_stability_reserve_holder': '67.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Rhenium.mp3'},
+    'Os': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '130', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Osmium.mp3'},
+    'Ir': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '131', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Iridium.mp3'},
+    'Pt': {'youngs_modulus': '168.0', 'shear_modulus': '61.0', 'bulk_modulus': '228.0', 'specific_heat_capacity': '133', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '>30', 'substitutability': 'High', 'production_concentration': 60, 'reserve_distribution': 95, 'top_producers': 'South Africa; Russia; Zimbabwe', 'top_reserve_holders': 'South Africa; Russia; USA', 'political_stability_producer': 44.3, 'political_stability_reserve_holder': '44.3', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Platinum.mp3'},
+    'Au': {'youngs_modulus': '78.0', 'shear_modulus': '27.0', 'bulk_modulus': '217.0', 'specific_heat_capacity': '129', 'is_sublime': False, 'relative_supply_risk': 5.7, 'recycling_rate': '>30', 'substitutability': '', 'production_concentration': 13, 'reserve_distribution': 15, 'top_producers': 'China; Australia; USA', 'top_reserve_holders': 'Australia; South Africa; Russia', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Gold.mp3'},
+    'Hg': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '25', 'specific_heat_capacity': '140', 'is_sublime': False, 'relative_supply_risk': 8.6, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 74, 'reserve_distribution': 29, 'top_producers': 'China; Kyrgzstan; Chile', 'top_reserve_holders': 'Mexico; China; Kyrgzstan', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '22.6', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Mercury.mp3'},
+    'Tl': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '43', 'specific_heat_capacity': '129', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Thallium.mp3'},
+    'Pb': {'youngs_modulus': '16.1', 'shear_modulus': '5.59', 'bulk_modulus': '45.8', 'specific_heat_capacity': '130', 'is_sublime': False, 'relative_supply_risk': 6.2, 'recycling_rate': '>30', 'substitutability': '', 'production_concentration': 44, 'reserve_distribution': 34, 'top_producers': 'China; Australia; USA', 'top_reserve_holders': 'Australia; China; Russia', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Lead.mp3'},
+    'Bi': {'youngs_modulus': '31.9', 'shear_modulus': '12.0', 'bulk_modulus': '31.3', 'specific_heat_capacity': '122', 'is_sublime': False, 'relative_supply_risk': 9, 'recycling_rate': '<10', 'substitutability': '', 'production_concentration': 42, 'reserve_distribution': 75, 'top_producers': 'China; Mexico; Japan', 'top_reserve_holders': 'China; Peru; Mexico', 'political_stability_producer': 24.1, 'political_stability_reserve_holder': '24.1', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Bismuth.mp3'},
+    'Po': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Polonium.mp3'},
+    'At': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Astatine.mp3'},
+    'Rn': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '94', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Radon.mp3'},
+    'Fr': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Francium.mp3'},
+    'Ra': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Radium.mp3'},
+    'Ac': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '120', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Actinium.mp3'},
+    'Th': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '118', 'is_sublime': False, 'relative_supply_risk': 7.6, 'recycling_rate': '', 'substitutability': 'High', 'production_concentration': 80, 'reserve_distribution': 31, 'top_producers': 'India; Brazil; Malaysia', 'top_reserve_holders': 'USA; Australia; India', 'political_stability_producer': 10.8, 'political_stability_reserve_holder': '56.6', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Thorium.mp3'},
+    'Pa': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Protactinium.mp3'},
+    'U': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '116', 'is_sublime': False, 'relative_supply_risk': 5.7, 'recycling_rate': '', 'substitutability': 'High', 'production_concentration': 33, 'reserve_distribution': 31, 'top_producers': 'Kazakhstan; Canada; Australia', 'top_reserve_holders': 'Australia; Kazakhstan; Canada', 'political_stability_producer': 61.8, 'political_stability_reserve_holder': '74.5', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Uranium.mp3'},
+    'Np': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Neptunium.mp3'},
+    'Pu': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Plutonium.mp3'},
+    'Am': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Americium.mp3'},
+    'Cm': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Curium.mp3'},
+    'Bk': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Berkelium.mp3'},
+    'Cf': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Californium.mp3'},
+    'Es': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Einsteinium.mp3'},
+    'Fm': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Fermium.mp3'},
+    'Md': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Mendelevium.mp3'},
+    'No': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Nobelium.mp3'},
+    'Lr': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Lawrencium.mp3'},
+    'Rf': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Rutherfordium.mp3'},
+    'Db': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Dubnium.mp3'},
+    'Sg': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Seaborgium.mp3'},
+    'Bh': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Bohrium.mp3'},
+    'Hs': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Hassium.mp3'},
+    'Mt': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Meitnerium.mp3'},
+    'Ds': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Darmstadtium.mp3'},
+    'Rg': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Roentgenium.mp3'},
+    'Cn': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Copernicium.mp3'},
+    'Nh': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': ''},
+    'Fl': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Flerovium.mp3'},
+    'Mc': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': ''},
+    'Lv': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Livermorium.mp3'},
+    'Ts': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': ''},
+    'Og': {'youngs_modulus': '', 'shear_modulus': '', 'bulk_modulus': '', 'specific_heat_capacity': '', 'is_sublime': False, 'relative_supply_risk': None, 'recycling_rate': '', 'substitutability': '', 'production_concentration': None, 'reserve_distribution': None, 'top_producers': '', 'top_reserve_holders': '', 'political_stability_producer': None, 'political_stability_reserve_holder': '', 'important_oxidation_states': '', 'uses_highlights': '', 'application': '', 'general_information': '', 'ca_observation': '', 'source': '', 'podcast_audio': 'Ununoctium.mp3'},
+}
+
+for _element in ELEMENTS:
+    _element.update(ELEMENT_EXTRAS[_element['symbol']])
+    _element['ionisation_energies'] = IONISATION_ENERGIES.get(_element['symbol'], ())
+    _element['isotopes'] = ISOTOPES.get(_element['symbol'], ())
+    _element['specific_heat_capacity'] = _element['molar_heat_capacity']
+#: fields the element records gained from the element pages
+ADDED_FIELDS: Tuple[str, ...] = tuple(sorted(set(ELEMENT_EXTRAS['H']) | {'ionisation_energies', 'isotopes', 'specific_heat_capacity'}))
+
+#: the page's fact box printed as the two-column pairs it actually uses
+FACT_BOX_PAIRS: Tuple[Tuple[str, str], ...] = (
+    ('group_label', 'melting_point'), ('period', 'boiling_point'),
+    ('block', 'density'), ('number', 'mass'),
+    ('state', 'key_isotopes'), ('electron_configuration', 'cas_number'),
+    ('chemspider_id', ''),
+)
+#: the section headings of an element page, in the order the page shows them
+PAGE_SECTIONS: Tuple[str, ...] = ('Fact box', 'Uses and properties', 'History', 'Atomic data',
+                                  'Oxidation states and isotopes', 'Supply risk',
+                                  'Pressure and temperature data - advanced', 'Podcasts', 'Video',
+                                  'Resources', 'References')
 
 
 if __name__ == "__main__":  # pragma: no cover
