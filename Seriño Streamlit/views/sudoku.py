@@ -364,13 +364,13 @@ def _base_indigo_css() -> str:
         border-color: #FDA4AF;
         box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
     }
-    /* Zero gaps & padding inside the 9x9 board container */
+    /* Solid divider background inside the 9x9 board container */
     .st-key-sdk_grid_box {
         border-radius: 10px;
         overflow: hidden;
         border: 3px solid #E2E8FF;
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-        background: #1C2341;
+        background: #E2E8FF;
     }
     .st-key-sdk_grid_box [data-testid='stVerticalBlock'] {
         gap: 0 !important;
@@ -473,19 +473,20 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            # Explicit 3x3 borders on every cell key so nothing is clipped by Streamlit nesting
-            b_top = "3px solid #E2E8FF" if r in (3, 6) else ("1px solid #4A5785" if r > 0 else "none")
-            b_left = "3px solid #E2E8FF" if c in (3, 6) else ("1px solid #4A5785" if c > 0 else "none")
+            row_gap = "4px" if r in (3, 6) else "1px"
+            col_gap = "4px" if c in (3, 6) else "1px"
+            margin_top = row_gap if r > 0 else "0px"
+            margin_left = col_gap if c > 0 else "0px"
 
             font_size = "10.5px" if has_notes else "21px"
             line_height = "1.08" if has_notes else "1.0"
 
             cell_rules.append(
+                f".st-key-{key}{{margin-top:{margin_top} !important;margin-left:{margin_left} !important;}}"
                 f".st-key-{key} [data-testid='stButton'] button{{"
                 f"background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
-                f"border-top:{b_top} !important;border-left:{b_left} !important;"
-                f"border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;height:54px !important;min-height:54px !important;"
+                f"border:none !important;border-radius:0 !important;"
+                f"height:54px !important;min-height:54px !important;"
                 f"padding:0 !important;margin:0 !important;box-shadow:none !important;"
                 f"transition:background 0.12s ease !important;}}"
                 f".st-key-{key} [data-testid='stButton'] button:hover{{"
