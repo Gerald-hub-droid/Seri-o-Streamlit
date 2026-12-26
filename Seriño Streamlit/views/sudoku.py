@@ -214,24 +214,61 @@ def _base_css() -> str:
     header[data-testid="stHeader"]{z-index:100 !important;}
     .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 14px 0;letter-spacing:-0.02em;}
 
-    /* Anchor countdown overlay strictly inside the board column */
-    .st-key-sdk_board_col{position:relative !important;border-radius:14px !important;overflow:hidden !important;}
-    .st-key-sdk_board_col > [data-testid="stVerticalBlock"]{position:relative !important;gap:0 !important;}
-    .st-key-sdk_countdown_slot{
-        position:absolute !important;inset:0 !important;z-index:40 !important;
-        pointer-events:none !important;margin:0 !important;padding:0 !important;
+    /* Lock countdown strictly to the center of the 9x9 board */
+    .st-key-sdk_board_col,
+    .st-key-sdk_board_col > [data-testid="stVerticalBlock"],
+    .st-key-sdk_grid_box{
+        position:relative !important;
+        border-radius:14px !important;
+        overflow:hidden !important;
+    }
+    .st-key-sdk_board_col > [data-testid="stVerticalBlock"]{gap:0 !important;}
+    .st-key-sdk_grid_box{
+        border:2px solid #64748B;
+        background:#13182C;
+        box-shadow:0 12px 28px rgba(0,0,0,0.35);
+    }
+    .st-key-sdk_grid_box [data-testid='stVerticalBlock'],
+    .st-key-sdk_grid_box [data-testid='stHorizontalBlock']{gap:0 !important;margin:0 !important;}
+    .st-key-sdk_grid_box [data-testid='stColumn']{padding:0 !important;margin:0 !important;}
+
+    .st-key-sdk_countdown_slot,
+    .st-key-sdk_countdown_slot > div,
+    .st-key-sdk_countdown_slot [data-testid="stMarkdown"]{
+        position:absolute !important;
+        inset:0 !important;
+        width:100% !important;
+        height:100% !important;
+        z-index:40 !important;
+        pointer-events:none !important;
+        margin:0 !important;
+        padding:0 !important;
     }
     .sdk-countdown-overlay{
-        width:100%;height:100%;
-        display:flex;flex-direction:column;align-items:center;justify-content:center;
-        background:#13182C;border-radius:14px;
+        width:100%;
+        height:100%;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        text-align:center;
+        background:#13182C;
+        border-radius:14px;
     }
-    .sdk-countdown-num{font-size:76px;font-weight:800;color:#FFFFFF;line-height:1;text-shadow:0 6px 24px rgba(0,0,0,0.45);}
-    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#E2E8F0;margin-top:8px;}
+    .sdk-countdown-num{
+        font-size:76px;
+        font-weight:800;
+        color:#FFFFFF;
+        line-height:1;
+        text-shadow:0 6px 24px rgba(0,0,0,0.45);
+    }
+    .sdk-countdown-sub{
+        font-size:18px;
+        font-weight:600;
+        color:#E2E8F0;
+        margin-top:8px;
+    }
 
-    .st-key-sdk_grid_box{border:2px solid #64748B;border-radius:14px;overflow:hidden;background:#13182C;box-shadow:0 12px 28px rgba(0,0,0,0.35);}
-    .st-key-sdk_grid_box [data-testid='stVerticalBlock'],.st-key-sdk_grid_box [data-testid='stHorizontalBlock']{gap:0 !important;margin:0 !important;}
-    .st-key-sdk_grid_box [data-testid='stColumn']{padding:0 !important;margin:0 !important;}
     .sdk-stat-card{background:#182038;border:1px solid #2D395E;border-radius:14px;padding:11px 14px;margin-bottom:9px;}
     .sdk-stat-label{font-size:12px;font-weight:600;color:#94A3B8;margin-bottom:2px;}
     .sdk-stat-val{font-size:21px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1;}
@@ -354,10 +391,10 @@ def render_sudoku():
         overlay_slot = st.empty()
         if countdown > 0:
             overlay_slot.markdown(
-                f'<div class="sdk-countdown-slot"><div class="sdk-countdown-overlay">'
+                f'<div class="sdk-countdown-overlay">'
                 f'<div class="sdk-countdown-num">{countdown}</div>'
                 f'<div class="sdk-countdown-sub">Starting in</div>'
-                f'</div></div>',
+                f'</div>',
                 unsafe_allow_html=True,
             )
         with st.container(key="sdk_grid_box"):
