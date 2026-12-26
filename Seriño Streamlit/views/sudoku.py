@@ -30,18 +30,14 @@ st.markdown(
         margin-bottom: 22px;
         color: white;
     ">
+        <h2 style="margin:0 0 8px 0; color:white;">
+            🔢 Sudoku Corner
+        </h2>
+        <p style="margin:0; color:#d6e5fa;">
+            Train your concentration, reasoning, and problem-solving skills.
+        </p>
+    </div>
     """,
-    unsafe_allow_html=True,
-)
-
-st.markdown("## 🔢 Sudoku Corner")
-
-st.markdown(
-    "Train your concentration, reasoning, and problem-solving skills."
-)
-
-st.markdown(
-    "</div>",
     unsafe_allow_html=True,
 )
 
@@ -85,6 +81,8 @@ html, body {
 }
 
 .game-card {
+    position: relative;
+    overflow: hidden;
     width: 100%;
     max-width: 1050px;
     margin: 0 auto;
@@ -94,6 +92,59 @@ html, body {
     border-radius: 22px;
     color: var(--text);
     box-shadow: 0 12px 35px rgba(0,0,0,.16);
+}
+
+/* COUNTDOWN OVERLAY */
+
+.countdown-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 17, 39, 0.96);
+    border-radius: 20px;
+}
+
+.countdown-overlay.active {
+    display: flex;
+}
+
+.countdown-content {
+    text-align: center;
+}
+
+.countdown-label {
+    color: #c1cbe0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.countdown-number {
+    font-size: clamp(90px, 18vw, 150px);
+    font-weight: 900;
+    color: #a5b4fc;
+    text-shadow: 0 0 35px rgba(129, 140, 248, 0.7);
+    animation: countdownPop 0.65s ease;
+}
+
+@keyframes countdownPop {
+    0% {
+        transform: scale(0.35);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 .game-title {
@@ -479,6 +530,13 @@ html, body {
 
 <div class="game-card">
 
+    <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-content">
+            <div class="countdown-label">Get ready</div>
+            <div class="countdown-number" id="countdownNumber">3</div>
+        </div>
+    </div>
+
     <h1 class="game-title">Indigo Hour</h1>
 
     <div class="game-layout">
@@ -590,9 +648,12 @@ html, body {
     let mistakes = 0;
     let noteMode = false;
     let gameOver = false;
-    let startedAt = Date.now();
+    let startedAt = null;
     let difficulty = "Medium";
     let timerInterval = null;
+    let countdownInterval = null;
+    let countdownTimeout = null;
+    let countdownActive = false;
 
     const boardElement = document.getElementById("board");
     const numberPad = document.getElementById("numberPad");
@@ -611,6 +672,9 @@ html, body {
     const difficultyButton = document.getElementById("difficultyButton");
     const difficultyMenu = document.getElementById("difficultyMenu");
     const difficultySelect = document.getElementById("difficultySelect");
+
+    const countdownOverlay = document.getElementById("countdownOverlay");
+    const countdownNumber = document.getElementById("countdownNumber");
 
 
     // -----------------------------------------------------
@@ -784,6 +848,69 @@ html, body {
 
 
     // -----------------------------------------------------
+    // COUNTDOWN
+    // -----------------------------------------------------
+
+    function startCountdown() {
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
+
+        if (countdownTimeout) {
+            clearTimeout(countdownTimeout);
+            countdownTimeout = null;
+        }
+
+        countdownActive = true;
+
+        let count = 3;
+
+        countdownOverlay.classList.add("active");
+        countdownNumber.textContent = count;
+        countdownNumber.style.animation = "none";
+        void countdownNumber.offsetWidth;
+        countdownNumber.style.animation = "countdownPop 0.65s ease";
+
+        countdownInterval = setInterval(() => {
+            count--;
+
+            if (count > 0) {
+                countdownNumber.textContent = count;
+
+                countdownNumber.style.animation = "none";
+                void countdownNumber.offsetWidth;
+                countdownNumber.style.animation = "countdownPop 0.65s ease";
+            } else {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+
+                countdownNumber.textContent = "GO!";
+
+                countdownNumber.style.animation = "none";
+                void countdownNumber.offsetWidth;
+                countdownNumber.style.animation = "countdownPop 0.65s ease";
+
+                countdownTimeout = setTimeout(() => {
+                    countdownOverlay.classList.remove("active");
+
+                    startedAt = Date.now();
+
+                    if (timerInterval) {
+                        clearInterval(timerInterval);
+                    }
+
+                    timerInterval = setInterval(updateTimer, 1000);
+
+                    countdownActive = false;
+                    countdownTimeout = null;
+                }, 600);
+            }
+        }, 1000);
+    }
+
+
+    // -----------------------------------------------------
     // GAME INITIALIZATION
     // -----------------------------------------------------
 
@@ -806,20 +933,24 @@ html, body {
         mistakes = 0;
         noteMode = false;
         gameOver = false;
-        startedAt = Date.now();
+        startedAt = null;
+
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
 
         difficultySelect.value = difficulty;
         difficultyLabel.textContent = difficulty.toUpperCase();
 
         notesButton.classList.remove("active");
 
+        timerElement.textContent = "00:00";
+
         hideMessage();
         renderAll();
-        updateTimer();
 
-        if (timerInterval) clearInterval(timerInterval);
-
-        timerInterval = setInterval(updateTimer, 1000);
+        startCountdown();
     }
 
 
@@ -836,10 +967,14 @@ html, body {
 
                 cell.type = "button";
                 cell.className = "cell";
-                cell.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}`);
+                cell.setAttribute(
+                    "aria-label",
+                    `Row ${r + 1}, column ${c + 1}`
+                );
 
                 const value = values[r][c];
                 const isGiven = puzzle[r][c] !== 0;
+
                 const isSelected = selected &&
                     selected.row === r &&
                     selected.col === c;
@@ -888,10 +1023,9 @@ html, body {
                 }
 
                 cell.addEventListener("click", () => {
-                    if (gameOver) return;
+                    if (gameOver || countdownActive) return;
 
                     selected = { row: r, col: c };
-
                     renderAll();
                 });
 
@@ -923,7 +1057,7 @@ html, body {
                 <span class="count">${remaining} remaining</span>
             `;
 
-            button.disabled = gameOver || remaining === 0;
+            button.disabled = gameOver || countdownActive || remaining === 0;
 
             button.addEventListener("click", () => enterNumber(n));
 
@@ -959,8 +1093,10 @@ html, body {
     // -----------------------------------------------------
 
     function enterNumber(number) {
-        if (gameOver || !selected) {
-            if (!selected) showMessage("Select a cell first.", "info");
+        if (gameOver || countdownActive || !selected) {
+            if (!selected && !countdownActive) {
+                showMessage("Select a cell first.", "info");
+            }
             return;
         }
 
@@ -992,6 +1128,12 @@ html, body {
 
             if (isPuzzleComplete()) {
                 gameOver = true;
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
                 showMessage(
                     `Congratulations! You solved the puzzle in ${timerElement.textContent}.`,
                     "success"
@@ -1002,6 +1144,12 @@ html, body {
 
             if (mistakes >= 3) {
                 gameOver = true;
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
                 showMessage(
                     "Game over! You reached the maximum of three mistakes. Start a new game to try again.",
                     "error"
@@ -1018,7 +1166,7 @@ html, body {
     }
 
     function clearSelected() {
-        if (gameOver || !selected) return;
+        if (gameOver || countdownActive || !selected) return;
 
         const r = selected.row;
         const c = selected.col;
@@ -1033,14 +1181,17 @@ html, body {
     }
 
     function toggleNotes() {
-        if (gameOver) return;
+        if (gameOver || countdownActive) return;
 
         noteMode = !noteMode;
 
         notesButton.classList.toggle("active", noteMode);
 
         if (noteMode) {
-            showMessage("Notes mode is active. Select a number to add or remove a note.", "info");
+            showMessage(
+                "Notes mode is active. Select a number to add or remove a note.",
+                "info"
+            );
         } else {
             hideMessage();
         }
@@ -1052,7 +1203,7 @@ html, body {
     // -----------------------------------------------------
 
     document.addEventListener("keydown", function (event) {
-        if (gameOver) return;
+        if (gameOver || countdownActive) return;
 
         if (event.key >= "1" && event.key <= "9") {
             enterNumber(Number(event.key));
@@ -1127,7 +1278,7 @@ html, body {
     }
 
     function updateTimer() {
-        if (gameOver) return;
+        if (gameOver || startedAt === null) return;
 
         const elapsed = Math.floor((Date.now() - startedAt) / 1000);
 
