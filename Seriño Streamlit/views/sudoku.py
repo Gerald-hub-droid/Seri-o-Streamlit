@@ -1,13 +1,14 @@
 
-"""Sudoku Corner - Offline Sudoku game for The Engineer's Hub."""
-
 import random
 import time
-
 import streamlit as st
 
 from core.ui import setup_page
 
+
+# =========================================================
+# PAGE SETUP
+# =========================================================
 
 setup_page(
     "sudoku",
@@ -22,12 +23,9 @@ setup_page(
 # =========================================================
 
 def get_candidates(board, row, col):
-    """Return all valid numbers for a cell."""
-
     used = set(board[row])
 
-    for r in range(9):
-        used.add(board[r][col])
+    used.update(board[r][col] for r in range(9))
 
     box_row = (row // 3) * 3
     box_col = (col // 3) * 3
@@ -36,68 +34,73 @@ def get_candidates(board, row, col):
         for c in range(box_col, box_col + 3):
             used.add(board[r][c])
 
-    return set(range(1, 10)) - used
+    return [
+        number for number in range(1, 10)
+        if number not in used
+    ]
 
 
-def find_empty_cell(board):
-    """Find the empty cell with the fewest possible candidates."""
-
+def find_best_empty(board):
     best_cell = None
     best_candidates = None
 
     for row in range(9):
         for col in range(9):
             if board[row][col] == 0:
-                options = get_candidates(board, row, col)
+                candidates = get_candidates(board, row, col)
 
-                if best_candidates is None or len(options) < len(best_candidates):
+                if not candidates:
+                    return row, col, []
+
+                if best_candidates is None or len(candidates) < len(best_candidates):
                     best_cell = (row, col)
-                    best_candidates = options
+                    best_candidates = candidates
 
-                if len(options) <= 1:
-                    return best_cell, best_candidates
+                    if len(candidates) == 1:
+                        return row, col, candidates
 
-    return best_cell, best_candidates
+    if best_cell is None:
+        return None
+
+    return best_cell[0], best_cell[1], best_candidates
 
 
-def solve_board(board):
-    """Solve a Sudoku board using backtracking."""
+def solve_board(board, randomize=False):
+    empty = find_best_empty(board)
 
-    cell, options = find_empty_cell(board)
-
-    if cell is None:
+    if empty is None:
         return True
 
-    if not options:
-        return False
+    row, col, candidates = empty
 
-    row, col = cell
+    if randomize:
+        random.shuffle(candidates)
 
-    for number in options:
+    for number in candidates:
         board[row][col] = number
 
-        if solve_board(board):
+        if solve_board(board, randomize):
             return True
 
-    board[row][col] = 0
+        board[row][col] = 0
+
     return False
 
 
 def count_solutions(board, limit=2):
-    """Count solutions, stopping at the specified limit."""
+    empty = find_best_empty(board)
 
-    cell, options = find_empty_cell(board)
-
-    if cell is None:
+    if empty is None:
         return 1
 
-    if not options:
+    row, col, candidates = empty
+
+    if not candidates:
         return 0
 
-    row, col = cell
     total = 0
 
-    for number in options:
+    for number in candidates:
         board[row][col] = number
 
         total += count_solutions(board, limit - total)
@@ -111,69 +114,48 @@ def count_solutions(board, limit=2):
 
 
 def generate_solution():
-    """Generate a complete valid Sudoku solution."""
-
     board = [[0 for _ in range(9)] for _ in range(9)]
-
-    fill_board(board)
-
+    solve_board(board, randomize=True)
     return board
 
 
-def fill_board(board):
-    """Fill an empty board using randomized backtracking."""
-
-    cell, options = find_empty_cell(board)
-
-    if cell is None:
-        return True
-
-    if not options:
-        return False
-
-    row, col = cell
-    options = list(options)
-    random.shuffle(options)
-
-    for number in options:
-        board[row][col] = number
-
-        if fill_board(board):
-            return True
-
-    board[row][col] = 0
-    return False
-
-
 def generate_puzzle(difficulty):
-    """Generate a puzzle with exactly one solution."""
-
     solution = generate_solution()
-    puzzle = [row[:] for row in solution]
 
-    removal_targets = {
+    puzzle = [
+        row[:] for row in solution
+    ]
+
+    holes_by_difficulty = {
         "Easy": 35,
         "Medium": 45,
         "Hard": 52,
     }
 
-    target = removal_targets[difficulty]
-    cells = [(r, c) for r in range(9) for c in range(9)]
+    target_holes = holes_by_difficulty[difficulty]
 
-    random.shuffle(cells)
+    positions = [
+        (row, col)
+        for row in range(9)
+        for col in range(9)
+    ]
+
+    random.shuffle(positions)
 
     removed = 0
 
-    for row, col in cells:
-        if removed >= target:
+    for row, col in positions:
+        if removed >= target_holes:
             break
 
         original = puzzle[row][col]
         puzzle[row][col] = 0
 
-        test_board = [r[:] for r in puzzle]
+        test_board = [
+            line[:] for line in puzzle
+        ]
 
-        if count_solutions(test_board, limit=2) == 1:
+        if count_solutions(test_board) == 1:
             removed += 1
         else:
             puzzle[row][col] = original
@@ -185,28 +167,17 @@ def generate_puzzle(difficulty):
 # SESSION STATE
 # =========================================================
 
-CELL_KEYS = [
-    f"sdk_cell_{row}_{col}"
-    for row in range(9)
-    for col in range(9)
-]
-
-
-def start_new_game():
-    """Create a new puzzle and reset the game."""
-
-    difficulty = st.session_state.get(
-        "sdk_difficulty_picker", "Easy"
-    )
-
-    puzzle, solution = generate_puzzle(difficulty)
+def initialize_game():
+    puzzle, solution = generate_puzzle("Medium")
 
     st.session_state.sdk_puzzle = puzzle
     st.session_state.sdk_solution = solution
-    st.session_state.sdk_difficulty = difficulty
-    st.session_state.sdk_started = time.monotonic()
+    st.session_state.sdk_difficulty = "Medium"
+    st.session_state.sdk_started = time.time()
     st.session_state.sdk_revealed = False
     st.session_state.sdk_completed = False
+    st.session_state.sdk_incorrect = 0
+    st.session_state.sdk_empty = 0
 
     for row in range(9):
         for col in range(9):
@@ -214,88 +185,9 @@ def start_new_game():
             st.session_state[key] = puzzle[row][col]
 
 
-def get_player_board():
-    """Read the current player entries."""
-
-    return [
-        [
-            int(st.session_state.get(f"sdk_cell_{row}_{col}", 0))
-            for col in range(9)
-        ]
-        for row in range(9)
-    ]
-
-
-def give_hint():
-    """Fill one empty cell with its correct answer."""
-
-    if st.session_state.sdk_revealed:
-        return
-
-    board = get_player_board()
-    solution = st.session_state.sdk_solution
-    puzzle = st.session_state.sdk_puzzle
-
-    empty_cells = [
-        (row, col)
-        for row in range(9)
-        for col in range(9)
-        if board[row][col] == 0 and puzzle[row][col] == 0
-    ]
-
-    if empty_cells:
-        row, col = random.choice(empty_cells)
-        st.session_state[f"sdk_cell_{row}_{col}"] = solution[row][col]
-
-
-def reveal_solution():
-    """Reveal the complete solution."""
-
-    solution = st.session_state.sdk_solution
-
-    for row in range(9):
-        for col in range(9):
-            st.session_state[f"sdk_cell_{row}_{col}"] = solution[row][col]
-
-    st.session_state.sdk_revealed = True
-
-
-def check_answers():
-    """Check the current board."""
-
-    board = get_player_board()
-    solution = st.session_state.sdk_solution
-
-    incorrect = []
-    empty = []
-
-    for row in range(9):
-        for col in range(9):
-            value = board[row][col]
-
-            if value == 0:
-                empty.append((row, col))
-            elif value != solution[row][col]:
-                incorrect.append((row, col))
-
-    st.session_state.sdk_incorrect = len(incorrect)
-    st.session_state.sdk_empty = len(empty)
-
-    if not incorrect and not empty:
-        st.session_state.sdk_completed = True
-
-
-# Initialize game
 if "sdk_puzzle" not in st.session_state:
-    st.session_state.sdk_difficulty_picker = "Easy"
-    start_new_game()
+    initialize_game()
 
-if "sdk_incorrect" not in st.session_state:
-    st.session_state.sdk_incorrect = 0
-
-if "sdk_empty" not in st.session_state:
-    st.session_state.sdk_empty = 0
-    
 if "sdk_completed" not in st.session_state:
     st.session_state.sdk_completed = False
 
@@ -307,6 +199,116 @@ if "sdk_incorrect" not in st.session_state:
 
 if "sdk_empty" not in st.session_state:
     st.session_state.sdk_empty = 0
+
+if "sdk_started" not in st.session_state:
+    st.session_state.sdk_started = time.time()
+
+if "sdk_difficulty_picker" not in st.session_state:
+    st.session_state.sdk_difficulty_picker = st.session_state.sdk_difficulty
+
+
+# =========================================================
+# GAME CALLBACKS
+# =========================================================
+
+def start_new_game():
+    difficulty = st.session_state.get(
+        "sdk_difficulty_picker",
+        "Medium"
+    )
+
+    puzzle, solution = generate_puzzle(difficulty)
+
+    st.session_state.sdk_puzzle = puzzle
+    st.session_state.sdk_solution = solution
+    st.session_state.sdk_difficulty = difficulty
+    st.session_state.sdk_started = time.time()
+    st.session_state.sdk_revealed = False
+    st.session_state.sdk_completed = False
+    st.session_state.sdk_incorrect = 0
+    st.session_state.sdk_empty = 0
+
+    for row in range(9):
+        for col in range(9):
+            key = f"sdk_cell_{row}_{col}"
+            st.session_state[key] = puzzle[row][col]
+
+
+def get_player_board():
+    board = []
+
+    for row in range(9):
+        current_row = []
+
+        for col in range(9):
+            key = f"sdk_cell_{row}_{col}"
+            value = st.session_state.get(key, 0)
+
+            current_row.append(int(value or 0))
+
+        board.append(current_row)
+
+    return board
+
+
+def give_hint():
+    if st.session_state.sdk_completed:
+        return
+
+    player_board = get_player_board()
+    solution = st.session_state.sdk_solution
+
+    available = []
+
+    for row in range(9):
+        for col in range(9):
+            if st.session_state.sdk_puzzle[row][col] == 0:
+                if player_board[row][col] != solution[row][col]:
+                    available.append((row, col))
+
+    if not available:
+        return
+
+    row, col = random.choice(available)
+
+    key = f"sdk_cell_{row}_{col}"
+    st.session_state[key] = solution[row][col]
+
+
+def reveal_solution():
+    solution = st.session_state.sdk_solution
+
+    for row in range(9):
+        for col in range(9):
+            key = f"sdk_cell_{row}_{col}"
+            st.session_state[key] = solution[row][col]
+
+    st.session_state.sdk_revealed = True
+    st.session_state.sdk_completed = True
+
+
+def check_answers():
+    player_board = get_player_board()
+    solution = st.session_state.sdk_solution
+
+    incorrect = 0
+    empty = 0
+
+    for row in range(9):
+        for col in range(9):
+            value = player_board[row][col]
+
+            if value == 0:
+                empty += 1
+            elif value != solution[row][col]:
+                incorrect += 1
+
+    st.session_state.sdk_incorrect = incorrect
+    st.session_state.sdk_empty = empty
+
+    if incorrect == 0 and empty == 0:
+        st.session_state.sdk_completed = True
+
 
 # =========================================================
 # PAGE HEADER
@@ -349,29 +351,30 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
 # =========================================================
-# GAME SETTINGS
+# GAME CONTROLS
 # =========================================================
 
 st.markdown("### Game Settings")
 
-settings_col, button_col = st.columns([2, 1])
+control_col1, control_col2 = st.columns([2, 1])
 
-with settings_col:
+with control_col1:
     st.selectbox(
         "Difficulty",
         ["Easy", "Medium", "Hard"],
         key="sdk_difficulty_picker",
     )
 
-with button_col:
+with control_col2:
     st.markdown("<div style='height: 28px'></div>", unsafe_allow_html=True)
 
     st.button(
         "＋ New Game",
         key="sdk_new_game",
-        use_container_width=True,
         type="primary",
+        use_container_width=True,
         on_click=start_new_game,
     )
 
@@ -380,57 +383,78 @@ with button_col:
 # GAME INFORMATION
 # =========================================================
 
-board = get_player_board()
-solution = st.session_state.sdk_solution
-puzzle = st.session_state.sdk_puzzle
+elapsed = int(time.time() - st.session_state.sdk_started)
 
-elapsed = int(time.monotonic() - st.session_state.sdk_started)
-minutes, seconds = divmod(elapsed, 60)
+minutes = elapsed // 60
+seconds = elapsed % 60
 
-filled_cells = sum(
-    value != 0
-    for row in board
-    for value in row
-)
+metric1, metric2, metric3 = st.columns(3)
 
-mistakes = sum(
-    board[row][col] != 0
-    and board[row][col] != solution[row][col]
-    for row in range(9)
-    for col in range(9)
-)
+with metric1:
+    st.metric(
+        "Difficulty",
+        st.session_state.sdk_difficulty,
+    )
 
-m1, m2, m3 = st.columns(3)
+with metric2:
+    st.metric(
+        "Elapsed Time",
+        f"{minutes:02d}:{seconds:02d}",
+    )
 
-m1.metric("Difficulty", st.session_state.sdk_difficulty)
-m2.metric("Filled Cells", f"{filled_cells}/81")
-m3.metric("Mistakes", mistakes)
+with metric3:
+    filled = sum(
+        1
+        for row in get_player_board()
+        for value in row
+        if value != 0
+    )
 
-st.caption(f"Elapsed time: {minutes:02d}:{seconds:02d}")
+    st.metric(
+        "Filled Cells",
+        f"{filled}/81",
+    )
+
+
+st.divider()
 
 
 # =========================================================
-# BLACK AND WHITE SUDOKU BOARD
+# BOARD STYLING
 # =========================================================
 
 cell_css = []
 
 for row in range(9):
     for col in range(9):
-        key = f"sdk_cell_{row}_{col}"
-        fixed = bool(st.session_state.sdk_puzzle[row][col])
-        value = st.session_state.get(key, 0)
 
-        background = "#E5E5E5" if fixed else "#FFFFFF"
-        text_color = "#111111" if fixed else "#000000"
+        fixed = bool(st.session_state.sdk_puzzle[row][col])
+
+        background = "#DCDCDC" if fixed else "#FFFFFF"
+        text_color = "#000000"
 
         right_border = (
-            "3px solid #000000" if col in (2, 5)
+            "3px solid #000000"
+            if col in (2, 5)
             else "1px solid #555555"
         )
+
         bottom_border = (
-            "3px solid #000000" if row in (2, 5)
+            "3px solid #000000"
+            if row in (2, 5)
             else "1px solid #555555"
+        )
+
+        left_border = (
+            "1px solid #000000"
+            if col == 0
+            else "none"
+        )
+
+        top_border = (
+            "1px solid #000000"
+            if row == 0
+            else "none"
         )
 
         cell_css.append(f"""
@@ -438,8 +462,11 @@ for row in range(9):
             background: {background} !important;
             border-right: {right_border} !important;
             border-bottom: {bottom_border} !important;
+            border-left: {left_border} !important;
+            border-top: {top_border} !important;
             padding: 3px !important;
             border-radius: 0 !important;
+            min-width: 0 !important;
         }}
 
         .st-key-sdk_wrap_{row}_{col} [data-testid="stNumberInput"] {{
@@ -470,144 +497,214 @@ for row in range(9):
         }}
         """)
 
-st.markdown(f"""
-<style>
-.st-key-sdk_board_container {{
-    background: #FFFFFF !important;
-    border: 4px solid #000000 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    max-width: 850px !important;
-    margin: 0 auto !important;
-}}
 
-.st-key-sdk_board_container [data-testid="stHorizontalBlock"] {{
-    gap: 0 !important;
-}}
+st.markdown(
+    f"""
+    <style>
+    .st-key-sdk_board_container {{
+        background: #FFFFFF !important;
+        border: 4px solid #000000 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 850px !important;
+        margin: 0 auto !important;
+    }}
 
-{''.join(cell_css)}
-</style>
-""", unsafe_allow_html=True)
+    .st-key-sdk_board_container [data-testid="stHorizontalBlock"] {{
+        gap: 0 !important;
+    }}
+
+    {''.join(cell_css)}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # =========================================================
 # SUDOKU BOARD
 # =========================================================
 
+st.markdown(
+    """
+    <h3 style="text-align:center; color:inherit; margin-bottom:18px;">
+        Sudoku Puzzle
+    </h3>
+    """,
+    unsafe_allow_html=True,
+)
+
 with st.container(key="sdk_board_container"):
+
     for row in range(9):
+
         columns = st.columns(9, gap=None)
 
         for col in range(9):
+
             key = f"sdk_cell_{row}_{col}"
             fixed = bool(st.session_state.sdk_puzzle[row][col])
 
             with columns[col]:
+
                 with st.container(key=f"sdk_wrap_{row}_{col}"):
+
                     st.number_input(
                         f"Row {row + 1}, Column {col + 1}",
                         min_value=0,
                         max_value=9,
                         step=1,
                         key=key,
-                        disabled=fixed,
+                        disabled=fixed or st.session_state.sdk_completed,
                         label_visibility="collapsed",
                     )
+
+
+# =========================================================
+# BOARD LEGEND
+# =========================================================
+
+st.markdown(
+    """
+    <div style="
+        display:flex;
+        justify-content:center;
+        gap:24px;
+        flex-wrap:wrap;
+        margin:18px 0;
+        font-size:14px;
+    ">
+        <span>
+            <span style="
+                display:inline-block;
+                width:14px;
+                height:14px;
+                background:#DCDCDC;
+                border:1px solid #000;
+                vertical-align:middle;
+                margin-right:6px;
+            "></span>
+            Original numbers
+        </span>
+
+        <span>
+            <span style="
+                display:inline-block;
+                width:14px;
+                height:14px;
+                background:#FFFFFF;
+                border:1px solid #000;
+                vertical-align:middle;
+                margin-right:6px;
+            "></span>
+            Your entries
+        </span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 # =========================================================
 # GAME ACTIONS
 # =========================================================
 
-st.markdown("### Game Actions")
+st.divider()
+
+st.markdown("### Puzzle Actions")
 
 action1, action2, action3 = st.columns(3)
 
 with action1:
     st.button(
-        "✓ Check Answers",
+        "💡 Give Hint",
+        key="sdk_hint",
         use_container_width=True,
-        on_click=check_answers,
-        disabled=st.session_state.sdk_revealed,
+        disabled=st.session_state.sdk_completed,
+        on_click=give_hint,
     )
 
 with action2:
     st.button(
-        "💡 Get a Hint",
+        "✓ Check Answers",
+        key="sdk_check",
         use_container_width=True,
-        on_click=give_hint,
-        disabled=st.session_state.sdk_revealed,
+        disabled=st.session_state.sdk_completed,
+        on_click=check_answers,
     )
 
 with action3:
     st.button(
         "👁 Reveal Solution",
+        key="sdk_reveal",
         use_container_width=True,
+        disabled=st.session_state.sdk_completed,
         on_click=reveal_solution,
-        disabled=st.session_state.sdk_revealed,
     )
 
 
 # =========================================================
-# RESULTS
+# GAME RESULTS
 # =========================================================
 
 if st.session_state.sdk_completed:
-    st.success(
-        f"🎉 Congratulations! You solved the puzzle in "
-        f"{minutes:02d}:{seconds:02d}!"
-    )
 
-elif st.session_state.sdk_revealed:
-    st.warning(
-        "The solution has been revealed. Start a new game to play again."
-    )
+    if st.session_state.sdk_revealed:
+
+        st.warning(
+            "The solution has been revealed. Start a new game to play again."
+        )
+
+    else:
+
+        st.success(
+            "🎉 Congratulations! You successfully completed the Sudoku puzzle!"
+        )
 
 elif st.session_state.sdk_incorrect > 0:
+
     st.error(
-        f"{st.session_state.sdk_incorrect} incorrect cell(s) found. "
-        "Review your answers and try again."
+        f"You have {st.session_state.sdk_incorrect} incorrect entries. "
+        f"Please review your answers."
     )
 
 elif st.session_state.sdk_empty > 0:
+
     st.info(
-        f"Your filled cells are correct! "
-        f"{st.session_state.sdk_empty} cell(s) remaining."
+        f"You still have {st.session_state.sdk_empty} empty cells."
     )
 
 
 # =========================================================
-# SUDOKU RULES
+# HOW TO PLAY
 # =========================================================
 
 with st.expander("📖 How to Play Sudoku"):
 
     st.markdown(
         """
-        ### Objective
+        **Objective**
 
-        Complete the 9 × 9 grid using the numbers 1 through 9.
+        Fill the 9×9 grid with numbers from 1 to 9.
 
-        ### Rules
+        **Rules**
 
-        1. Each row must contain numbers 1–9 without repetition.
-        2. Each column must contain numbers 1–9 without repetition.
-        3. Each 3 × 3 box must contain numbers 1–9 without repetition.
-        4. Fixed numbers cannot be changed.
-        5. Every generated puzzle has exactly one solution.
+        1. Every row must contain numbers 1–9 without repetition.
+        2. Every column must contain numbers 1–9 without repetition.
+        3. Every 3×3 square must contain numbers 1–9 without repetition.
+        4. Original puzzle numbers cannot be changed.
 
-        ### Difficulty
+        **Difficulty Levels**
 
-        | Difficulty | Empty cells |
-        |---|---:|
-        | Easy | 35 |
-        | Medium | 45 |
-        | Hard | 52 |
+        - **Easy:** Fewer missing numbers.
+        - **Medium:** Moderate challenge.
+        - **Hard:** More missing numbers and greater difficulty.
 
-        ### Game Controls
+        **Controls**
 
         - **New Game:** Generates a new puzzle.
+        - **Give Hint:** Fills one incorrect or empty cell.
         - **Check Answers:** Checks your current entries.
-        - **Get a Hint:** Reveals one correct empty cell.
-        - **Reveal Solution:** Displays the complete solution.
+        - **Reveal Solution:** Displays the completed puzzle.
         """
     )
