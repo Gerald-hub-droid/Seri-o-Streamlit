@@ -7,8 +7,6 @@ from core.ui import setup_page
 from core.element_data import (
     ELEMENTS,
     CATEGORY_COLORS,
-    LANTHANIDES,
-    ACTINIDES,
     search_elements,
 )
 
@@ -32,7 +30,6 @@ setup_page(
 if "pt_selected_element" not in st.session_state:
     st.session_state.pt_selected_element = 1
 
-
 if "pt_search" not in st.session_state:
     st.session_state.pt_search = ""
 
@@ -44,122 +41,254 @@ if "pt_search" not in st.session_state:
 st.markdown(
     """
     <style>
+
+    /* -----------------------------------------------------
+       USE MORE OF THE AVAILABLE SCREEN
+    ----------------------------------------------------- */
+
+    .main .block-container {
+        max-width: 100% !important;
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    [data-testid="stMainBlockContainer"] {
+        max-width: 100% !important;
+    }
+
+    /* Reduce vertical spacing between Streamlit blocks */
+    [data-testid="stVerticalBlock"] {
+        gap: 0.55rem !important;
+    }
+
+    /* Reduce horizontal gaps between the 18 table columns */
+    [data-testid="stHorizontalBlock"] {
+        gap: 0.18rem !important;
+    }
+
+    /* -----------------------------------------------------
+       HERO
+    ----------------------------------------------------- */
+
     .pt-hero {
         background: linear-gradient(120deg, #173e58, #176b72);
-        padding: 25px 28px;
-        border-radius: 18px;
-        margin-bottom: 22px;
+        padding: 17px 22px;
+        border-radius: 14px;
+        margin-bottom: 10px;
         color: white;
     }
 
     .pt-hero h1 {
         color: white;
-        font-size: 30px;
-        margin: 0 0 8px 0;
+        font-size: 25px;
+        margin: 0 0 5px 0;
     }
 
     .pt-hero p {
         color: #d4f0ed;
         margin: 0;
-        font-size: 14px;
+        font-size: 13px;
     }
 
+    /* -----------------------------------------------------
+       SECTION HEADINGS
+    ----------------------------------------------------- */
+
     .pt-section-title {
-        font-size: 19px;
+        font-size: 17px;
         font-weight: 750;
-        margin: 20px 0 12px 0;
+        margin: 9px 0 5px 0;
         color: inherit;
     }
 
-    .pt-detail-symbol {
-        font-size: 55px;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .pt-detail-name {
-        font-size: 23px;
+    .pt-series-label {
+        font-size: 10px;
         font-weight: 750;
-        margin-top: 8px;
+        opacity: .75;
+        padding: 2px 0;
+        margin-top: 3px;
+        letter-spacing: .5px;
     }
 
-    .pt-detail-number {
-        font-size: 13px;
-        opacity: .75;
+    /* -----------------------------------------------------
+       ELEMENT TILES
+    ----------------------------------------------------- */
+
+    [class*="st-key-element_"] {
+        min-width: 0 !important;
     }
+
+    [class*="st-key-element_"] button {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 54px !important;
+        height: 54px !important;
+        padding: 2px 0 !important;
+        margin: 0 !important;
+        border-radius: 5px !important;
+        border-width: 1px !important;
+        font-size: 9px !important;
+        line-height: 1.05 !important;
+        white-space: pre-line !important;
+        overflow: hidden !important;
+    }
+
+    [class*="st-key-element_"] button p {
+        font-size: 9px !important;
+        line-height: 1.05 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    [class*="st-key-element_"] button:hover {
+        filter: brightness(1.2);
+        transform: translateY(-1px);
+        transition: .12s ease;
+    }
+
+    /* -----------------------------------------------------
+       FILTERS
+    ----------------------------------------------------- */
+
+    [data-testid="stSelectbox"],
+    [data-testid="stTextInput"] {
+        margin-bottom: 0 !important;
+    }
+
+    .pt-filter-note {
+        font-size: 11px;
+        opacity: .7;
+        margin: 0 0 5px 0;
+    }
+
+    /* -----------------------------------------------------
+       LEGEND
+    ----------------------------------------------------- */
 
     .pt-legend {
         display: flex;
         flex-wrap: wrap;
-        gap: 9px 15px;
-        margin: 15px 0 22px 0;
+        gap: 6px 12px;
+        margin: 7px 0 12px 0;
     }
 
     .pt-legend-item {
         display: flex;
         align-items: center;
-        gap: 6px;
-        font-size: 11px;
+        gap: 5px;
+        font-size: 10px;
         color: var(--text-color);
     }
 
     .pt-legend-color {
-        height: 10px;
-        width: 10px;
-        border-radius: 3px;
+        height: 9px;
+        width: 9px;
+        min-width: 9px;
+        border-radius: 2px;
         display: inline-block;
     }
 
-    .pt-series-label {
+    /* -----------------------------------------------------
+       ELEMENT DETAILS
+    ----------------------------------------------------- */
+
+    .pt-detail-symbol {
+        font-size: 48px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .pt-detail-name {
+        font-size: 21px;
+        font-weight: 750;
+        margin-top: 6px;
+    }
+
+    .pt-detail-number {
         font-size: 12px;
-        font-weight: 700;
         opacity: .75;
-        padding: 5px 0;
     }
 
-    [class*="st-key-element_"] button {
-        min-height: 65px !important;
-        height: 65px !important;
-        padding: 3px 1px !important;
-        border-radius: 7px !important;
-        border-width: 1px !important;
-        font-size: 11px !important;
-        line-height: 1.2 !important;
-        white-space: pre-line !important;
-    }
+    /* -----------------------------------------------------
+       RESPONSIVE
+    ----------------------------------------------------- */
 
-    [class*="st-key-element_"] button p {
-        font-size: 11px !important;
-        line-height: 1.2 !important;
-        margin: 0 !important;
-    }
+    @media (max-width: 1100px) {
+        .main .block-container {
+            padding-left: .5rem !important;
+            padding-right: .5rem !important;
+        }
 
-    [class*="st-key-element_"] button:hover {
-        filter: brightness(1.18);
-        transform: translateY(-2px);
-        transition: .15s ease;
-    }
+        [data-testid="stHorizontalBlock"] {
+            gap: 0.12rem !important;
+        }
 
-    .pt-filter-note {
-        font-size: 12px;
-        opacity: .7;
-        margin-top: -5px;
-        margin-bottom: 12px;
-    }
-
-    @media (max-width: 900px) {
         [class*="st-key-element_"] button {
-            min-height: 47px !important;
-            height: 47px !important;
-            font-size: 9px !important;
+            min-height: 46px !important;
+            height: 46px !important;
+            font-size: 8px !important;
+            padding: 1px 0 !important;
         }
 
         [class*="st-key-element_"] button p {
-            font-size: 9px !important;
+            font-size: 8px !important;
         }
     }
+
+    @media (max-width: 700px) {
+        [class*="st-key-element_"] button {
+            min-height: 38px !important;
+            height: 38px !important;
+            font-size: 7px !important;
+        }
+
+        [class*="st-key-element_"] button p {
+            font-size: 7px !important;
+        }
+
+        .pt-hero h1 {
+            font-size: 20px;
+        }
+
+        .pt-hero {
+            padding: 14px;
+        }
+    }
+
     </style>
     """,
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# ELEMENT COLOR STYLES
+# =========================================================
+
+element_css = []
+
+for element in ELEMENTS:
+    number = element["number"]
+    color = element["color"]
+
+    element_css.append(
+        f"""
+        [class*="st-key-element_{number}"] button {{
+            background: {color}22 !important;
+            border-color: {color} !important;
+            color: var(--text-color) !important;
+        }}
+
+        [class*="st-key-element_{number}"] button:hover {{
+            background: {color}55 !important;
+        }}
+        """
+    )
+
+st.markdown(
+    "<style>" + "\n".join(element_css) + "</style>",
     unsafe_allow_html=True,
 )
 
@@ -186,7 +315,7 @@ st.markdown(
 # OVERVIEW METRICS
 # =========================================================
 
-metric1, metric2, metric3 = st.columns(3)
+metric1, metric2, metric3 = st.columns(3, gap="small")
 
 metric1.metric("Total Elements", "118")
 metric2.metric("Groups", "18")
@@ -202,12 +331,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-search_col, category_col, block_col = st.columns([2, 1.5, 1])
+search_col, category_col, block_col = st.columns(
+    [2, 1.4, 0.8],
+    gap="small",
+)
 
 with search_col:
     search_query = st.text_input(
         "Search elements",
-        placeholder="Search name, symbol, or atomic number...",
+        placeholder="Name, symbol, or atomic number...",
         key="pt_search",
     )
 
@@ -229,7 +361,10 @@ with block_col:
     )
 
 
-period_col, group_col, reset_col = st.columns([1, 1, 1])
+period_col, group_col, reset_col = st.columns(
+    [1, 1, 1],
+    gap="small",
+)
 
 with period_col:
     selected_period = st.selectbox(
@@ -318,35 +453,8 @@ st.markdown(
 )
 
 st.caption(
-    "Select any element tile to view its information. "
+    "Select an element to view its information. "
     "Use the filters above to highlight matching elements."
-)
-
-
-# Create CSS for each element's classification color.
-element_css = []
-
-for element in ELEMENTS:
-    number = element["number"]
-    color = element["color"]
-
-    element_css.append(
-        f"""
-        [class*="st-key-element_{number}"] button {{
-            background: {color}22 !important;
-            border-color: {color} !important;
-            color: var(--text-color) !important;
-        }}
-
-        [class*="st-key-element_{number}"] button:hover {{
-            background: {color}55 !important;
-        }}
-        """
-    )
-
-st.markdown(
-    "<style>" + "\n".join(element_css) + "</style>",
-    unsafe_allow_html=True,
 )
 
 
@@ -354,32 +462,24 @@ st.markdown(
 # RENDER ONE TABLE ROW
 # ---------------------------------------------------------
 
-def render_table_row(row_number, columns_to_show=range(1, 19)):
-    columns = st.columns(
-        18,
-        gap="small",
-    )
+def render_table_row(row_number):
+
+    columns = st.columns(18, gap="small")
 
     for column_number in range(1, 19):
 
         with columns[column_number - 1]:
-
-            if column_number not in columns_to_show:
-                st.empty()
-                continue
 
             element = element_by_position.get(
                 (row_number, column_number)
             )
 
             if not element:
-                st.empty()
                 continue
 
             number = element["number"]
 
             if number not in visible_numbers:
-                st.empty()
                 continue
 
             is_selected = (
@@ -390,7 +490,7 @@ def render_table_row(row_number, columns_to_show=range(1, 19)):
 
             label = (
                 f"{number}\n"
-                f"**{element['symbol']}**\n"
+                f"{element['symbol']}\n"
                 f"{mass:g}"
             )
 
@@ -480,9 +580,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-detail_col, properties_col = st.columns([1, 2])
+detail_col, properties_col = st.columns(
+    [1, 2],
+    gap="medium",
+)
 
 with detail_col:
+
     color = selected_element["color"]
 
     st.markdown(
@@ -490,16 +594,16 @@ with detail_col:
         <div style="
             background:{color}22;
             border:2px solid {color};
-            border-radius:18px;
-            padding:25px;
+            border-radius:14px;
+            padding:20px;
             text-align:center;
         ">
             <div style="
-                font-size:14px;
+                font-size:13px;
                 text-align:left;
                 opacity:.8;
             ">
-                {selected_element['number']}
+                Atomic number {selected_element['number']}
             </div>
 
             <div class="pt-detail-symbol">
@@ -511,16 +615,16 @@ with detail_col:
             </div>
 
             <div style="
-                margin-top:10px;
-                font-size:13px;
+                margin-top:8px;
+                font-size:12px;
                 opacity:.8;
             ">
                 {selected_element['category']}
             </div>
 
             <div style="
-                margin-top:14px;
-                font-size:13px;
+                margin-top:12px;
+                font-size:12px;
             ">
                 Atomic mass: {selected_element['mass']:g} u
             </div>
@@ -530,9 +634,10 @@ with detail_col:
     )
 
 with properties_col:
+
     st.markdown("#### Basic properties")
 
-    property1, property2 = st.columns(2)
+    property1, property2 = st.columns(2, gap="small")
 
     with property1:
         st.metric(
