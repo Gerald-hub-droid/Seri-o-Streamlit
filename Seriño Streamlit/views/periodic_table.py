@@ -338,4 +338,8 @@ renderDetails();
 """
 
 HTML = HTML.replace("__DATA__", data_json).replace("__COLORS__", colors_json)
-components.html(HTML, height=900, scrolling=True)
+components.html(
+    HTML,
+    height=1050,
+    scrolling=False,
+)
