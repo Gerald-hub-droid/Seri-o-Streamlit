@@ -329,6 +329,7 @@ st.markdown(
             THE ENGINEER'S HUB · INTERESTS
         </div>
 
+        st.markdown("""
         <h1 style="
             color: white;
             margin: 10px 0 5px 0;
@@ -336,7 +337,7 @@ st.markdown(
         ">
             🔢 Sudoku Corner
         </h1>
-
+        
         <p style="
             color: #d6e8ed;
             margin: 0;
@@ -344,11 +345,7 @@ st.markdown(
         ">
             Train your concentration, reasoning, and problem-solving skills.
         </p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
+        """, unsafe_allow_html=True)
 
 # =========================================================
 # GAME SETTINGS
