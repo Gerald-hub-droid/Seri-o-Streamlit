@@ -363,43 +363,11 @@ def _base_indigo_css() -> str:
         border-color: #FDA4AF;
         box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
     }
-    .sdk-grid-frame {
-        position: relative;
+    .sdk-grid-wrap {
         border-radius: 10px;
         overflow: hidden;
-        border: 3px solid #C7D2FE;
+        border: 3px solid #D8E0FF;
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-    }
-    /* Continuous 3x3 major grid lines across all 9 rows */
-    .sdk-grid-frame::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 6;
-        background:
-            linear-gradient(
-                to right,
-                transparent calc(33.3333% - 1.5px),
-                #D8E0FF calc(33.3333% - 1.5px),
-                #D8E0FF calc(33.3333% + 1.5px),
-                transparent calc(33.3333% + 1.5px),
-                transparent calc(66.6666% - 1.5px),
-                #D8E0FF calc(66.6666% - 1.5px),
-                #D8E0FF calc(66.6666% + 1.5px),
-                transparent calc(66.6666% + 1.5px)
-            ),
-            linear-gradient(
-                to bottom,
-                transparent calc(33.3333% - 1.5px),
-                #D8E0FF calc(33.3333% - 1.5px),
-                #D8E0FF calc(33.3333% + 1.5px),
-                transparent calc(33.3333% + 1.5px),
-                transparent calc(66.6666% - 1.5px),
-                #D8E0FF calc(66.6666% - 1.5px),
-                #D8E0FF calc(66.6666% + 1.5px),
-                transparent calc(66.6666% + 1.5px)
-            );
     }
     .sdk-grid-wrap [data-testid='stHorizontalBlock'] {
         gap: 0 !important;
@@ -407,6 +375,15 @@ def _base_indigo_css() -> str:
     }
     .sdk-grid-wrap [data-testid='stColumn'] {
         padding: 0 !important;
+    }
+    /* Solid 3x3 box dividers across rows and columns */
+    .sdk-grid-wrap [data-testid='stVerticalBlock'] > [data-testid='stHorizontalBlock']:nth-child(3),
+    .sdk-grid-wrap [data-testid='stVerticalBlock'] > [data-testid='stHorizontalBlock']:nth-child(6) {
+        border-bottom: 3px solid #D8E0FF !important;
+    }
+    .sdk-grid-wrap [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(3),
+    .sdk-grid-wrap [data-testid='stHorizontalBlock'] > [data-testid='stColumn']:nth-child(6) {
+        border-right: 3px solid #D8E0FF !important;
     }
     .sdk-pad-wrap [data-testid='stHorizontalBlock'] {
         gap: 10px !important;
@@ -498,7 +475,6 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            # Uniform 1px inner cell grid; major 3x3 lines come from .sdk-grid-frame::before
             border_top = "1px solid #4A5785" if r > 0 else "none"
             border_left = "1px solid #4A5785" if c > 0 else "none"
 
@@ -644,23 +620,24 @@ def render_sudoku():
     board_col, side_col = st.columns([1.18, 1.0], gap="large", vertical_alignment="top")
 
     with board_col:
-        st.markdown('<div class="sdk-grid-frame"><div class="sdk-grid-wrap">', unsafe_allow_html=True)
-        for r in range(9):
-            cols = st.columns(9, gap="small")
-            for c in range(9):
-                with cols[c]:
-                    with st.container(key=f"sdk_c_{r}_{c}"):
-                        if st.button(
-                            _cell_label(r, c),
-                            key=f"btn_sdk_{r}_{c}",
-                            use_container_width=True,
-                        ):
-                            st.session_state.sdk_selected = (r, c)
-                            val = st.session_state.sdk_board[r][c]
-                            if val != 0:
-                                st.session_state.sdk_active_num = val
-                            st.rerun()
-        st.markdown("</div></div>", unsafe_allow_html=True)
+        with st.container(key="sdk_grid_box"):
+            st.markdown('<div class="sdk-grid-wrap">', unsafe_allow_html=True)
+            for r in range(9):
+                cols = st.columns(9, gap="small")
+                for c in range(9):
+                    with cols[c]:
+                        with st.container(key=f"sdk_c_{r}_{c}"):
+                            if st.button(
+                                _cell_label(r, c),
+                                key=f"btn_sdk_{r}_{c}",
+                                use_container_width=True,
+                            ):
+                                st.session_state.sdk_selected = (r, c)
+                                val = st.session_state.sdk_board[r][c]
+                                if val != 0:
+                                    st.session_state.sdk_active_num = val
+                                st.rerun()
+            st.markdown("</div>", unsafe_allow_html=True)
 
     with side_col:
         st.markdown('<div class="sdk-panel">', unsafe_allow_html=True)
