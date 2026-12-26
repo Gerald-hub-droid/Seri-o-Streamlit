@@ -125,15 +125,21 @@ def _init_game(difficulty: str = "HARD"):
     st.session_state.sdk_status = "playing"  # playing | won | lost
 
 
-if "sdk_board" not in st.session_state:
+if (
+    "sdk_board" not in st.session_state
+    or "sdk_history" not in st.session_state
+    or "sdk_notes" not in st.session_state
+    or "sdk_solution" not in st.session_state
+    or "sdk_givens" not in st.session_state
+):
     _init_game("HARD")
 
 
 def _sync_timer():
-    if st.session_state.sdk_status == "playing":
+    if st.session_state.get("sdk_status", "playing") == "playing":
         now = time.monotonic()
         last = st.session_state.get("sdk_last_tick", now)
-        st.session_state.sdk_elapsed += max(0, int(now - last))
+        st.session_state.sdk_elapsed = st.session_state.get("sdk_elapsed", 0) + max(0, int(now - last))
         st.session_state.sdk_last_tick = now
 
 
@@ -146,13 +152,13 @@ def _snapshot_state() -> dict:
     return {
         "board": [row[:] for row in st.session_state.sdk_board],
         "notes": {k: set(v) for k, v in st.session_state.sdk_notes.items()},
-        "mistakes": st.session_state.sdk_mistakes,
-        "status": st.session_state.sdk_status,
+        "mistakes": st.session_state.get("sdk_mistakes", 0),
+        "status": st.session_state.get("sdk_status", "playing"),
     }
 
 
 def _push_history():
-    history = st.session_state.sdk_history
+    history = st.session_state.setdefault("sdk_history", [])
     history.append(_snapshot_state())
     if len(history) > 60:
         del history[0]
@@ -160,7 +166,7 @@ def _push_history():
 
 def _undo_move():
     _sync_timer()
-    history = st.session_state.sdk_history
+    history = st.session_state.setdefault("sdk_history", [])
     if not history:
         return
     snap = history.pop()
@@ -172,50 +178,52 @@ def _undo_move():
 
 def _erase_cell():
     _sync_timer()
-    if st.session_state.sdk_status != "playing":
+    if st.session_state.get("sdk_status", "playing") != "playing":
         return
-    r, c = st.session_state.sdk_selected
+    r, c = st.session_state.get("sdk_selected", (0, 0))
     if st.session_state.sdk_givens[r][c] != 0:
         return
     key = f"{r}_{c}"
-    if st.session_state.sdk_board[r][c] == 0 and not st.session_state.sdk_notes.get(key):
+    notes = st.session_state.setdefault("sdk_notes", {})
+    if st.session_state.sdk_board[r][c] == 0 and not notes.get(key):
         return
     _push_history()
     st.session_state.sdk_board[r][c] = 0
-    st.session_state.sdk_notes[key].clear()
+    notes[key] = set()
 
 
 def _clear_related_notes(row: int, col: int, num: int):
-    notes = st.session_state.sdk_notes
+    notes = st.session_state.setdefault("sdk_notes", {})
     for i in range(9):
-        notes[f"{row}_{i}"].discard(num)
-        notes[f"{i}_{col}"].discard(num)
+        notes.setdefault(f"{row}_{i}", set()).discard(num)
+        notes.setdefault(f"{i}_{col}", set()).discard(num)
     br, bc = (row // 3) * 3, (col // 3) * 3
     for r in range(br, br + 3):
         for c in range(bc, bc + 3):
-            notes[f"{r}_{c}"].discard(num)
+            notes.setdefault(f"{r}_{c}", set()).discard(num)
 
 
 def _apply_number(num: int):
     _sync_timer()
     st.session_state.sdk_active_num = num
-    if st.session_state.sdk_status != "playing":
+    if st.session_state.get("sdk_status", "playing") != "playing":
         return
 
-    r, c = st.session_state.sdk_selected
+    r, c = st.session_state.get("sdk_selected", (0, 0))
     givens = st.session_state.sdk_givens
     solution = st.session_state.sdk_solution
     board = st.session_state.sdk_board
+    notes = st.session_state.setdefault("sdk_notes", {})
     notes_key = f"{r}_{c}"
 
     if givens[r][c] != 0:
         return
 
-    if st.session_state.sdk_notes_mode:
+    if st.session_state.get("sdk_notes_mode", False):
         if board[r][c] != 0:
             return
         _push_history()
-        cell_notes = st.session_state.sdk_notes[notes_key]
+        cell_notes = notes.setdefault(notes_key, set())
         if num in cell_notes:
             cell_notes.remove(num)
         else:
@@ -228,23 +236,24 @@ def _apply_number(num: int):
     _push_history()
     if solution[r][c] == num:
         board[r][c] = num
-        st.session_state.sdk_notes[notes_key].clear()
+        notes[notes_key] = set()
         _clear_related_notes(r, c, num)
         if all(board[rr][cc] == solution[rr][cc] for rr in range(9) for cc in range(9)):
             st.session_state.sdk_status = "won"
     else:
-        st.session_state.sdk_mistakes += 1
-        if st.session_state.sdk_mistakes >= st.session_state.sdk_max_mistakes:
+        st.session_state.sdk_mistakes = st.session_state.get("sdk_mistakes", 0) + 1
+        if st.session_state.sdk_mistakes >= st.session_state.get("sdk_max_mistakes", 3):
             st.session_state.sdk_status = "lost"
 
 
 def _remaining_counts() -> dict[int, int]:
     board = st.session_state.sdk_board
+    solution = st.session_state.sdk_solution
     counts = {n: 9 for n in range(1, 10)}
     for r in range(9):
         for c in range(9):
             val = board[r][c]
-            if val != 0 and val == st.session_state.sdk_solution[r][c]:
+            if val != 0 and val == solution[r][c]:
                 counts[val] = max(0, counts[val] - 1)
     return counts
 
@@ -418,7 +427,7 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
     givens = st.session_state.sdk_givens
     board = st.session_state.sdk_board
     solution = st.session_state.sdk_solution
-    notes_map = st.session_state.sdk_notes
+    notes_map = st.session_state.setdefault("sdk_notes", {})
 
     cell_rules: list[str] = []
     for r in range(9):
@@ -457,7 +466,6 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
                 bg = "#6E263A"
                 fg = "#FFE4E6"
 
-            # High-contrast 3x3 block dividers + crisp 1px inner cell lines
             border_top = "3px solid #A5B4FC" if (r > 0 and r % 3 == 0) else ("1px solid #5B699E" if r > 0 else "none")
             border_left = "3px solid #A5B4FC" if (c > 0 and c % 3 == 0) else ("1px solid #5B699E" if c > 0 else "none")
             border_right = "none"
@@ -509,7 +517,7 @@ def _inject_indigo_css(selected: tuple[int, int], active_num: int, notes_mode: b
     notes_border = "#8A95C9" if notes_mode else "#3C4673"
 
     diff_rules: list[str] = []
-    current_diff = st.session_state.sdk_difficulty
+    current_diff = st.session_state.get("sdk_difficulty", "HARD")
     for d in DIFFICULTY_CLUES:
         k = f"sdk_diff_{d.lower()}"
         if d == current_diff:
@@ -554,7 +562,7 @@ def _cell_label(r: int, c: int) -> str:
     val = st.session_state.sdk_board[r][c]
     if val != 0:
         return str(val)
-    marks = sorted(st.session_state.sdk_notes.get(f"{r}_{c}", set()))
+    marks = sorted(st.session_state.setdefault("sdk_notes", {}).get(f"{r}_{c}", set()))
     if not marks:
         return " "
     rows = []
@@ -573,13 +581,14 @@ def _pad_label(num: int, remaining: int) -> str:
 def render_sudoku():
     _sync_timer()
 
-    selected = st.session_state.sdk_selected
-    active_num = st.session_state.sdk_active_num
-    notes_mode = st.session_state.sdk_notes_mode
-    difficulty = st.session_state.sdk_difficulty
-    mistakes = st.session_state.sdk_mistakes
-    max_mistakes = st.session_state.sdk_max_mistakes
-    elapsed = st.session_state.sdk_elapsed
+    selected = st.session_state.get("sdk_selected", (0, 0))
+    active_num = st.session_state.get("sdk_active_num", 5)
+    notes_mode = st.session_state.get("sdk_notes_mode", False)
+    difficulty = st.session_state.get("sdk_difficulty", "HARD")
+    mistakes = st.session_state.get("sdk_mistakes", 0)
+    max_mistakes = st.session_state.get("sdk_max_mistakes", 3)
+    elapsed = st.session_state.get("sdk_elapsed", 0)
+    history = st.session_state.setdefault("sdk_history", [])
     remaining = _remaining_counts()
     solved_cells = sum(
         1
@@ -679,7 +688,7 @@ def render_sudoku():
                     "Undo",
                     key="btn_sdk_undo",
                     use_container_width=True,
-                    disabled=not st.session_state.sdk_history,
+                    disabled=not history,
                 ):
                     _undo_move()
                     st.rerun()
@@ -700,7 +709,7 @@ def render_sudoku():
                         st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
-        status = st.session_state.sdk_status
+        status = st.session_state.get("sdk_status", "playing")
         if status == "won":
             st.markdown(
                 f'<div class="sdk-banner sdk-banner--won">Solved in {_format_timer(elapsed)}</div>',
