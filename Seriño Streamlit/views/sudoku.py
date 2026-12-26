@@ -210,28 +210,35 @@ def _base_css() -> str:
     return """
     <style>
     .stApp{background:#0D1120;}
-    .block-container{max-width:860px !important;padding-top:1rem !important;}
+    .block-container{max-width:860px !important;padding-top:0.85rem !important;padding-bottom:1.25rem !important;}
     header[data-testid="stHeader"]{z-index:100 !important;}
-    .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 18px 0;letter-spacing:-0.02em;}
-    .sdk-board-wrap{position:relative;overflow:hidden;border-radius:14px;}
-    [data-testid="stMarkdown"]:has(.sdk-countdown-overlay){
-        position:absolute !important;inset:0 !important;z-index:50 !important;
+    .sdk-title{text-align:center;font-size:32px;font-weight:800;color:#F8FAFC;margin:0 0 14px 0;letter-spacing:-0.02em;}
+
+    /* Anchor countdown overlay strictly inside the board column */
+    .st-key-sdk_board_col{position:relative !important;border-radius:14px !important;overflow:hidden !important;}
+    .st-key-sdk_board_col > [data-testid="stVerticalBlock"]{position:relative !important;gap:0 !important;}
+    .st-key-sdk_countdown_slot{
+        position:absolute !important;inset:0 !important;z-index:40 !important;
         pointer-events:none !important;margin:0 !important;padding:0 !important;
     }
+    .sdk-countdown-overlay{
+        width:100%;height:100%;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:#13182C;border-radius:14px;
+    }
+    .sdk-countdown-num{font-size:76px;font-weight:800;color:#FFFFFF;line-height:1;text-shadow:0 6px 24px rgba(0,0,0,0.45);}
+    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#E2E8F0;margin-top:8px;}
+
     .st-key-sdk_grid_box{border:2px solid #64748B;border-radius:14px;overflow:hidden;background:#13182C;box-shadow:0 12px 28px rgba(0,0,0,0.35);}
     .st-key-sdk_grid_box [data-testid='stVerticalBlock'],.st-key-sdk_grid_box [data-testid='stHorizontalBlock']{gap:0 !important;margin:0 !important;}
     .st-key-sdk_grid_box [data-testid='stColumn']{padding:0 !important;margin:0 !important;}
-    .sdk-countdown-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-        background:#13182C;border-radius:14px;z-index:50;pointer-events:none;}
-    .sdk-countdown-num{font-size:74px;font-weight:800;color:#FFFFFF;line-height:1;text-shadow:0 6px 24px rgba(0,0,0,0.45);}
-    .sdk-countdown-sub{font-size:18px;font-weight:600;color:#E2E8F0;margin-top:8px;}
-    .sdk-stat-card{background:#182038;border:1px solid #2D395E;border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+    .sdk-stat-card{background:#182038;border:1px solid #2D395E;border-radius:14px;padding:11px 14px;margin-bottom:9px;}
     .sdk-stat-label{font-size:12px;font-weight:600;color:#94A3B8;margin-bottom:2px;}
-    .sdk-stat-val{font-size:22px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1;}
-    .sdk-hint-card{background:#141B30;border:1px solid #283457;border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.45;color:#94A3B8;margin-top:8px;}
-    .sdk-footer{text-align:center;font-size:13px;color:#94A3B8;margin-top:18px;}
+    .sdk-stat-val{font-size:21px;font-weight:800;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1;}
+    .sdk-hint-card{background:#141B30;border:1px solid #283457;border-radius:14px;padding:11px 14px;font-size:12px;line-height:1.4;color:#94A3B8;margin-top:8px;}
+    .sdk-footer{text-align:center;font-size:13px;color:#94A3B8;margin-top:14px;}
     .sdk-pad [data-testid='stHorizontalBlock']{gap:8px !important;margin-bottom:8px !important;}
-    .sdk-diff-row [data-testid='stHorizontalBlock'],.sdk-act-row [data-testid='stHorizontalBlock']{gap:8px !important;margin-bottom:10px !important;}
+    .sdk-diff-row [data-testid='stHorizontalBlock'],.sdk-act-row [data-testid='stHorizontalBlock']{gap:8px !important;margin-bottom:9px !important;}
     </style>
     """
 
@@ -274,13 +281,13 @@ def _inject_css(
 
             bt = "none" if r == 0 else ("2.5px solid #94A3B8" if r in (3, 6) else "1px solid #334155")
             bl = "none" if c == 0 else ("2.5px solid #94A3B8" if c in (3, 6) else "1px solid #334155")
-            fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "22px"
+            fs = "8.5px" if (val == 0 and notes_map.get(f"{r}_{c}")) else "21px"
             extra_btn = "pointer-events:none !important;" if is_counting else ""
 
             rules.append(
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;font-weight:{fw} !important;"
                 f"border-top:{bt} !important;border-left:{bl} !important;border-right:none !important;border-bottom:none !important;"
-                f"border-radius:0 !important;height:52px !important;min-height:52px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;{extra_btn}}}"
+                f"border-radius:0 !important;height:48px !important;min-height:48px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;{extra_btn}}}"
                 f".st-key-sdk_c_{r}_{c} [data-testid='stButton'] button p{{color:{fg} !important;font-size:{fs} !important;line-height:1.0 !important;margin:0 !important;white-space:pre-line !important;}}"
             )
 
@@ -292,7 +299,7 @@ def _inject_css(
         bd = "#3B82F6" if selected_pad else "#2D395E"
         rules.append(
             f".st-key-sdk_n_{n} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;border:1px solid {bd} !important;"
-            f"border-radius:12px !important;height:54px !important;min-height:54px !important;padding:4px 0 !important;}}"
+            f"border-radius:12px !important;height:52px !important;min-height:52px !important;padding:4px 0 !important;}}"
             f".st-key-sdk_n_{n} [data-testid='stButton'] button p{{white-space:pre-line !important;line-height:1.15 !important;margin:0 !important;}}"
             f".st-key-sdk_n_{n} [data-testid='stButton'] button p::first-line{{font-size:18px !important;font-weight:700 !important;}}"
         )
@@ -304,14 +311,14 @@ def _inject_css(
         bd = "#2563EB" if active else "#334155"
         rules.append(
             f".st-key-sdk_diff_{d.lower()} [data-testid='stButton'] button{{background:{bg} !important;color:{fg} !important;"
-            f"border:1px solid {bd} !important;border-radius:10px !important;height:40px !important;font-weight:700 !important;font-size:14px !important;}}"
+            f"border:1px solid {bd} !important;border-radius:10px !important;height:38px !important;font-weight:700 !important;font-size:14px !important;}}"
         )
 
     notes_bg = "#2563EB" if notes_mode else "#182038"
     notes_bd = "#3B82F6" if notes_mode else "#334155"
-    rules.append(f".st-key-sdk_notes_btn [data-testid='stButton'] button{{background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid {notes_bd} !important;border-radius:12px !important;height:46px !important;font-weight:700 !important;}}")
-    rules.append(".st-key-sdk_clear_btn [data-testid='stButton'] button{background:#182038 !important;color:#E2E8F0 !important;border:1px solid #334155 !important;border-radius:12px !important;height:46px !important;font-weight:700 !important;}")
-    rules.append(".st-key-sdk_new_btn [data-testid='stButton'] button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #475569 !important;border-radius:12px !important;height:48px !important;font-weight:800 !important;font-size:15px !important;}")
+    rules.append(f".st-key-sdk_notes_btn [data-testid='stButton'] button{{background:{notes_bg} !important;color:#F8FAFC !important;border:1px solid {notes_bd} !important;border-radius:12px !important;height:44px !important;font-weight:700 !important;}}")
+    rules.append(".st-key-sdk_clear_btn [data-testid='stButton'] button{background:#182038 !important;color:#E2E8F0 !important;border:1px solid #334155 !important;border-radius:12px !important;height:44px !important;font-weight:700 !important;}")
+    rules.append(".st-key-sdk_new_btn [data-testid='stButton'] button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #475569 !important;border-radius:12px !important;height:46px !important;font-weight:800 !important;font-size:15px !important;}")
     st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
 
 
@@ -343,11 +350,14 @@ def render_sudoku():
 
     board_col, side_col = st.columns([1.35, 1.0], gap="large", vertical_alignment="top")
 
-    with board_col:
-        st.markdown('<div class="sdk-board-wrap">', unsafe_allow_html=True)
+    with board_col, st.container(key="sdk_board_col"):
+        overlay_slot = st.empty()
         if countdown > 0:
-            st.markdown(
-                f'<div class="sdk-countdown-overlay"><div class="sdk-countdown-num">{countdown}</div><div class="sdk-countdown-sub">Starting in</div></div>',
+            overlay_slot.markdown(
+                f'<div class="sdk-countdown-slot"><div class="sdk-countdown-overlay">'
+                f'<div class="sdk-countdown-num">{countdown}</div>'
+                f'<div class="sdk-countdown-sub">Starting in</div>'
+                f'</div></div>',
                 unsafe_allow_html=True,
             )
         with st.container(key="sdk_grid_box"):
@@ -362,7 +372,6 @@ def render_sudoku():
                             if val != 0:
                                 st.session_state.sdk_active_num = val
                             st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with side_col:
         st.markdown('<div class="sdk-diff-row">', unsafe_allow_html=True)
