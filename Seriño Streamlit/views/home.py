@@ -99,7 +99,9 @@ HOME_CSS = """
     z-index: 5;
     padding-top: 44px !important;
     padding-bottom: 96px !important;
-    background: linear-gradient(120deg, #1e40af 0%, #0e7490 100%);
+    background:
+        radial-gradient(circle at 85% 40%, transparent 0 50px, rgba(103,232,249,.2) 51px 52px, transparent 53px 72px, rgba(103,232,249,.12) 73px 74px, transparent 75px),
+        linear-gradient(120deg, #1e40af 0%, #0e7490 100%);
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), 0 100%);
 }
 
