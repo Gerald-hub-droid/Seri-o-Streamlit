@@ -43,16 +43,104 @@ html, body {
 
 :root {
     --page: #141a32;
+    --card-border: #343b5c;
     --panel: #202a49;
     --cell: #1a2442;
     --given: #303c60;
+    --given-text: #f5f6ff;
     --line: #414d70;
     --box-line: #7180a9;
     --text: #f4f5ff;
     --muted: #c1cbe0;
     --accent: #535d8b;
+    --related: #263253;
+    --same-number: #39456c;
+    --selected-outline: #aab6ed;
+    --notes: #bfcaf0;
+    --overlay: rgba(12, 17, 39, 0.96);
+    --countdown: #a5b4fc;
+    --countdown-glow: rgba(129, 140, 248, 0.7);
+    --mistake-dot: #4b5879;
+    --number-button: #18223f;
+    --number-button-border: #293657;
+    --number-count: #9eabc9;
+    --action-button: #2a3556;
+    --action-border: #303c60;
+    --action-hover: #3a4770;
+    --active-border: #8795c7;
+    --primary-button: #535d8b;
+    --primary-border: #7886b6;
+    --primary-hover: #6470a2;
+    --count-label: #c4cde4;
+    --instruction-border: #343d5c;
+    --instruction-title: #dce4fa;
+    --instruction-text: #bac6e1;
+    --keyboard-hint: #8795b5;
+    --control-bg: #18223f;
+    --control-border: #414d70;
     --error: #f06c78;
     --success: #63c9a5;
+    --error-text: #ffabb2;
+    --success-text: #8ee0bd;
+    --info-text: #d1dcff;
+}
+
+:root[data-theme="ocean"] {
+    --page: #0b202a; --card-border: #29515c; --panel: #12313d; --cell: #102a35;
+    --given: #1d4652; --given-text: #effcff; --line: #28515c; --box-line: #70b9bc;
+    --text: #effcff; --muted: #b6d2d6; --accent: #147e8a; --related: #183c47;
+    --same-number: #245460; --selected-outline: #b7f2f0; --notes: #bde5e8;
+    --overlay: rgba(6, 24, 32, .96); --countdown: #8de6e0; --countdown-glow: rgba(45, 212, 191, .65);
+    --mistake-dot: #426a72; --number-button: #153541; --number-button-border: #28515c;
+    --number-count: #a8cbd0; --action-button: #1a414d; --action-border: #2e5c66;
+    --action-hover: #255662; --active-border: #85c8cc; --primary-button: #147e8a;
+    --primary-border: #56b3b7; --primary-hover: #1996a0; --count-label: #c3e1e3;
+    --instruction-border: #2b525d; --instruction-title: #e4f7f7; --instruction-text: #bdd6d8;
+    --keyboard-hint: #91b7bc; --control-bg: #153541; --control-border: #35606a;
+}
+
+:root[data-theme="forest"] {
+    --page: #14251c; --card-border: #3a5b46; --panel: #20392b; --cell: #1a3023;
+    --given: #34543b; --given-text: #f3f8ed; --line: #395b43; --box-line: #9fbe79;
+    --text: #f3f8ed; --muted: #c4d1b8; --accent: #607f4e; --related: #294333;
+    --same-number: #3b5b3e; --selected-outline: #d1e7a6; --notes: #cfe0b4;
+    --overlay: rgba(15, 31, 21, .96); --countdown: #c9e89d; --countdown-glow: rgba(163, 210, 115, .6);
+    --mistake-dot: #58705a; --number-button: #1c3325; --number-button-border: #3a5941;
+    --number-count: #bdcdb0; --action-button: #2d4834; --action-border: #45664b;
+    --action-hover: #3b5942; --active-border: #9fbe79; --primary-button: #607f4e;
+    --primary-border: #8caf70; --primary-hover: #71945c; --count-label: #d0dec4;
+    --instruction-border: #3e5c45; --instruction-title: #eef5e8; --instruction-text: #cbd8c1;
+    --keyboard-hint: #9db196; --control-bg: #1c3325; --control-border: #49664e;
+}
+
+:root[data-theme="sunset"] {
+    --page: #2a1b22; --card-border: #69434a; --panel: #402832; --cell: #321f28;
+    --given: #5a3740; --given-text: #fff4ee; --line: #69434a; --box-line: #d79570;
+    --text: #fff4ee; --muted: #e0c2b4; --accent: #a34e58; --related: #4a2d37;
+    --same-number: #68404a; --selected-outline: #f6c3a0; --notes: #f0c7ae;
+    --overlay: rgba(38, 20, 28, .96); --countdown: #ffc49a; --countdown-glow: rgba(251, 146, 104, .6);
+    --mistake-dot: #75545a; --number-button: #37232d; --number-button-border: #67424a;
+    --number-count: #d8b9ac; --action-button: #4a3039; --action-border: #704b52;
+    --action-hover: #5b3943; --active-border: #d79570; --primary-button: #a34e58;
+    --primary-border: #d18173; --primary-hover: #b96066; --count-label: #ead0c4;
+    --instruction-border: #68464d; --instruction-title: #fff0e7; --instruction-text: #dfc5b8;
+    --keyboard-hint: #bd9c91; --control-bg: #37232d; --control-border: #704b52;
+}
+
+:root[data-theme="paper"] {
+    --page: #f0f3ec; --card-border: #c2cdbd; --panel: #ffffff; --cell: #fafbf7;
+    --given: #e0e8d9; --given-text: #26362a; --line: #c5d0c1; --box-line: #627c67;
+    --text: #26362a; --muted: #526653; --accent: #6b8d72; --related: #eaf0e5;
+    --same-number: #d4e2d0; --selected-outline: #456a50; --notes: #4e6853;
+    --overlay: rgba(240, 243, 236, .96); --countdown: #426c4d; --countdown-glow: rgba(89, 139, 98, .3);
+    --mistake-dot: #c2cec0; --number-button: #f2f5ef; --number-button-border: #c8d3c5;
+    --number-count: #667766; --action-button: #e8eee5; --action-border: #c6d2c3;
+    --action-hover: #dce7d9; --active-border: #73927a; --primary-button: #68896f;
+    --primary-border: #52765a; --primary-hover: #587960; --count-label: #536653;
+    --instruction-border: #d0d9cc; --instruction-title: #304734; --instruction-text: #506351;
+    --keyboard-hint: #657565; --control-bg: #f8faf6; --control-border: #c3d0c0;
+    --error: #bd454e; --success: #287a4f; --error-text: #8f2834;
+    --success-text: #21613d; --info-text: #37556d;
 }
 
 .game-card {
@@ -63,7 +151,7 @@ html, body {
     margin: 0 auto;
     padding: 28px;
     background: var(--page);
-    border: 2px solid #343b5c;
+    border: 2px solid var(--card-border);
     border-radius: 22px;
     color: var(--text);
     box-shadow: 0 12px 35px rgba(0,0,0,.16);
@@ -78,7 +166,7 @@ html, body {
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(12, 17, 39, 0.96);
+    background: var(--overlay);
     border-radius: 20px;
 }
 
@@ -91,7 +179,7 @@ html, body {
 }
 
 .countdown-label {
-    color: #c1cbe0;
+    color: var(--muted);
     font-size: 15px;
     font-weight: 700;
     letter-spacing: 5px;
@@ -102,8 +190,8 @@ html, body {
 .countdown-number {
     font-size: clamp(90px, 18vw, 150px);
     font-weight: 900;
-    color: #a5b4fc;
-    text-shadow: 0 0 35px rgba(129, 140, 248, 0.7);
+    color: var(--countdown);
+    text-shadow: 0 0 35px var(--countdown-glow);
     animation: countdownPop 0.65s ease;
 }
 
@@ -127,8 +215,37 @@ html, body {
     line-height: 1.15;
     font-weight: 750;
     letter-spacing: -1px;
-    margin: 0 0 26px;
+    margin: 0;
     color: var(--text);
+}
+
+.game-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 26px;
+}
+
+.theme-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.game-select {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 9px;
+    background: var(--control-bg);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
 }
 
 .game-layout {
@@ -192,24 +309,24 @@ html, body {
 
 .cell.given {
     background: var(--given);
-    color: #f5f6ff;
+    color: var(--given-text);
     font-weight: 700;
 }
 
 .cell.selected {
     background: var(--accent) !important;
     color: white !important;
-    outline: 2px solid #aab6ed;
+    outline: 2px solid var(--selected-outline);
     outline-offset: -2px;
     z-index: 2;
 }
 
 .cell.related {
-    background: #263253;
+    background: var(--related);
 }
 
 .cell.same-number {
-    background: #39456c;
+    background: var(--same-number);
 }
 
 .cell.error {
@@ -226,7 +343,7 @@ html, body {
     align-items: center;
     justify-items: center;
     font-size: clamp(7px, 1vw, 10px);
-    color: #bfcaf0;
+    color: var(--notes);
     line-height: 1;
 }
 
@@ -239,7 +356,7 @@ html, body {
 .side-panel {
     width: 100%;
     background: var(--panel);
-    border: 1px solid #414d70;
+    border: 1px solid var(--control-border);
     border-radius: 20px;
     padding: 22px;
 }
@@ -286,7 +403,7 @@ html, body {
     height: 8px;
     width: 8px;
     border-radius: 50%;
-    background: #4b5879;
+    background: var(--mistake-dot);
 }
 
 .mistake-dot.used {
@@ -300,8 +417,8 @@ html, body {
 }
 
 .number-button {
-    border: 1px solid #293657;
-    background: #18223f;
+    border: 1px solid var(--number-button-border);
+    background: var(--number-button);
     color: var(--text);
     min-height: 55px;
     border-radius: 11px;
@@ -326,7 +443,7 @@ html, body {
     display: block;
     font-size: 10px;
     font-weight: 500;
-    color: #9eabc9;
+    color: var(--number-count);
     margin-top: 2px;
 }
 
@@ -339,9 +456,9 @@ html, body {
 
 .action-button {
     min-height: 50px;
-    border: 1px solid #303c60;
+    border: 1px solid var(--action-border);
     border-radius: 11px;
-    background: #2a3556;
+    background: var(--action-button);
     color: var(--text);
     font-size: 16px;
     font-weight: 700;
@@ -350,21 +467,21 @@ html, body {
 }
 
 .action-button:hover {
-    background: #3a4770;
+    background: var(--action-hover);
 }
 
 .action-button.active {
     background: var(--accent);
-    border-color: #8795c7;
+    border-color: var(--active-border);
 }
 
 .action-button.primary {
-    background: #535d8b;
-    border-color: #7886b6;
+    background: var(--primary-button);
+    border-color: var(--primary-border);
 }
 
 .action-button.primary:hover {
-    background: #6470a2;
+    background: var(--primary-hover);
 }
 
 .action-button:disabled {
@@ -389,13 +506,13 @@ html, body {
 .number-count {
     flex: 1;
     text-align: center;
-    color: #c4cde4;
+    color: var(--count-label);
     font-size: 11px;
 }
 
 .number-count strong {
     display: block;
-    color: white;
+    color: var(--text);
     font-size: 14px;
     margin-bottom: 3px;
 }
@@ -419,37 +536,37 @@ html, body {
 
 .game-message.success {
     background: rgba(58, 153, 117, .17);
-    color: #8ee0bd;
+    color: var(--success-text);
     border: 1px solid rgba(99, 201, 165, .35);
 }
 
 .game-message.error {
     background: rgba(240, 108, 120, .14);
-    color: #ffabb2;
+    color: var(--error-text);
     border: 1px solid rgba(240, 108, 120, .3);
 }
 
 .game-message.info {
     background: rgba(113, 128, 169, .16);
-    color: #d1dcff;
+    color: var(--info-text);
     border: 1px solid rgba(113, 128, 169, .3);
 }
 
 .instructions {
     margin-top: 22px;
-    border-top: 1px solid #343d5c;
+    border-top: 1px solid var(--instruction-border);
     padding-top: 17px;
 }
 
 .instructions summary {
-    color: #dce4fa;
+    color: var(--instruction-title);
     font-weight: 700;
     cursor: pointer;
     font-size: 14px;
 }
 
 .instructions-content {
-    color: #bac6e1;
+    color: var(--instruction-text);
     font-size: 13px;
     line-height: 1.7;
     padding-top: 10px;
@@ -460,7 +577,7 @@ html, body {
 }
 
 .keyboard-hint {
-    color: #8795b5;
+    color: var(--keyboard-hint);
     font-size: 11px;
     margin-top: 13px;
     text-align: center;
@@ -472,9 +589,14 @@ html, body {
         border-radius: 16px;
     }
 
+    .game-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 18px;
+    }
+
     .game-title {
         font-size: 32px;
-        margin-bottom: 18px;
     }
 
     .game-layout {
@@ -512,7 +634,19 @@ html, body {
         </div>
     </div>
 
-    <h1 class="game-title">Indigo Hour</h1>
+    <div class="game-heading">
+        <h1 class="game-title">Sudoku Studio</h1>
+        <div class="theme-control">
+            <label for="themeSelect">Color scheme</label>
+            <select class="game-select" id="themeSelect">
+                <option value="midnight">Midnight</option>
+                <option value="ocean">Ocean</option>
+                <option value="forest">Forest</option>
+                <option value="sunset">Sunset</option>
+                <option value="paper">Paper</option>
+            </select>
+        </div>
+    </div>
 
     <div class="game-layout">
 
@@ -563,15 +697,7 @@ html, body {
             </div>
 
             <div id="difficultyMenu" style="display:none; margin-top:10px;">
-                <select id="difficultySelect" style="
-                    width:100%;
-                    padding:12px;
-                    border-radius:9px;
-                    background:#18223f;
-                    color:#f4f5ff;
-                    border:1px solid #414d70;
-                    font-size:14px;
-                ">
+                <select id="difficultySelect" class="game-select" style="width:100%;">
                     <option value="Easy">Easy</option>
                     <option value="Medium" selected>Medium</option>
                     <option value="Hard">Hard</option>
@@ -647,6 +773,7 @@ html, body {
     const difficultyButton = document.getElementById("difficultyButton");
     const difficultyMenu = document.getElementById("difficultyMenu");
     const difficultySelect = document.getElementById("difficultySelect");
+    const themeSelect = document.getElementById("themeSelect");
 
     const countdownOverlay = document.getElementById("countdownOverlay");
     const countdownNumber = document.getElementById("countdownNumber");
@@ -1296,6 +1423,10 @@ html, body {
     notesButton.addEventListener("click", toggleNotes);
 
     eraseButton.addEventListener("click", clearSelected);
+
+    themeSelect.addEventListener("change", () => {
+        document.documentElement.dataset.theme = themeSelect.value;
+    });
 
     newGameButton.addEventListener("click", () => {
         startNewGame(difficulty);
