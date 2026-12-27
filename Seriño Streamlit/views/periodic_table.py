@@ -66,7 +66,7 @@ body {
 
 .shell {
     width: 100%;
-    padding: 100px 2px 20px;
+    padding: 12px 2px 20px;
 }
 
 /* =====================================================
@@ -612,6 +612,26 @@ input[type="range"] {
 <body>
 
 <div class="shell">
+
+    <!-- PAGE HEADER -->
+
+    <div class="topline">
+
+        <div>
+            <div class="kicker">REFERENCE &amp; KNOWLEDGE</div>
+            <div class="headline">Periodic Table</div>
+            <div class="subtitle">
+                Explore all 118 chemical elements and their properties.
+            </div>
+        </div>
+
+        <div class="pills">
+            <span class="pill">118 elements</span>
+            <span class="pill">Family color key</span>
+            <span class="pill">Temperature slider</span>
+        </div>
+
+    </div>
 
     <!-- COLLAPSIBLE FILTERS -->
 
