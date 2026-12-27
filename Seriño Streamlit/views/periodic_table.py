@@ -1794,6 +1794,18 @@ HTML = (
 # DISPLAY
 # =========================================================
 
+st.markdown(
+    """
+    <style>
+    div[data-testid="stIFrame"] {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 components.html(
     HTML,
     height=2200,
