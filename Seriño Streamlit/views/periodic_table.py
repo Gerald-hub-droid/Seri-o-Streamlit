@@ -40,6 +40,15 @@ HTML = r"""
 <meta charset="UTF-8">
 
 <style>
+html,
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body {
+    overflow-x: hidden;
+}
 
 :root {
     color-scheme: dark;
@@ -64,6 +73,8 @@ body {
 }
 
 .shell {
+    position: relative;
+    top: 0;
     width: 100%;
     padding: 0 2px 20px;
     margin: 0;
@@ -1785,6 +1796,6 @@ HTML = (
 
 components.html(
     HTML,
-    height=1850,
+    height=2200,
     scrolling=False
 )
