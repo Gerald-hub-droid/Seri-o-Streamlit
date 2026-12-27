@@ -175,10 +175,10 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
 .big-symbol {
     display: flex; flex: 0 0 84px; flex-direction: column; align-items: center; justify-content: center;
     min-height: 92px; border: 1px solid color-mix(in srgb, var(--detail) 65%, #1f2d4d); border-radius: 12px;
-    color: #0f172a; background: color-mix(in srgb, var(--detail) 28%, #ffffff);
+    color: var(--detail-text, #0f172a); background: var(--detail);
 }
 .big-symbol strong { font-size: 36px; line-height: 1; }
-.big-symbol span { color: #475569; font-size: 9px; }
+.big-symbol span { color: var(--detail-muted, #475569); font-size: 9px; }
 .identity h2 { margin: 1px 0 3px; font-size: 22px; line-height: 1.2; }
 .identity p { margin: 0; color: #a8b8d6; font-size: 10px; }
 .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
@@ -590,9 +590,15 @@ function renderDetail() {
         return;
     }
     const element = byNumber.get(selected);
+    const temperature = Number(document.getElementById("temperature").value);
     const detail = document.createElement("section");
     detail.className = "detail";
-    detail.style.setProperty("--detail", element.color || "#7d8994");
+    detail.style.setProperty("--detail", tileColor(element));
+    if (document.getElementById("color-mode").value === "phase") {
+        const [text, muted] = PHASE_TEXT[stateAt(element, temperature)] || PHASE_TEXT.Unknown;
+        detail.style.setProperty("--detail-text", text);
+        detail.style.setProperty("--detail-muted", muted);
+    }
 
     const identity = document.createElement("div");
     identity.className = "identity";
@@ -628,7 +634,6 @@ function renderDetail() {
     appendFact(overview, "Protons", element.protons);
     appendFact(overview, "Electrons in a neutral atom", element.electrons);
     appendFact(overview, "Atomic mass", `${element.mass_display || element.mass} u`, element.mass_basis);
-    const temperature = Number(document.getElementById("temperature").value);
     appendFact(overview, `Phase at ${temperature} K`, stateAt(element, temperature), element.state_confidence);
     appendFact(overview, "Group family", element.group_family);
     appendFact(overview, "Occurrence", element.synthetic ? "Synthetic or predominantly synthetic" : "Occurs naturally");
@@ -681,6 +686,7 @@ document.getElementById("temperature-up").addEventListener("click", () => adjust
 document.getElementById("color-mode").addEventListener("change", () => {
     updateTable();
     renderLegend();
+    if (selected !== null) renderDetail();
 });
 document.getElementById("clear").addEventListener("click", () => {
     ["search", "family", "group", "period", "block", "state"].forEach(id => {
