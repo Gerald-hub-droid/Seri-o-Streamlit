@@ -109,6 +109,12 @@ LANTHANIDES = set(range(57, 72))
 ACTINIDES = set(range(89, 104))
 TRANSURANIUM = set(range(93, 119))
 
+# Elements shown with a bracketed representative isotope mass rather than a
+# standard atomic weight in conventional periodic tables.
+REPRESENTATIVE_MASS_ELEMENTS = {
+    43, 61, 84, 85, 86, 87, 88, 89, *range(93, 119)
+}
+
 DIATOMIC_ELEMENTS = {1, 7, 8, 9, 17, 35, 53}
 POLYATOMIC_NONMETALS = {6, 15, 16, 34}
 
@@ -337,6 +343,8 @@ def get_category(number):
 def get_group(number):
     if number == 2:
         return 18
+    if number in {57, 89}:
+        return 3
     if number in ALKALI:
         return 1
     if number in ALKALINE_EARTH:
@@ -551,8 +559,20 @@ for number, symbol, name, mass in ELEMENTS_RAW:
         "atomic_number": number,
         "symbol": symbol,
         "name": name,
+        "protons": number,
+        "electrons": number,
         "mass": mass,
         "atomic_mass": mass,
+        "mass_basis": (
+            "Representative isotope mass number"
+            if number in REPRESENTATIVE_MASS_ELEMENTS
+            else "Relative atomic mass"
+        ),
+        "mass_display": (
+            f"[{mass:g}]"
+            if number in REPRESENTATIVE_MASS_ELEMENTS
+            else f"{mass:g}"
+        ),
 
         "category": category,
         "primary_classification": primary,
@@ -572,6 +592,11 @@ for number, symbol, name, mass in ELEMENTS_RAW:
         "is_metal": primary == "Metal",
 
         "state": get_state(number),
+        "state_confidence": (
+            "Uncertain"
+            if number in UNKNOWN_STATE
+            else "Standard-state reference"
+        ),
 
         "electron_configuration": scientific.get("electron_configuration"),
         "density": scientific.get("density"),
