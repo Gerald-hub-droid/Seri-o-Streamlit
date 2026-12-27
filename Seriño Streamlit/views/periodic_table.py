@@ -33,6 +33,7 @@ import html as _html
 import importlib
 import math
 import os
+import re
 import sys
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -42,21 +43,356 @@ except ImportError:  # pragma: no cover
     raise SystemExit("This view needs Streamlit:  pip install streamlit")
 
 
+#: every name this view reads off the data module.  An ``element_data.py`` from before the rewrite
+#: lacks most of them, which is why a new view paired with an old data file used to die with a
+#: bare ``AttributeError`` on line 1 of the page.
+ED_REQUIRED = (
+    "ELEMENTS", "BY_NUMBER", "GRID", "POSITIONS", "CLASSES", "CLASS_BY_CODE", "CLASSIFICATIONS",
+    "CLASSIFICATION_BY_PROPERTY", "GROUPS", "GROUP_BY_NUMBER", "PERIODS", "BLOCKS",
+    "BLOCK_BY_NAME", "CATEGORIES", "CATEGORY_LABEL_TO_KEY", "FACT_PAIRS", "TRENDS", "TREND_ORDER",
+    "SERIES_START_ROW", "PHASE_COLOURS", "FIELDS", "get", "shells", "valence", "phase_at",
+    "class_of", "members", "colour", "isotopes", "isotope_text", "discovery", "summary", "trend",
+    "csv_rows", "ionisation_string",
+)
+
+#: columns the CSV export leads with, and the four state-of-matter colours
+LEGACY_LEAD_FIELDS = (
+    "number", "symbol", "name", "mass", "group_label", "period", "block", "state", "category",
+    "electron_configuration", "density", "melting_point_c", "boiling_point_c",
+    "first_ionisation_energy", "electronegativity", "relative_supply_risk",
+)
+LEGACY_PHASE_COLOURS = {
+    "Solid": "#3E7CB1", "Liquid": "#E0A32E", "Gas": "#4FB477", "Unknown": "#8A94A6",
+}
+
+
+def _legacy_mix(base: str, other: str, weight: float) -> str:
+    """Blend ``weight`` of ``base`` with the rest of ``other``; unparseable comes back unchanged.
+
+    >>> _legacy_mix("#6FB1B5", "#000000", 0.65)
+    '#487376'
+    >>> _legacy_mix("x", "#000000", 0.5)
+    'x'
+    """
+    try:
+        a = [int(str(base).lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+        b = [int(str(other).lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    except (ValueError, IndexError):
+        return base
+    return "#%02X%02X%02X" % tuple(round(x * weight + y * (1 - weight)) for x, y in zip(a, b))
+
+
+def _adapt_legacy(mod) -> List[str]:
+    """Teach a pre-rewrite ``core/element_data.py`` the names this view reads.
+
+    The 118 records are byte-for-byte the same in both builds — only container names and a few
+    helpers moved (``LAYOUT``→``GRID``, ``TILE_CLASSES``→``CLASSES``, ``colour_of``→``colour`` …),
+    so everything missing can be rebuilt from data the old module already publishes.  Nothing is
+    overwritten, so a current module passes through untouched.  Returns the names still missing.
+
+    >>> import types
+    >>> _adapt_legacy(types.SimpleNamespace(ELEMENTS=[]))  # a stub: reports, never crashes
+    ['ELEMENTS (0 usable records, expected 118)']
+    >>> class _Stub:  # an element record and the old panel names, nothing else
+    ...     ELEMENTS = [{"number": 26, "symbol": "Fe", "name": "Iron", "mass": "55.845",
+    ...                  "group": 8, "group_label": "8", "period": 4, "block": "d",
+    ...                  "state": "Solid", "category": "Transition metal",
+    ...                  "category_key": "transition-metal", "isotopes": [["^56Fe", "55.935",
+    ...                  "91.754", [], True]], "discovery_year": "approx 3500BC"}]
+    ...     @staticmethod
+    ...     def get(key):
+    ...         return key if isinstance(key, dict) else {"number": 26, "symbol": "Fe",
+    ...             "name": "Iron", "state": "Solid", "category_key": "transition-metal",
+    ...             "isotopes": [], "discovery_year": ""}
+    ...     @staticmethod
+    ...     def shells(key): return (2, 8, 14, 2)
+    ...     @staticmethod
+    ...     def valence_electrons(key): return 2
+    ...     @staticmethod
+    ...     def phase_at(key, kelvin): return "Liquid" if kelvin > 1000 else "Solid"
+    ...     @staticmethod
+    ...     def ionisation_string(key): return "1st 762.466"
+    ...     TILE_CLASSES = [{"code": "e_4", "family": "transition-metal", "label": "Transition metals",
+    ...                     "numbers": [26], "colour": "#6FB1B5",
+    ...                     "rsc_hue": {"light": "#5BC2E7", "base": "#5BC2E7", "dark": "#166FB9"}}]
+    ...     CATEGORIES = {"transition-metal": {"label": "Transition metal", "colour": "#6FB1B5"}}
+    ...     CATEGORY_KEYS_BY_LABEL = {"Transition metal": "transition-metal"}
+    >>> stub = _Stub()
+    >>> missing = _adapt_legacy(stub)
+    >>> [n for n in ("GRID", "CLASSES", "colour", "summary", "isotopes", "csv_rows") if n in missing]
+    []
+    >>> stub.summary(stub.ELEMENTS[0])["symbol"], stub.isotope_text("^56Fe")
+    ('Fe', '<sup>56</sup>Fe')
+    >>> stub.colour(stub.ELEMENTS[0])["light"], stub.colour(stub.ELEMENTS[0], "phase", 2000)["base"]
+    ('#5BC2E7', '#E0A32E')
+    >>> stub.members("class", "e_4"), stub.discovery(stub.ELEMENTS[0])
+    ([26], (-3500, 'approx 3500BC'))
+    """
+    elements = list(getattr(mod, "ELEMENTS", []) or [])
+    first = elements[0] if elements else {}
+    # a current build already publishes every name the view reads; never write to it
+    if hasattr(mod, "GRID") and hasattr(mod, "CLASSIFICATIONS"):
+        return [name for name in ED_REQUIRED if not hasattr(mod, name)]
+
+    # snapshot the old callables first: the wrappers below delegate to them, and they are about to
+    # be replaced on the module, so reading them back off `mod` at call time would recurse
+    raw_get = getattr(mod, "get", None)
+    raw_shells = getattr(mod, "shells", None)
+    raw_valence = getattr(mod, "valence_electrons", None)
+    raw_phase = getattr(mod, "phase_at", None)
+    raw_ionisation = getattr(mod, "ionisation_string", None)
+
+    grid = list(getattr(mod, "LAYOUT", ()) or [])
+    classes = list(getattr(mod, "TILE_CLASSES", ()) or [])
+    panels = {
+        "GRID": grid,
+        "POSITIONS": getattr(mod, "POSITIONS", {}),
+        "ELEMENTS": tuple(elements),
+        "BY_NUMBER": {row.get("number"): row for row in elements},
+        # the old BY_SYMBOL/BY_NAME are keyed differently (lower-case symbols), so rebuild them
+        "BY_SYMBOL": {row.get("symbol"): row for row in elements},
+        "BY_NAME": {str(row.get("name", "")).lower(): row for row in elements},
+        "CLASSES": tuple(classes),
+        "CLASS_BY_CODE": {entry.get("code"): entry for entry in classes},
+        "CLASS_BY_FAMILY": getattr(mod, "TILE_CLASS_BY_FAMILY", None) or {
+            entry.get("family"): entry for entry in classes
+        },
+        "CLASS_OF": {
+            number: entry.get("code") for entry in classes for number in entry.get("numbers", ())
+        },
+        "CLASSIFICATIONS": getattr(mod, "CLASSIFICATION_PANEL", ()),
+        "CLASSIFICATION_BY_PROPERTY": getattr(mod, "CLASSIFICATION_PANEL_BY_PROPERTY", {}),
+        # GROUPS/PERIODS/BLOCKS exist in the old build with other meanings (18, 7, a dict), so these
+        # come from the *_PANEL tuples, which are identical to the new containers
+        "GROUPS": tuple(getattr(mod, "GROUP_PANEL", ()) or ()),
+        "GROUP_BY_NUMBER": getattr(mod, "GROUP_PANEL_BY_GROUP", {}),
+        "PERIODS": tuple(getattr(mod, "PERIOD_PANEL", ()) or ()),
+        "BLOCKS": tuple(getattr(mod, "BLOCK_PANEL", ()) or ()),
+        "BLOCK_BY_NAME": getattr(mod, "BLOCK_PANEL_BY_BLOCK", {}),
+        "CATEGORIES": getattr(mod, "CATEGORIES", {}),
+        "CATEGORY_LABEL_TO_KEY": getattr(mod, "CATEGORY_KEYS_BY_LABEL", None) or {
+            label: key for key, label in (getattr(mod, "CATEGORY_LABELS", {}) or {}).items()
+        },
+        "FACT_PAIRS": tuple(getattr(mod, "FACT_BOX_PAIRS", ()) or ()),
+        "TRENDS": getattr(mod, "TRENDS", {}),
+        "TREND_ORDER": tuple(getattr(mod, "TREND_ORDER", ()) or ()),
+        "PHASE_COLOURS": dict(LEGACY_PHASE_COLOURS),
+        "SERIES_START_ROW": next(
+            (index for index, row in enumerate(grid) if 58 in list(row or ())), 7
+        ),
+        "FIELDS": tuple(sorted(first)),
+        "CSV_FIELDS": tuple(
+            list(LEGACY_LEAD_FIELDS)
+            + [key for key in sorted(first) if key not in LEGACY_LEAD_FIELDS]
+        ),
+    }
+
+    def record(key: Any) -> Dict[str, Any]:
+        if isinstance(key, dict):
+            return key
+        if callable(raw_get):
+            return raw_get(key) or {}
+        return panels["BY_NUMBER"].get(key) or panels["BY_SYMBOL"].get(str(key)) or {}
+
+    def get(key: Any) -> Optional[Dict[str, Any]]:
+        return record(key) or None
+
+    def class_of(key: Any) -> Optional[Dict[str, Any]]:
+        return panels["CLASS_BY_CODE"].get(panels["CLASS_OF"].get(record(key).get("number")))
+
+    def members(field: str, value: Any = None) -> List[int]:
+        if field == "block":
+            entry = panels["BLOCK_BY_NAME"].get(str(value))
+            return list(entry["elements"]) if entry else []
+        if field == "group":
+            entry = panels["GROUP_BY_NUMBER"].get(value) or panels["GROUP_BY_NUMBER"].get(_int(value))
+            if entry and entry.get("elements"):
+                return list(entry["elements"])
+            return [row["number"] for row in elements if str(row.get("group")) == str(value)]
+        if field == "period":
+            entry = next(
+                (row for row in panels["PERIODS"] if str(row.get("period")) == str(value)), None
+            )
+            return list(entry["elements"]) if entry else [
+                row["number"] for row in elements if str(row.get("period")) == str(value)
+            ]
+        if field == "classification":
+            entry = panels["CLASSIFICATION_BY_PROPERTY"].get(str(value))
+            return list(entry["elements"]) if entry else []
+        if field in ("class", "code"):
+            entry = panels["CLASS_BY_CODE"].get(str(value)) or panels["CLASS_BY_FAMILY"].get(
+                str(value)
+            )
+            return list(entry["numbers"]) if entry else []
+        if field == "category":
+            key = panels["CATEGORY_LABEL_TO_KEY"].get(str(value), str(value))
+            return [row["number"] for row in elements if row.get("category_key") == key]
+        if field == "state":
+            return [row["number"] for row in elements if str(row.get("state")) == str(value)]
+        return []
+
+    def colour(key: Any, mode: str = "rsc", kelvin: float = 298.0) -> Dict[str, str]:
+        entry = record(key)
+        if not entry:
+            return {"light": "#8A94A6", "base": "#8A94A6", "text": "#06101e", "dark": "#4A5361"}
+        if mode == "phase":
+            state = (raw_phase(entry, kelvin) if callable(raw_phase) else None) or "Unknown"
+            base = panels["PHASE_COLOURS"].get(state, "#8A94A6")
+            return {"light": base, "base": base, "text": "#ffffff", "dark": base}
+        if mode == "chart":
+            base = (panels["CATEGORIES"].get(entry.get("category_key")) or {}).get(
+                "colour", "#8A94A6"
+            )
+            return {
+                "light": base,
+                "base": base,
+                "text": "#06101e",
+                "dark": _legacy_mix(base, "#000000", 0.65),
+            }
+        hue = (class_of(entry) or {}).get("rsc_hue") or {}
+        return {
+            "light": hue.get("light", "#8A94A6"),
+            "base": hue.get("base", hue.get("light", "#8A94A6")),
+            "text": "#06101e",
+            "dark": hue.get("dark", "#4A5361"),
+        }
+
+    def shells(key: Any) -> Any:
+        return raw_shells(record(key)) if callable(raw_shells) else ()
+
+    def valence(key: Any) -> Any:
+        return raw_valence(record(key)) if callable(raw_valence) else None
+
+    def phase_at(key: Any, kelvin: float) -> Any:
+        return raw_phase(record(key), kelvin) if callable(raw_phase) else None
+
+    def ionisation_string(key: Any, upto: int = 3) -> str:
+        # the old helper is keyed by symbol only; a record would raise "unhashable type: 'dict'"
+        return (
+            raw_ionisation(record(key).get("symbol", "")) if callable(raw_ionisation) else ""
+        )
+
+    def isotope_text(isotope: Any) -> str:
+        text = str(isotope)
+        if text.startswith("^"):
+            index = 1
+            while index < len(text) and text[index].isdigit():
+                index += 1
+            return "<sup>%s</sup>%s" % (text[1:index], text[index:])
+        return text
+
+    def isotopes(key: Any) -> List[List[Any]]:
+        return [list(row) for row in (record(key).get("isotopes") or [])]
+
+    def discovery(key: Any) -> Tuple[Optional[int], str]:
+        raw = str(record(key).get("discovery_year", "")).strip()
+        match = re.search(r"(\d{3,4})\s*(?:BC|BCE)", raw, re.I)
+        if match:
+            return -int(match.group(1)), raw
+        match = re.search(r"(?<!\d)(1[5-9]\d{2}|20[0-2]\d)(?!\d)", raw)
+        if match:
+            return int(match.group(1)), raw
+        return None, raw
+
+    def trend(prop: str) -> Dict[str, Any]:
+        entry = panels["TRENDS"].get(prop) or {}
+        values = []
+        for symbol, value in (entry.get("values") or {}).items():
+            found = record(symbol)
+            if found:
+                values.append((symbol, found["number"], value))
+        values.sort(key=lambda row: row[1])
+        return {"label": entry.get("label", prop), "unit": entry.get("unit", ""), "values": values}
+
+    def summary(key: Any) -> Dict[str, str]:
+        entry = record(key)
+        found = class_of(entry) or {}
+        return {
+            "name": str(entry.get("name", "")),
+            "symbol": str(entry.get("symbol", "")),
+            "number": str(entry.get("number", "")),
+            "mass": str(entry.get("mass", "")),
+            "class": str(found.get("label", "")),
+            "category": str(entry.get("category", "")),
+            "phase": str(entry.get("state", "")),
+            "group": str(entry.get("group_label", "")),
+            "period": str(entry.get("period", "")),
+            "block": str(entry.get("block", "")),
+            "configuration": str(entry.get("electron_configuration", "")),
+            "shells": ", ".join(str(part) for part in shells(entry)),
+            "valence": str(valence(entry)),
+            "ionisation": ionisation_string(entry),
+            "density": str(entry.get("density", "")),
+            "risk": str(entry.get("relative_supply_risk", "")),
+        }
+
+    def csv_rows() -> str:
+        import csv as _csv
+        import io as _io
+
+        buffer = _io.StringIO()
+        writer = _csv.DictWriter(buffer, fieldnames=list(panels["CSV_FIELDS"]))
+        writer.writeheader()
+        for row in elements:
+            writer.writerow(
+                {key: str(row.get(key, "")).replace("\n", " ") for key in panels["CSV_FIELDS"]}
+            )
+        return buffer.getvalue()
+
+    helpers = {
+        "get": get, "class_of": class_of, "members": members, "colour": colour, "shells": shells,
+        "valence": valence, "phase_at": phase_at, "ionisation_string": ionisation_string,
+        "isotope_text": isotope_text, "isotopes": isotopes, "discovery": discovery,
+        "trend": trend, "summary": summary, "csv_rows": csv_rows,
+    }
+    for name, value in list(panels.items()) + list(helpers.items()):
+        setattr(mod, name, value)
+    problems = [name for name in ED_REQUIRED if not hasattr(mod, name)]
+    complete = all(row.get("symbol") and row.get("number") and row.get("name") for row in elements)
+    if len(elements) != 118 or not complete:
+        problems.insert(0, "ELEMENTS (%d usable records, expected 118)" % len(elements))
+    return problems
+
+
+def _int(value: Any) -> Optional[int]:
+    try:
+        return int(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
 def _load_element_data():
-    """Import the data module whether it is ``core.element_data`` or a sibling file."""
+    """Import the data module, whatever it is called, and make sure the view can read it.
+
+    A stale ``core/element_data.py`` (the pre-rewrite build) is adapted where the old module can
+    supply the name, and reported by name where it cannot — far more useful than the bare
+    ``AttributeError`` Streamlit Cloud hides behind a redacted error page.
+    """
+    module = None
     for name in ("core.element_data", "element_data"):
         try:
-            return importlib.import_module(name)
+            module = importlib.import_module(name)
+            break
         except ImportError:
             continue
-    here = os.path.dirname(os.path.abspath(__file__))
-    for parent in (os.path.dirname(here), here):
-        if parent not in sys.path:
-            sys.path.insert(0, parent)
-    try:
-        return importlib.import_module("core.element_data")
-    except ImportError:
-        return importlib.import_module("element_data")
+    if module is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        for parent in (os.path.dirname(here), here):
+            if parent not in sys.path:
+                sys.path.insert(0, parent)
+        try:
+            module = importlib.import_module("core.element_data")
+        except ImportError:
+            module = importlib.import_module("element_data")
+    missing = _adapt_legacy(module)
+    if missing:
+        raise RuntimeError(
+            "views/periodic_table.py needs names that core/element_data.py does not publish: %s. "
+            "The two files must come from the same build — upload the new element_data.py next to "
+            "this view (it is about 1,400 lines and defines FIELDS with 65 entries) and redeploy."
+            % ", ".join(missing)
+        )
+    return module
 
 
 ed = _load_element_data()
