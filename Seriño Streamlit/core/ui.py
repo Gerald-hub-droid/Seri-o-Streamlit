@@ -69,6 +69,10 @@ PAGE_STORIES = {
 }
 
 HEADER_ART = {
+    'home': (
+        '<div class="home-emblem"><span>⚙</span>'
+        '<i>ENGINEERING<br>DESIGN · IDEAS · IMPACT</i></div>'
+    ),
     'unit': (
         '<div class="measure-ruler"><span class="measure-mark">0</span>'
         '<span class="measure-mark">5</span><span class="measure-mark">10</span>'
@@ -126,6 +130,8 @@ HEADER_ART = {
     ),
 }
 
+REVERSED_HEADERS = {'currency', 'periodic_table', 'chess', 'profile'}
+
 
 def _rgb(hex_color):
     value = hex_color.lstrip('#')
@@ -154,150 +160,6 @@ html, body, .stApp {
 
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:not(:has(> [data-testid="stLayoutWrapper"] > .st-key-topnav)) {
     gap: var(--space-md);
-}
-
-.hero-band {
-    position: relative;
-    isolation: isolate;
-    margin-left: calc(50% - 50vw);
-    width: 100vw;
-    margin-top: -24px;
-    margin-bottom: var(--space-lg);
-    padding: 24px 0 58px;
-    background:
-        radial-gradient(circle at 84% 18%, rgba(var(--accent2-rgb), 0.4), transparent 27%),
-        linear-gradient(120deg, rgba(var(--accent-rgb), 0.7), rgba(var(--accent2-rgb), 0.24)),
-        #0f172a;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
-}
-
-.hero-unit {
-    background:
-        linear-gradient(120deg, rgba(6, 182, 212, 0.72), rgba(59, 130, 246, 0.18)),
-        #092333;
-}
-
-.hero-currency {
-    background:
-        radial-gradient(circle at 84% 50%, rgba(34, 197, 94, 0.32), transparent 22%),
-        linear-gradient(120deg, rgba(22, 101, 52, 0.88), rgba(6, 182, 212, 0.18)),
-        #09271f;
-}
-
-.hero-bmi {
-    background:
-        radial-gradient(ellipse at 82% 48%, rgba(249, 115, 22, 0.38), transparent 28%),
-        linear-gradient(120deg, rgba(194, 65, 12, 0.75), rgba(239, 68, 68, 0.16)),
-        #2d1713;
-}
-
-.hero-periodic_table {
-    background:
-        radial-gradient(circle at 82% 48%, rgba(167, 139, 250, 0.34), transparent 28%),
-        linear-gradient(120deg, rgba(91, 33, 182, 0.7), rgba(34, 211, 238, 0.14)),
-        #1c1532;
-}
-
-.hero-flags {
-    background:
-        radial-gradient(circle at 82% 50%, rgba(245, 158, 11, 0.25), transparent 26%),
-        linear-gradient(120deg, rgba(190, 24, 93, 0.74), rgba(245, 158, 11, 0.15)),
-        #2b1422;
-}
-
-.hero-chess {
-    background:
-        radial-gradient(circle at 84% 50%, rgba(245, 158, 11, 0.23), transparent 26%),
-        linear-gradient(120deg, rgba(146, 64, 14, 0.76), rgba(180, 83, 9, 0.18)),
-        #281b0e;
-}
-
-.hero-pokemon {
-    background:
-        radial-gradient(circle at 84% 50%, rgba(239, 68, 68, 0.36), transparent 25%),
-        linear-gradient(120deg, rgba(185, 28, 28, 0.78), rgba(245, 158, 11, 0.16)),
-        #2d1119;
-}
-
-.hero-profile {
-    background:
-        radial-gradient(circle at 84% 50%, rgba(16, 185, 129, 0.25), transparent 26%),
-        linear-gradient(120deg, rgba(5, 120, 87, 0.78), rgba(59, 130, 246, 0.16)),
-        #0d2826;
-}
-
-.hero-sudoku {
-    background:
-        radial-gradient(circle at 84% 50%, rgba(139, 124, 246, 0.28), transparent 27%),
-        linear-gradient(120deg, rgba(91, 75, 184, 0.76), rgba(64, 201, 162, 0.16)),
-        #19172e;
-}
-
-.hb-inner {
-    max-width: 1180px;
-    min-height: 196px;
-    margin: 0 auto;
-    padding: 22px 24px 30px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 220px;
-    align-items: center;
-    gap: 24px;
-}
-
-.hb-copy {
-    min-width: 0;
-    grid-column: 1;
-    grid-row: 1;
-}
-
-.hero-art {
-    grid-column: 2;
-    grid-row: 1;
-    width: 200px;
-    min-height: 155px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.hb-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    flex: 0 0 auto;
-    border-radius: 10px;
-    font-size: 20px;
-    background: rgba(2, 6, 23, 0.32);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-}
-
-.hb-inner h1 {
-    font-size: clamp(1.8rem, 3.5vw, 2.7rem);
-}
-
-.hb-story {
-    max-width: 700px;
-    padding-left: 12px;
-    border-left: 2px solid var(--accent2);
-    font-size: 0.92rem;
-    line-height: 1.55;
-}
-
-.hero-pokemon .hb-inner {
-    grid-template-columns: minmax(0, 1fr) 250px;
-}
-
-.hero-chess .hb-copy,
-.hero-sudoku .hb-copy {
-    text-align: left;
-}
-
-.hero-unit .hero-art,
-.hero-bmi .hero-art,
-.hero-pokemon .hero-art {
-    width: 228px;
 }
 
 .measure-ruler {
@@ -706,34 +568,6 @@ html, body, .stApp {
     background: #242044;
 }
 
-.hb-kicker {
-    margin: 0;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-}
-
-.hb-inner .hb-subtitle {
-    margin: 4px 0 0;
-    color: #dbe7ff;
-    font-size: 1rem;
-}
-
-.hb-story {
-    max-width: 760px;
-    margin-top: 11px;
-    padding-left: 11px;
-    border-left: 2px solid var(--accent2);
-    color: #f1f5f9;
-    font-size: 0.88rem;
-    line-height: 1.5;
-}
-
-.hb-inner .pills {
-    margin-top: 10px;
-}
-
 .pill {
     display: inline-block;
     margin: 0 6px 4px 0;
@@ -1034,36 +868,311 @@ div[data-baseweb="textarea"] {
     font-size: 0.75rem;
 }
 
-@media (max-width: 700px) {
+.hero-band {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    width: 100vw;
+    min-height: 258px;
+    margin: -24px 0 var(--space-lg) calc(50% - 50vw);
+    padding: 0;
+    overflow: hidden;
+    background: #252932;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.14);
+}
+
+.hero-light {
+    flex: 0 0 46%;
+    min-width: 0;
+    min-height: 258px;
+    padding: 24px 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 50% 38%, rgba(var(--accent-rgb), 0.12), transparent 47%),
+        #f8fafc;
+}
+
+.hero-dark {
+    flex: 1;
+    min-width: 0;
+    min-height: 258px;
+    padding: 30px clamp(28px, 5vw, 76px) 44px clamp(50px, 7vw, 104px);
+    display: flex;
+    align-items: center;
+    background:
+        radial-gradient(circle at 88% 16%, rgba(var(--accent2-rgb), 0.18), transparent 34%),
+        #252932;
+}
+
+.hero-reversed .hero-light {
+    order: 2;
+}
+
+.hero-reversed .hero-dark {
+    order: 1;
+    padding-right: clamp(50px, 7vw, 104px);
+    padding-left: clamp(28px, 5vw, 76px);
+}
+
+.hero-brand {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.hero-art {
+    width: 100%;
+    min-height: 154px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-column: auto;
+    grid-row: auto;
+    transform: none;
+}
+
+.home-emblem {
+    position: relative;
+    width: 142px;
+    height: 142px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(var(--accent-rgb), 0.36);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--accent2-rgb), 0.2), rgba(var(--accent-rgb), 0.06) 62%, transparent 64%);
+    box-shadow: 0 0 0 12px rgba(var(--accent-rgb), 0.045), 0 0 36px rgba(var(--accent-rgb), 0.16);
+}
+
+.home-emblem::before,
+.home-emblem::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(var(--accent-rgb), 0.2);
+    border-radius: 50%;
+}
+
+.home-emblem::before { inset: 10px; }
+.home-emblem::after { inset: -11px; border-style: dashed; }
+
+.home-emblem span {
+    margin-top: -14px;
+    color: var(--accent);
+    font-size: 76px;
+    line-height: 1;
+    text-shadow: 0 0 24px rgba(var(--accent-rgb), 0.5);
+}
+
+.home-emblem i {
+    position: absolute;
+    bottom: 22px;
+    color: #475569;
+    font-size: 0.44rem;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.hero-brand-copy {
+    margin-top: 2px;
+}
+
+.hero-brand .hb-kicker {
+    margin: 0;
+    color: var(--accent);
+    font-size: 0.86rem;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+}
+
+.hero-brand-note {
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 0.58rem;
+    font-weight: 750;
+    letter-spacing: 0.2em;
+}
+
+.hero-copy {
+    width: 100%;
+    max-width: 660px;
+}
+
+.hero-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hero-page-icon {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(var(--accent-rgb), 0.55);
+    border-radius: 13px;
+    background: rgba(var(--accent-rgb), 0.14);
+    font-size: 22px;
+}
+
+.hero-heading h1 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+}
+
+.hero-copy .hb-subtitle {
+    margin: 10px 0 0;
+    color: #e2e8f0;
+    font-size: 0.98rem;
+    line-height: 1.5;
+}
+
+.hero-copy .hb-story {
+    max-width: 610px;
+    margin-top: 12px;
+    padding-left: 12px;
+    border-left: 2px solid var(--accent);
+    color: #cbd5e1;
+    font-size: 0.85rem;
+    line-height: 1.55;
+}
+
+.hero-copy .pills {
+    margin-top: 11px;
+}
+
+.hero-copy .pill {
+    color: #f1f5f9;
+    background: rgba(248, 250, 252, 0.07);
+    border-color: rgba(248, 250, 252, 0.2);
+}
+
+.hero-ribbons {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: calc(46% - 96px);
+    width: 192px;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 7px rgba(15, 23, 42, 0.16));
+}
+
+.hero-ribbons path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hero-ribbon-shadow { stroke: rgba(15, 23, 42, 0.14); stroke-width: 82px; }
+.hero-ribbon-base { stroke: #dce2e9; stroke-width: 70px; }
+.hero-ribbon-accent { stroke: var(--accent); stroke-width: 52px; }
+.hero-ribbon-white { stroke: #f8fafc; stroke-width: 38px; }
+.hero-ribbon-accent2 { stroke: var(--accent2); stroke-width: 19px; }
+
+.hero-reversed .hero-ribbons {
+    left: calc(54% - 96px);
+    transform: scaleX(-1);
+}
+
+.hero-pokemon .hero-light {
+    background:
+        radial-gradient(circle at 50% 36%, rgba(239, 68, 68, 0.15), transparent 50%),
+        #fffafa;
+}
+
+.hero-chess .hero-light {
+    background:
+        linear-gradient(45deg, rgba(245, 158, 11, 0.09) 25%, transparent 25% 75%, rgba(245, 158, 11, 0.09) 75%) 0 0 / 34px 34px,
+        #fffaf2;
+}
+
+.hero-periodic_table .hero-light {
+    background:
+        linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(90deg, rgba(139, 92, 246, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
+        #fbfaff;
+}
+
+.hero-sudoku .hero-light {
+    background:
+        linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+        #fafaff;
+}
+
+@media (max-width: 760px) {
     .hero-band {
-        padding-top: 18px;
-        padding-bottom: 46px;
-    }
-
-    .hb-inner {
+        display: flex;
+        flex-direction: column;
         min-height: 0;
-        padding: 16px 20px 24px;
-        grid-template-columns: minmax(0, 1fr) 112px;
-        gap: 8px;
+        margin-top: -18px;
+        clip-path: none;
     }
 
-    .hb-icon {
-        width: 30px;
-        height: 30px;
-        font-size: 18px;
+    .hero-light {
+        flex: none;
+        min-height: 126px;
+        padding: 10px 24px;
+        order: 0 !important;
+    }
+
+    .hero-dark {
+        flex: none;
+        min-height: 0;
+        padding: 24px 24px 32px;
+        order: 1 !important;
+    }
+
+    .hero-reversed .hero-dark {
+        padding: 24px 24px 32px;
+    }
+
+    .hero-brand {
+        flex-direction: row;
+        justify-content: center;
+        gap: 14px;
+        text-align: left;
     }
 
     .hero-art {
-        width: 112px;
-        min-height: 112px;
-        transform: scale(0.62);
-        transform-origin: right center;
+        width: 135px;
+        min-height: 100px;
+        flex: 0 0 135px;
+        transform: scale(0.66);
+        transform-origin: center;
     }
 
-    .hero-pokemon .hb-inner {
-        grid-template-columns: minmax(0, 1fr) 112px;
+    .hero-ribbons {
+        display: none;
     }
 
+    .hero-heading h1 {
+        font-size: clamp(1.55rem, 7vw, 2rem);
+    }
+
+    .hero-copy .hb-story {
+        font-size: 0.82rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .monitor-wave polyline {
+        animation: none;
+    }
 }
 """
 
@@ -1121,18 +1230,42 @@ def setup_page(
         theme,
         ('THE ENGINEER\'S HUB', subtitle),
     )
+    reverse_class = (
+        ' hero-reversed'
+        if theme in REVERSED_HEADERS
+        else ''
+    )
+    ribbons = (
+        '<svg class="hero-ribbons" viewBox="0 0 200 280" '
+        'preserveAspectRatio="none" aria-hidden="true">'
+        '<path class="hero-ribbon-shadow" d="M-24 -24 C78 8 28 54 96 82 '
+        'S160 138 98 168 S66 232 170 304"/>'
+        '<path class="hero-ribbon-base" d="M-24 -24 C78 8 28 54 96 82 '
+        'S160 138 98 168 S66 232 170 304"/>'
+        '<path class="hero-ribbon-accent" d="M-24 -24 C78 8 28 54 96 82 '
+        'S160 138 98 168 S66 232 170 304"/>'
+        '<path class="hero-ribbon-white" d="M-24 -24 C78 8 28 54 96 82 '
+        'S160 138 98 168 S66 232 170 304"/>'
+        '<path class="hero-ribbon-accent2" d="M-24 -24 C78 8 28 54 96 82 '
+        'S160 138 98 168 S66 232 170 304"/>'
+        '</svg>'
+    )
 
     st.markdown(
-        f'<div class="hero-band hero-{html.escape(theme)}"><div class="hb-inner">'
-        f'<div class="hb-copy"><div class="hb-topline">'
-        f'<span class="hb-icon">{html.escape(icon)}</span>'
-        f'<span class="hb-kicker">{html.escape(kicker)}</span></div>'
-        f'<h1>{html.escape(title)}</h1>'
+        f'<div class="hero-band hero-{html.escape(theme)}{reverse_class}">'
+        '<div class="hero-light"><div class="hero-brand">'
+        f'<div class="hero-art" aria-hidden="true">{HEADER_ART.get(theme, "")}</div>'
+        f'<div class="hero-brand-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
+        '<div class="hero-brand-note">THE ENGINEER\'S HUB</div></div>'
+        '</div></div>'
+        '<div class="hero-dark"><div class="hero-copy">'
+        f'<div class="hero-heading"><span class="hero-page-icon">{html.escape(icon)}</span>'
+        f'<h1>{html.escape(title)}</h1></div>'
         f'<p class="hb-subtitle">{html.escape(subtitle)}</p>'
         f'<div class="hb-story">{html.escape(story)}</div>'
-        f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}</div>'
-        f'<div class="hero-art" aria-hidden="true">{HEADER_ART.get(theme, "")}</div>'
-        '</div></div></div>',
+        f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}'
+        '</div></div>'
+        f'{ribbons}</div>',
         unsafe_allow_html=True,
     )
 
