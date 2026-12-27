@@ -66,7 +66,7 @@ body {
 
 .shell {
     width: 100%;
-    padding: 5px 2px 20px;
+    padding: 10px 2px 20px;
 }
 
 /* =====================================================
@@ -612,33 +612,6 @@ input[type="range"] {
 <body>
 
 <div class="shell">
-
-    <!-- HEADER -->
-
-    <div class="topline">
-
-        <div>
-            <div class="kicker">
-                THE ENGINEER'S HUB · CHEMISTRY REFERENCE
-            </div>
-
-            <div class="headline">
-                Periodic Table of Elements
-            </div>
-
-            <div class="subtitle">
-                Explore the elements, compare classifications, and inspect scientific data.
-            </div>
-        </div>
-
-        <div class="pills">
-            <span class="pill">118 elements</span>
-            <span class="pill">18 groups</span>
-            <span class="pill">7 periods</span>
-        </div>
-
-    </div>
-
 
     <!-- COLLAPSIBLE FILTERS -->
 
