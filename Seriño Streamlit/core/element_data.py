@@ -94,6 +94,7 @@ Usage
     'Alkali Metals'
 """
 
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 #: every public name, computed below from the module's own namespace
@@ -117,7 +118,9 @@ __all__ = [
     "BLOCK_PANEL", "BLOCK_PANEL_BY_BLOCK", "CLASSIFICATION_PANEL",
     "CLASSIFICATION_PANEL_BY_PROPERTY", "TRENDS", "TREND_ORDER", "IONISATION_ENERGIES",
     "ISOTOPES", "ELEMENT_EXTRAS", "ADDED_FIELDS", "FACT_BOX_PAIRS", "PAGE_SECTIONS",
-    "family_colour", "ionisation_string", "isotope_html",
+    "family_colour", "tile_class_of", "ionisation_string", "isotope_html", "shells",
+    "valence_electrons",
+    "phase_at", "elements_liquid_at", "discovery_year_value", "SHELL_CORES",
 ]
 
 EXPORTS = tuple(sorted(__all__))
@@ -9537,6 +9540,26 @@ for _g in range(3, 13):
     GROUP_LABELS.setdefault(_g, "Transition metals")
 
 
+def tile_class_of(key: Any) -> Optional[Dict[str, Any]]:
+    """The RSC tile class (e_1..e_12) an element belongs to.
+
+    >>> tile_class_of("Fe")["code"]
+    'e_4'
+    >>> tile_class_of("H")["label"]
+    'Hydrogen'
+    >>> tile_class_of(18)["family"]
+    'noble-gas'
+    """
+    element = find_element(key)
+    if not element:
+        return None
+    number = element["number"]
+    for tile in TILE_CLASSES:
+        if number in tile["numbers"]:
+            return tile
+    return None
+
+
 def family_colour(key: Any) -> str:
     """The picture's colour for an RSC tile class (accepts e_1..e_12 or a family code)."""
     tile = TILE_CLASS_BY_CODE.get(str(key)) or TILE_CLASS_BY_FAMILY.get(str(key))
@@ -9560,6 +9583,121 @@ def isotope_html(isotope: str) -> str:
             i += 1
         return "<sup>%s</sup>%s" % (isotope[1:i], isotope[i:])
     return isotope
+
+
+
+# =======================================================================================
+# Derived chemistry: electron shells, phase at a chosen temperature, discovery years
+# =======================================================================================
+#: shell occupancies of the noble-gas cores used in the RSC configurations
+SHELL_CORES: Dict[str, Tuple[int, ...]] = {
+    "[He]": (2,), "[Ne]": (2, 8), "[Ar]": (2, 8, 8), "[Kr]": (2, 8, 18, 8),
+    "[Xe]": (2, 8, 18, 18, 8), "[Rn]": (2, 8, 18, 32, 18, 8),
+}
+_SUPERScripts = str.maketrans("\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u2070",
+                             "1234567890")
+
+
+def shells(key: Any) -> Tuple[int, ...]:
+    """Electron occupancies of each shell, from the stored RSC configuration.
+
+    >>> shells("Fe")
+    (2, 8, 14, 2)
+    >>> shells("Cu")
+    (2, 8, 18, 1)
+    >>> shells("Au")
+    (2, 8, 18, 32, 18, 1)
+    """
+    element = find_element(key)
+    if not element:
+        return ()
+    config = str(element["electron_configuration"]).translate(_SUPERScripts).replace(" ", "")
+    core: List[int] = []
+    match = re.match(r"^(\[[A-Za-z]+\])", config)
+    if match:
+        core = list(SHELL_CORES.get(match.group(1), ()))
+        config = config[match.end():]
+    # counts are capped at 14; the lookahead stops "3d64s2" reading the 6 and the 4 as 64
+    for orbital, _subshell, count in re.findall(r"(\d)([spdf])(\d{1,2})(?=\d[spdf]|$)", config):
+        n, take = int(orbital) - 1, int(count)
+        while len(core) <= n:
+            core.append(0)
+        core[n] += take
+    return tuple(core)
+
+
+def valence_electrons(key: Any) -> int:
+    """Electrons in the outermost shell."""
+    filled = shells(key)
+    return filled[-1] if filled else 0
+
+
+def phase_at(key: Any, kelvin: float) -> Optional[str]:
+    """Solid / Liquid / Gas at a temperature, from the RSC melting and boiling points.
+
+    >>> phase_at("Fe", 300)
+    'Solid'
+    >>> phase_at("Fe", 1812)
+    'Liquid'
+    >>> phase_at("Fe", 4000)
+    'Gas'
+    >>> phase_at("He", 300)
+    'Gas'
+    >>> phase_at("Rf", 300) is None
+    True
+    """
+    element = find_element(key)
+    if not element:
+        return None
+    melt = str(element.get("melting_point_k", "")).strip()
+    boil = str(element.get("boiling_point_k", "")).strip()
+    try:
+        melt_v = float(melt) if melt else None
+    except ValueError:
+        melt_v = None
+    try:
+        boil_v = float(boil) if boil else None
+    except ValueError:
+        boil_v = None
+    if melt_v is None and boil_v is None:
+        return None
+    if boil_v is not None and kelvin > boil_v:
+        return "Gas"
+    if melt_v is not None and kelvin > melt_v:
+        return "Liquid"
+    if melt_v is None:
+        return None
+    return "Solid"
+
+
+def elements_liquid_at(kelvin: float) -> List[str]:
+    """Symbols of the elements that are liquid at a temperature (a melting-point sweep)."""
+    return [e["symbol"] for e in ELEMENTS if phase_at(e, kelvin) == "Liquid"]
+
+
+def discovery_year_value(key: Any) -> Tuple[Optional[int], str]:
+    """(year, label) for the discovery timeline: negative = BC, None = no date printed.
+
+    >>> discovery_year_value("P")
+    (1669, '1669')
+    >>> discovery_year_value("Fe")
+    (-3500, 'approx 3500BC')
+    >>> discovery_year_value("Og")[0] is None or discovery_year_value("Og")[0] > 1900
+    True
+    """
+    element = find_element(key)
+    if not element:
+        return None, ""
+    raw = str(element["discovery_year"]).strip()
+    match = re.search(r"(\d{3,4})\s*(?:BC|BCE)", raw, re.I)
+    if match:
+        return -int(match.group(1)), raw
+    match = re.search(r"(?<!\d)(1[5-9]\d{2}|20[0-2]\d)(?!\d)", raw)
+    if match:
+        return int(match.group(1)), raw
+    if re.search(r"prehistoric|ancient|known since", raw, re.I):
+        return None, raw or "Known since antiquity"
+    return None, raw
 
 
 def available() -> List[str]:
