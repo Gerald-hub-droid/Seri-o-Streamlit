@@ -17,7 +17,6 @@ setup_page(
     "Periodic Table of Elements",
     "Explore all 118 chemical elements and their properties.",
     "⚛️",
-    header=False,
 )
 
 # =========================================================
