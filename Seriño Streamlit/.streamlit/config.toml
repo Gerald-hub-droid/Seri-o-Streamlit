@@ -1,0 +1,16 @@
+[theme]
+base = "dark"
+primaryColor = "#3b82f6"
+backgroundColor = "#0b1120"
+secondaryBackgroundColor = "#111c33"
+textColor = "#e2e8f0"
+font = "sans serif"
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = true
+```[cite: 4]
+
+### How It Fits Your Per-Page Theme Plan
+* **Base alignment:** The dark navy backdrop (`#0b1120` / `#111c33`) and `#e2e8f0` text match the dark hero banners in `core/page_themes.py`, so there is no harsh white flash on initial load[cite: 4].
+* **Accent overrides:** `#3b82f6` acts as the fallback primary color for Streamlit widgets outside your custom CSS overrides[cite: 4].
+* **Navigation behavior:** `toolbarMode = "minimal"` keeps the top bar clean, and `showSidebarNavigation = true` stays active unless your router hides or replaces it[cite: 4].
