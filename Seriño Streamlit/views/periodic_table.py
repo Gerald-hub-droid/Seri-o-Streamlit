@@ -110,11 +110,20 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     border-radius: 8px; background: color-mix(in srgb, var(--tile) 25%, #ffffff);
     transition: transform .14s ease, border-color .14s ease, opacity .14s ease, box-shadow .14s ease;
 }
+.element.phase-colored {
+    color: var(--tile-text);
+    background: var(--tile);
+    border-color: color-mix(in srgb, var(--tile) 78%, #0f172a);
+}
 .element:hover { z-index: 2; transform: translateY(-2px); border-color: color-mix(in srgb, var(--tile) 80%, #526986); background: color-mix(in srgb, var(--tile) 38%, #ffffff); }
+.element.phase-colored:hover { background: color-mix(in srgb, var(--tile) 90%, #ffffff); }
 .element:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .element.selected { z-index: 1; border-color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 2px 10px #02061766; }
 .element.dimmed { opacity: .24; filter: grayscale(.65); }
 .atomic-no { color: #596b81; font-size: 8px; line-height: 1; }
+.element.phase-colored .atomic-no,
+.element.phase-colored .element-name,
+.element.phase-colored .mass-mini { color: var(--tile-muted); }
 .symbol { display: block; margin: 3px 0 1px; font-size: 20px; font-weight: 850; line-height: 1; }
 .element-name { display: block; overflow: hidden; color: #43546a; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .mass-mini { display: block; margin-top: 3px; color: #718198; font-size: 7px; }
@@ -315,10 +324,16 @@ const detailRoot = document.getElementById("detail");
 let selected = null;
 const BLOCK_COLORS = { s: "#d69b67", p: "#65aaa7", d: "#719dcc", f: "#c184a6" };
 const PHASE_COLORS = {
-    Solid: "#88bfd4",
-    Liquid: "#3f8db8",
-    Gas: "#81b43c",
-    Unknown: "#9199a3"
+    Solid: "#78b1c9",
+    Liquid: "#24658a",
+    Gas: "#7cae36",
+    Unknown: "#878e98"
+};
+const PHASE_TEXT = {
+    Solid: ["#173346", "#27495b"],
+    Liquid: ["#f8fafc", "#dbeafe"],
+    Gas: ["#223416", "#344a20"],
+    Unknown: ["#18212b", "#2b3541"]
 };
 
 function addOption(select, value, label) {
@@ -341,7 +356,7 @@ function makeTile(element) {
     button.type = "button";
     button.className = "element";
     button.dataset.number = element.number;
-    button.style.setProperty("--tile", tileColor(element));
+    setTileColor(button, element);
     button.setAttribute("aria-label", `${element.name}, ${element.symbol}, atomic number ${element.number}`);
     button.setAttribute("aria-pressed", "false");
     button.title = `${element.name} · ${element.symbol} · Atomic number ${element.number}`;
@@ -415,6 +430,19 @@ function tileColor(element) {
     return mode === "block"
         ? BLOCK_COLORS[element.block] || "#7d8994"
         : element.color || "#7d8994";
+}
+
+function setTileColor(button, element) {
+    const phaseMode = document.getElementById("color-mode").value === "phase";
+    button.classList.toggle("phase-colored", phaseMode);
+    button.style.setProperty("--tile", tileColor(element));
+    if (phaseMode) {
+        const temperature = Number(document.getElementById("temperature").value);
+        const phase = stateAt(element, temperature);
+        const [text, muted] = PHASE_TEXT[phase] || PHASE_TEXT.Unknown;
+        button.style.setProperty("--tile-text", text);
+        button.style.setProperty("--tile-muted", muted);
+    }
 }
 
 function renderLegend() {
@@ -492,7 +520,7 @@ function updateTable() {
         const match = matches(element, filter);
         button.classList.toggle("dimmed", active && !match);
         button.classList.toggle("selected", number === selected);
-        button.style.setProperty("--tile", tileColor(element));
+        setTileColor(button, element);
         button.setAttribute("aria-pressed", String(number === selected));
     });
     const count = document.getElementById("result-count");
