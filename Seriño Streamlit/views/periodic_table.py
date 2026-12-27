@@ -1,665 +1,1493 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Periodic Table - a Streamlit rendering of periodic-table.rsc.org.
+"""Periodic table view for the Seriño Streamlit Hub.
 
-The page follows https://periodic-table.rsc.org/ as it actually is:
+The layout follows https://periodic-table.rsc.org/ as-is — RSC's own grid (lanthanum and
+actinium in group 3, two 14-wide series rows), tiles that carry only the symbol and the
+atomic number, and an element page in the site's section order. Tile fills come from the
+reference chart in ``element_data.CATEGORIES``; everything else — panels, dividers, pills,
+tables, links — reads *this app's* theme from ``.streamlit/config.toml`` at runtime, so the
+page tracks the Hub's dark blue palette without hard-coding it twice.
 
-* the site's own grid, read out of its markup: nine rows of eighteen cells, hydrogen at
-  group 1 with helium across at group 18, **lanthanum at group 3 of period 6 and actinium
-  at group 3 of period 7**, and the two series rows underneath holding the fourteen tiles
-  58-71 and 90-103 starting under group 3 (``element_data.LAYOUT``);
-* the site's tiles: the symbol centred in black with the atomic number below it in white,
-  a colour gradient from a light tint at the top to a dark edge at the bottom, no name and
-  no mass printed on the tile - the name, mass and state appear in a card on hover, as the
-  site's pop-up does;
-* the site's filter panels below the table - Classification (metal, non-metal, metalloid,
-  unknown), the eighteen Groups with the family name and tooltip text each button carries,
-  Blocks (s, p, d, f) and Periods (seven plus the lanthanide and actinide rows) - each of
-  which highlights exactly the elements the site highlights;
-* the element page in the site's section order: Fact box, Uses and properties, History,
-  Atomic data (successive ionisation energies), Oxidation states and isotopes (with the
-  isotope table and its decay key), Supply risk, Pressure and temperature data - advanced,
-  Podcasts, and the Data trends the site graphs.
+Compact by design: a one-line header, one control bar of dropdowns, the grid, then the
+element card beside an electron-shell card, then five feature tabs.
 
-Only the colours come from somewhere else: they are the ones sampled from the reference
-picture (the ThoughtCo "Element Names and Atomic Numbers" chart), per element in
-``element_data.CATEGORIES`` and per RSC tile class in ``element_data.TILE_CLASSES``. The
-site paints the same twelve classes with its own sprite hues; those are kept in
-``rsc_hue`` for comparison, and the scheme is switchable on the page.
+Clicking a tile no longer navigates to a URL (which used to reload the whole app). The grid
+is an inline ``st.components.v2`` component: the click comes back to Python as a trigger
+value and Streamlit re-runs the script in place. If the deployed Streamlit has no
+``components.v2``, the same grid is drawn as HTML, tiles stay non-navigating, and the "Jump
+to element" dropdown drives the selection instead.
 
-Only Streamlit and the standard library are used. Tiles are plain links carrying
-``?el=<Z>``; the page also honours ``st.session_state["pt_element"]`` so a button elsewhere
-on the site can deep-link to one element. Written as a view for The Engineer's Hub
-(``views/periodic_table.py``): no ``st.set_page_config``, no private sidebar, all CSS scoped
-to ``.ptx``. It also works on its own (``streamlit run views/periodic_table.py``) and can be
-imported (``render_periodic_table()``, ``periodic_table_css()``, ``legend()``,
-``element_page_rows()``, ``tile_class_of()``, ``filter_targets()``).
+``element_data`` is imported by module name so this file works as ``views/periodic_table.py``
+inside the app (``core.element_data``), when Streamlit runs it directly, or on its own.
+
+Public API
+----------
+``main()``                    page entry point
+``render_periodic_table()``   grid + legend only
+``periodic_table_css()``      the page CSS, theme-resolved
+``theme()``                   this app's resolved colours
+``tile_style()``              the three gradients of one tile
+``grid_payload()``            JSON-safe payload handed to the grid component
+``filter_targets()``          numbers highlighted by the active filters
+``shells_svg()``              Bohr-style diagram of one element's shells
+``legend()``                  colour keys for the active scheme
 """
 
 from __future__ import annotations
 
-import html
+import csv
 import importlib
-import importlib.util
+import io
+import math
 import os
 import sys
-from typing import Any, Dict, List, Optional, Sequence, Tuple
-
-import streamlit as st
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
+# -----------------------------------------------------------------------------------------
+# Import element_data by module name: views/periodic_table.py sits beside core/
+# -----------------------------------------------------------------------------------------
 def _load_element_data():
-    """Import the element data module whatever layout this file sits in."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    root = os.path.dirname(here)
-    if root not in sys.path:
-        sys.path.insert(0, root)
     for name in ("core.element_data", "element_data"):
         try:
             return importlib.import_module(name)
         except ImportError:
-            pass
-    if __package__:
-        try:
-            return importlib.import_module("%s.element_data" % __package__)
-        except ImportError:
-            pass
-    for guess in (os.path.join(root, "core", "element_data.py"),
-                  os.path.join(here, "element_data.py")):
-        if os.path.exists(guess):
-            spec = importlib.util.spec_from_file_location("element_data", guess)
-            if spec is not None and spec.loader is not None:
-                module = importlib.util.module_from_spec(spec)
-                sys.modules["element_data"] = module
-                spec.loader.exec_module(module)
-                return module
-    raise ImportError("periodic_table.py cannot find element_data.py (looked in %r and %r)."
-                      % (here, os.path.join(root, "core")))
-
-
-def _load_ui():
-    """The site's shared helpers, or None when running outside the Hub."""
+            continue
+    here = os.path.dirname(os.path.abspath(__file__))
+    for parent in (os.path.dirname(here), here):
+        if parent not in sys.path:
+            sys.path.insert(0, parent)
     try:
-        from core import ui
-        return ui
-    except Exception:                     # pragma: no cover
-        return None
+        return importlib.import_module("core.element_data")
+    except ImportError:
+        return importlib.import_module("element_data")
 
 
 ed = _load_element_data()
-ui = _load_ui()
 
-# ---------------------------------------------------------------------------------------
-# Geometry and colours of the site's tiles
-# ---------------------------------------------------------------------------------------
-GROUPS = 18
-ROWS = len(ed.LAYOUT)                       # 7 periods + 2 series rows
-TILE_W, TILE_H = 50, 48                     # the site's .element box
-SANS = 'Arial,Helvetica,sans-serif'
+try:  # normal case: running inside the app, which has already configured the page
+    import streamlit as st
+except ImportError:  # pragma: no cover
+    raise SystemExit("This view needs Streamlit:  pip install streamlit")
 
-STATE_COLOURS = {"Solid": "#AD9B88", "Liquid": "#7FB0D0", "Gas": "#C7C0D8"}
-DECAY_KEY: Tuple[Tuple[str, str], ...] = (
-    ("y", "years"), ("d", "days"), ("h", "hours"), ("m", "minutes"), ("s", "seconds"),
-    ("\u03b1", "alpha particle emission"), ("\u03b2", "negative beta (electron) emission"),
-    ("\u03b2+", "positron emission"), ("EC", "orbital electron capture"),
-    ("sf", "spontaneous fission"), ("\u03b2\u03b2", "double beta emission"),
-    ("EC-EC", "double orbital electron capture"),
-)
-
-
-def rgb(hexc: str) -> Tuple[int, int, int]:
-    value = hexc.lstrip("#")
-    if len(value) == 3:
-        value = "".join(c * 2 for c in value)
-    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
-
-
-def hexs(triple: Sequence[float]) -> str:
-    return "#%02X%02X%02X" % tuple(max(0, min(255, int(round(v)))) for v in triple)
-
-
-def mix(a: str, b: str, t: float) -> str:
-    ca, cb = rgb(a), rgb(b)
-    return hexs([ca[i] + (cb[i] - ca[i]) * t for i in range(3)])
-
-
-def tile_class_of(element_or_key: Any) -> Dict[str, Any]:
-    """The site's tile class record (e_1..e_12) for an element, family or symbol."""
-    element = element_or_key if isinstance(element_or_key, dict) else ed.get(element_or_key)
-    family = element["family"] if element else str(element_or_key)
-    return ed.TILE_CLASS_BY_FAMILY.get(family, ed.TILE_CLASSES[0])
-
-
-def tile_colour(element: Dict[str, Any], scheme: str) -> str:
-    """The tile colour: the picture's own class, or the picture colour of the RSC tile class."""
-    if scheme == "picture":
-        return ed.CATEGORIES[ed.category_key_of(element)]["colour"]
-    return tile_class_of(element)["colour"]
-
-
-def tile_shade(colour: str) -> Tuple[str, str]:
-    """(light top, dark edge) to rebuild the gradient the site's sprite paints around a hue."""
-    return mix(colour, "#FFFFFF", 0.55), mix(colour, "#000000", 0.45)
-
-
-def legend_items(scheme: str) -> List[Tuple[str, str]]:
-    if scheme == "picture":
-        return [(ed.CATEGORIES[c]["colour"], ed.CATEGORIES[c]["label"]) for c in ed.CATEGORY_ORDER]
-    return [(t["colour"], t["label"]) for t in ed.TILE_CLASSES]
-
-
-# ---------------------------------------------------------------------------------------
-# The filters, exactly as the site's panels define them
-# ---------------------------------------------------------------------------------------
-FILTERS: Dict[str, List[Dict[str, Any]]] = {
-    "Classification": [{"label": c["label"], "key": "property:%s" % c["property"],
-                        "numbers": c["elements"], "tip": c["description"]}
-                       for c in ed.CLASSIFICATION_PANEL],
-    "Groups": [{"label": str(g["group"]), "key": "group:%d" % g["group"],
-                "numbers": g["elements"],
-                "tip": ("%s. %s" % (g["title"], g["description"])) if g["title"] else g["description"]}
-               for g in ed.GROUP_PANEL],
-    "Blocks": [{"label": b["label"], "key": "block:%s" % b["block"],
-                "numbers": b["elements"], "tip": b["description"]}
-               for b in ed.BLOCK_PANEL],
-    "Periods": [{"label": p["title"], "key": "period:%d" % p["group"],
-                 "numbers": p["elements"], "tip": p["description"]}
-                for p in ed.PERIOD_PANEL],
+#: the app's palette; st.get_option refills these from .streamlit/config.toml at runtime
+APP_DEFAULTS = {
+    "bg": "#0b1120",
+    "panel": "#111c33",
+    "card": "#09172b",
+    "card2": "#102a49",
+    "text": "#e2e8f0",
+    "muted": "#94a3b8",
+    "accent": "#3b82f6",
+    "accent2": "#7dd3fc",
+    "line": "rgba(96, 165, 250, .25)",
+    "soft": "rgba(59, 130, 246, .12)",
 }
-ALL_TARGETS: Dict[str, Dict[str, Any]] = {item["key"]: item
-                                          for panel in FILTERS.values() for item in panel}
+FONTS = '-apple-system,"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif'
+NONE = "— none —"
+
+#: the colour modes offered in the control bar -> internal scheme names
+COLOUR_MODES = {
+    "Element class (chart)": "class",
+    "RSC tile classes": "tile",
+    "Phase at chosen temperature": "phase",
+}
+#: tile colours of the three phases: chart hues for solid/liquid, the app's cyan for gas
+PHASE_COLOUR = {"Solid": "#6FB1B5", "Liquid": "#B991A2", "Gas": "#7DD3FC", "Unknown": "#94A3B8"}
+#: element-page tabs, in the order periodic-table.rsc.org prints its sections
+PAGE_TABS = (
+    ("fact", "Fact box"),
+    ("uses", "Uses & properties"),
+    ("history", "History"),
+    ("atomic", "Atomic data"),
+    ("isotopes", "Oxidation states & isotopes"),
+    ("risk", "Supply risk"),
+    ("advanced", "Pressure & temperature – advanced"),
+)
+#: discovery buckets for the timeline tab
+ERAS = (
+    ("Known since antiquity", -100000, 1400),
+    ("1400 – 1700", 1400, 1700),
+    ("1700 – 1800", 1700, 1800),
+    ("1800 – 1900", 1800, 1900),
+    ("1900 – 1950", 1900, 1950),
+    ("1950 – 2016 (last new element)", 1950, 2200),
+)
+#: fields lined up in the compare table
+COMPARE_FIELDS = (
+    ("number", "Atomic number"),
+    ("mass", "Relative atomic mass"),
+    ("category", "Element class"),
+    ("group", "Group"),
+    ("period", "Period"),
+    ("block", "Block"),
+    ("state", "State at 20 °C"),
+    ("melting_point_c", "Melting point (°C)"),
+    ("boiling_point_c", "Boiling point (°C)"),
+    ("density", "Density (g cm⁻³)"),
+    ("electronegativity", "Electronegativity"),
+    ("atomic_radius", "Atomic radius (Å)"),
+    ("covalent_radius", "Covalent radius (Å)"),
+    ("electron_affinity", "Electron affinity"),
+    ("oxidation_states", "Oxidation states"),
+    ("crustal_abundance", "Crustal abundance (ppm)"),
+    ("relative_supply_risk", "Relative supply risk"),
+    ("specific_heat_capacity", "Specific heat capacity (J kg⁻¹ K⁻¹)"),
+    ("discovery_year", "Discovered"),
+)
+#: fields listed in the "at a glance" card
+GLANCE_FIELDS = (
+    ("state", "State at 20 °C"),
+    ("density", "Density (g cm⁻³)"),
+    ("melting_point_c", "Melting point (°C)"),
+    ("boiling_point_c", "Boiling point (°C)"),
+    ("electronegativity", "Electronegativity"),
+    ("atomic_radius", "Atomic radius (Å)"),
+    ("covalent_radius", "Covalent radius (Å)"),
+    ("electron_affinity", "Electron affinity"),
+    ("oxidation_states", "Oxidation states"),
+    ("key_isotopes", "Key isotopes"),
+    ("crustal_abundance", "Crustal abundance (ppm)"),
+    ("relative_supply_risk", "Relative supply risk"),
+    ("discovery_year", "Discovered"),
+    ("discovered_by", "Discovery credit"),
+    ("cas_number", "CAS number"),
+)
+ORDERED_ELEMENTS: Tuple[Dict[str, Any], ...] = tuple(
+    sorted(ed.ELEMENTS, key=lambda item: item["number"])
+)
+#: the site's eighteen group buttons, used for the column headers and their tooltips
+GROUP_HEADS: Tuple[Dict[str, Any], ...] = tuple(
+    {
+        "n": entry["group"],
+        "tip": "{} — {}".format(entry["title"], entry["description"].split(". ")[0].strip() + "."),
+    }
+    for entry in ed.GROUP_PANEL
+)
+#: the nine period buttons (seven periods plus the two series rows) by their label
+PERIOD_BY_TITLE: Dict[str, Dict[str, Any]] = {entry["title"]: entry for entry in ed.PERIOD_PANEL}
+#: classification / block dropdown values in the site's order
+CLASSIFICATION_CHOICES: Tuple[str, ...] = tuple(
+    entry["property"] for entry in ed.CLASSIFICATION_PANEL
+)
+BLOCK_CHOICES: Tuple[str, ...] = tuple(entry["block"] for entry in ed.BLOCK_PANEL)
+PERIOD_CHOICES: Tuple[str, ...] = tuple(PERIOD_BY_TITLE)
+#: short human labels for the fact box / at-a-glance rows
+FIELD_LABELS: Dict[str, str] = {
+    "group_label": "Group",
+    "period": "Period",
+    "block": "Block",
+    "number": "Atomic number",
+    "mass": "Relative atomic mass",
+    "state": "State at 20 °C",
+    "key_isotopes": "Key isotopes",
+    "electron_configuration": "Electron configuration",
+    "cas_number": "CAS number",
+    "chemspider_id": "ChemSpider ID",
+    "melting_point": "Melting point (°C)",
+    "boiling_point": "Boiling point (°C)",
+    "density": "Density (g cm⁻³)",
+    "discovery_year": "Discovered",
+    "discovered_by": "Discovery credit",
+    "origin_of_name": "Name origin",
+    "appearance": "Appearance",
+    "history": "History",
+}
 
 
-def filter_targets(keys: Sequence[str]) -> Optional[set]:
-    """The atomic numbers the chosen filter buttons highlight, or None for no filter."""
-    if not keys:
-        return None
-    wanted: set = set()
-    for key in keys:
-        wanted.update(ALL_TARGETS[key]["numbers"])
-    return wanted
+def field_label(key: str) -> str:
+    """A short label for a record field, as the site words it.
+
+    >>> field_label("group_label"), field_label("crustal_abundance")
+    ('Group', 'Crustal abundance')
+    """
+    if key in FIELD_LABELS:
+        return FIELD_LABELS[key]
+    return str(key).replace("_", " ").split("(")[0].strip().capitalize()
 
 
-# ---------------------------------------------------------------------------------------
-# Styling - scoped to .ptx / .st-key-ptx so nothing leaks into the rest of the site
-# ---------------------------------------------------------------------------------------
-def page_css() -> str:
-    return """
-<style>
-.ptx-sitebar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
- border-bottom:3px solid #b5121b;padding-bottom:6px;margin:2px 0 14px;font-family:%(sans)s;}
-.ptx-sitebar .brand{font-size:26px;font-weight:700;color:#b5121b;letter-spacing:-.01em;}
-.ptx-sitebar .brand small{display:block;font-size:11px;font-weight:400;color:#5b6470;
- letter-spacing:.14em;text-transform:uppercase;margin-top:2px;}
-.ptx-sitebar .src{font-size:11px;color:#7a8394;text-align:right;line-height:1.5;}
-.ptx-shell{max-width:1010px;}
-.ptx-grid{display:grid;grid-template-columns:repeat(%(groups)d,1fr);gap:2px;}
-.ptx-gap{grid-column:1/-1;height:12px;}
-.ptx-gnum{text-align:center;font:bold 11px/1.6 %(sans)s;color:#4a5364;}
-.ptx-cell{position:relative;aspect-ratio:%(w)d/%(h)d;border:1px solid rgba(0,0,0,.30);
- border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;
- text-decoration:none;padding:0;overflow:visible;background:linear-gradient(180deg,var(--lt) 0%%,
- var(--c) 50%%,var(--dk) 64%%,var(--dk) 100%%);}
-.ptx-sym{font:bold clamp(10px,1.45vw,18px)/1.1 %(sans)s;color:#000000;padding-top:6%%;}
-.ptx-no{font:clamp(7px,.95vw,11px)/1.2 %(sans)s;color:#ffffff;margin-top:auto;
- padding-bottom:4%%;}
-a.ptx-cell:hover,a.ptx-cell:focus{outline:2px solid #2f3a4b;outline-offset:0;z-index:6;}
-.ptx-cell.dim{filter:grayscale(.9);opacity:.30;}
-.ptx-cell.blank{background:none;border:none;}
-.ptx-card{display:none;position:absolute;left:50%%;bottom:104%%;transform:translateX(-50%%);
- width:232px;background:#ffffff;color:#22262f;border:1px solid #8b93a1;border-radius:4px;
- box-shadow:0 12px 26px rgba(0,0,0,.35);padding:9px 11px;font:12px/1.5 %(sans)s;text-align:left;
- z-index:20;}
-.ptx-card b{font-size:15px;}
-.ptx-card .r{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e6e8ec;
- margin-top:5px;padding-top:4px;}
-.ptx-card .r span{color:#68707c;}
-.ptx-cell:hover .ptx-card,.ptx-cell:focus .ptx-card{display:block;}
-.ptx-legend{display:flex;flex-wrap:wrap;gap:5px 15px;font:12px/1.6 %(sans)s;margin:14px 0 4px;}
-.ptx-legend span{display:inline-flex;align-items:center;gap:6px;}
-.ptx-legend i{width:16px;height:12px;border:1px solid rgba(0,0,0,.35);display:inline-block;}
-.ptx-note{font:12px/1.6 %(sans)s;color:#68707c;}
-.ptx-sheet{background:#ffffff;color:#22262f;border:1px solid #d7dbe2;border-radius:6px;
- padding:14px 16px;font:13px/1.5 %(sans)s;}
-.ptx-sheet h2{margin:0 0 2px;font-size:26px;color:#1d232d;}
-.ptx-sheet h3{margin:16px 0 5px;font-size:15px;color:#b5121b;text-transform:none;}
-.ptx-sheet p{margin:0 0 9px;}
-.ptx-tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
- width:74px;height:72px;border:1px solid rgba(0,0,0,.3);border-radius:3px;float:left;
- margin:0 14px 6px 0;background:linear-gradient(180deg,var(--lt) 0%%,var(--c) 50%%,var(--dk) 64%%,
- var(--dk) 100%%);}
-.ptx-tile .s{font:bold 24px/1.1 %(sans)s;color:#000;}
-.ptx-tile .n{font:11px/1.2 %(sans)s;color:#fff;}
-table.ptx-fact{width:100%%;border-collapse:collapse;font:13px/1.45 %(sans)s;}
-table.ptx-fact td{border:1px solid #dde1e7;padding:5px 7px;vertical-align:top;}
-table.ptx-fact td.k{background:#f3f5f8;font-weight:700;width:25%%;color:#39404c;}
-table.ptx-fact td.k2{background:#f3f5f8;font-weight:700;width:25%%;color:#39404c;}
-.ptx-clear{display:inline-block;font:12px/1.4 %(sans)s;color:#b5121b;cursor:pointer;}
-.ptx-bar{display:flex;align-items:center;gap:8px;margin:3px 0;font:13px %(sans)s;}
-.ptx-bar em{width:96px;text-align:right;font-style:normal;color:#5b6470;}
-.ptx-bar b{display:block;height:14px;border-radius:2px;background:#b5121b;}
-.ptx-foot{font:11px/1.7 %(sans)s;color:#7a8394;margin-top:22px;border-top:1px solid #dfe3ea;
- padding-top:10px;}
-.ptx-key{font:12px/1.6 %(sans)s;color:#5b6470;}
-</style>
-""" % {"groups": GROUPS, "w": TILE_W, "h": TILE_H, "sans": SANS}
+# -----------------------------------------------------------------------------------------
+# theme, colours
+# -----------------------------------------------------------------------------------------
+def theme() -> Dict[str, str]:
+    """This app's colours, read from the live Streamlit theme.
+
+    ``st.get_option`` returns whatever ``.streamlit/config.toml`` sets (the Hub uses
+    ``#0b1120`` / ``#111c33`` / ``#3b82f6``); missing values fall back to the same hexes so
+    the page still looks right when the view is run on its own.
+    """
+    out = dict(APP_DEFAULTS)
+    lookup = {
+        "bg": "theme.backgroundColor",
+        "panel": "theme.secondaryBackgroundColor",
+        "text": "theme.textColor",
+        "accent": "theme.primaryColor",
+    }
+    for key, option in lookup.items():
+        try:
+            value = st.get_option(option)
+        except Exception:  # bare mode, or an older Streamlit without get_option
+            value = None
+        if isinstance(value, str) and value.strip().startswith("#"):
+            out[key] = value.strip()
+    if out["accent"].lower() in ("#000000", "#ffffff"):
+        out["accent"] = APP_DEFAULTS["accent"]
+    out["line"] = _alpha(out["accent"], 0.25)
+    out["soft"] = _alpha(out["accent"], 0.12)
+    out["accent2"] = mix(out["accent"], "#ffffff", 0.55)
+    return out
 
 
-def table_html(scheme: str = "picture", wanted: Optional[set] = None,
-               selected: Optional[int] = None) -> str:
-    """The site's table: nine rows of eighteen cells, tiles carrying symbol + number."""
-    out: List[str] = ['<div class="ptx-grid">']
-    out += ['<div class="ptx-gnum"%s>%s</div>' % (
-        (' title="%s. %s"' % (html.escape(g["title"]), html.escape(g["description"]))
-         if g["title"] else ' title="%s"' % html.escape(g["description"][:180])), g["group"])
-        for g in ed.GROUP_PANEL]
-    for index, row in enumerate(ed.LAYOUT):
-        if index == 7:
-            out.append('<div class="ptx-gap"></div>')
-        for col in range(GROUPS):
-            z = row[col]
-            if z is None:
-                out.append('<div class="ptx-cell blank"></div>')
+def _alpha(colour: str, opacity: float) -> str:
+    """`#rrggbb` -> `rgba(...)`; anything unparseable becomes a neutral border."""
+    value = str(colour or "").strip().lstrip("#")
+    if len(value) == 3:
+        value = "".join(character * 2 for character in value)
+    if len(value) != 6:
+        return f"rgba(148, 163, 184, {opacity})"
+    try:
+        red, green, blue = (int(value[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return f"rgba(148, 163, 184, {opacity})"
+    return f"rgba({red}, {green}, {blue}, {opacity})"
+
+
+def mix(colour: str, other: str, weight: float) -> str:
+    """Blend two hex colours, keeping `weight` of the first.
+
+    >>> mix("#ffffff", "#000000", 0.5)
+    '#808080'
+    >>> mix("#6fb1b5", "#ffffff", 0.55)
+    '#b0d4d6'
+    """
+
+    def triple(value: str) -> Tuple[int, int, int]:
+        digits = str(value).lstrip("#")
+        if len(digits) == 3:
+            digits = "".join(character * 2 for character in digits)
+        return (int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16))
+
+    first, second = triple(colour), triple(other)
+    return "#{:02x}{:02x}{:02x}".format(
+        *(round(a * weight + b * (1 - weight)) for a, b in zip(first, second))
+    )
+
+
+def tile_style(element: Dict[str, Any], mode: str = "class", kelvin: float = 298.0) -> Dict[str, str]:
+    """The three gradients of one tile, painted the way the site paints them.
+
+    ``mode`` is 'class' (the chart's ten element classes), 'tile' (RSC's twelve tile
+    classes, in the chart's colours) or 'phase' (solid / liquid / gas at `kelvin`).
+
+    >>> tile_style(ed.find_element("H"))["--c"]
+    '#D8858E'
+    >>> tile_style(ed.find_element("Fe"))["--c"]
+    '#6FB1B5'
+    >>> tile_style(ed.find_element("Fe"), "tile")["--c"]
+    '#6FB1B5'
+    >>> tile_style(ed.find_element("Fe"), "phase", 1812)["--c"]
+    '#B991A2'
+    >>> tile_style(ed.find_element("Og"))["--dk"]
+    '#5b5465'
+    """
+    if mode == "phase":
+        colour = PHASE_COLOUR.get(ed.phase_at(element, kelvin) or "Unknown", PHASE_COLOUR["Unknown"])
+    elif mode == "tile":
+        tile = ed.tile_class_of(element)
+        colour = str(tile["colour"]) if tile else str(ed.colour_of("Unknown"))
+    else:
+        colour = str(ed.colour_of(element.get("category_key") or "Unknown"))
+    return {
+        "--c": colour,
+        "--lt": mix(colour, "#ffffff", 0.55),
+        "--dk": mix(colour, "#000000", 0.55),
+    }
+
+
+def colour_mode(picks: Dict[str, Any]) -> str:
+    return COLOUR_MODES.get(str(picks.get("colour", "Element class (chart)")), "class")
+
+
+def legend(mode: str) -> List[Tuple[str, str]]:
+    """Colour keys for the active scheme.
+
+    >>> len(legend("class")), len(legend("tile")), len(legend("phase"))
+    (10, 12, 4)
+    >>> legend("phase")[0]
+    ('Solid', '#6FB1B5')
+    """
+    if mode == "phase":
+        return [
+            ("Solid", PHASE_COLOUR["Solid"]),
+            ("Liquid", PHASE_COLOUR["Liquid"]),
+            ("Gas", PHASE_COLOUR["Gas"]),
+            ("No melting point published", PHASE_COLOUR["Unknown"]),
+        ]
+    if mode == "tile":
+        return [(str(tile["label"]), str(tile["colour"])) for tile in ed.TILE_CLASSES]
+    return [(str(info["label"]), str(info["colour"])) for info in ed.CATEGORIES.values()]
+
+
+# -----------------------------------------------------------------------------------------
+# which elements stay bright
+# -----------------------------------------------------------------------------------------
+def filter_targets(picks: Dict[str, Any]) -> Optional[set]:
+    """Atomic numbers kept bright by the active dropdowns; None when nothing is picked.
+
+    >>> sorted(filter_targets({"group": "17"}))
+    [9, 17, 35, 53, 85, 117]
+    >>> sorted(filter_targets({"classification": "metalloid"}))
+    [5, 14, 32, 33, 51, 52]
+    >>> sorted(filter_targets({"group": "17", "block": "p"})) == [9, 17, 35, 53, 85, 117]
+    True
+    >>> sorted(filter_targets({"period": "Lanthanides"})) == list(range(57, 72))
+    True
+    >>> sorted(filter_targets({"block": "d"}))[:3]
+    [21, 22, 23]
+    >>> filter_targets({}) is None
+    True
+    """
+    sets: List[List[int]] = []
+    choice = str(picks.get("classification", NONE))
+    if choice in ed.CLASSIFICATION_PANEL_BY_PROPERTY:
+        sets.append(list(ed.CLASSIFICATION_PANEL_BY_PROPERTY[choice]["elements"]))
+    choice = str(picks.get("block", NONE))
+    if choice in ed.BLOCK_PANEL_BY_BLOCK:
+        sets.append(list(ed.BLOCK_PANEL_BY_BLOCK[choice]["elements"]))
+    choice = str(picks.get("period", NONE))
+    if choice in PERIOD_BY_TITLE:
+        sets.append(list(PERIOD_BY_TITLE[choice]["elements"]))
+    group = str(picks.get("group", NONE))
+    if group.isdigit():
+        entry = ed.GROUP_PANEL_BY_GROUP.get(int(group))
+        if entry:
+            sets.append(list(entry["elements"]))
+
+    numbers: Optional[set] = None
+    for picked in sets:
+        numbers = set(picked) if numbers is None else numbers & set(picked)
+
+    needle = str(picks.get("search") or "").strip().lower()
+    if needle:
+        matches = {element["number"] for element in ed.search_elements(needle)}
+        matches |= {
+            element["number"]
+            for element in ed.ELEMENTS
+            if needle in str(element["name"]).lower()
+            or needle == str(element["symbol"]).lower()
+            or needle == str(element["number"])
+        }
+        numbers = matches if numbers is None else numbers & matches
+    return numbers
+
+
+def grid_payload(picks: Dict[str, Any]) -> Dict[str, Any]:
+    """JSON-safe description of the grid, consumed by the component's JavaScript."""
+    mode = colour_mode(picks)
+    kelvin = float(picks.get("temperature", 298.0))
+    bright = filter_targets(picks)
+    selected = int(picks.get("selected", 26))
+    rows: List[Dict[str, Any]] = []
+    for index, layout_row in enumerate(ed.LAYOUT):
+        cells: List[Optional[Dict[str, Any]]] = []
+        for number in layout_row:
+            if number is None:
+                cells.append(None)
                 continue
-            element = ed.BY_NUMBER[z]
-            colour = tile_colour(element, scheme)
-            light, dark = tile_shade(colour)
-            dim = "" if (wanted is None or z in wanted) else " dim"
-            if selected == z:
-                dim += " sel"
-            card = ('<span class="ptx-card"><b>%s</b> &nbsp;%s<div class="r"><span>Atomic '
-                    'number</span>%d</div><div class="r"><span>Relative atomic mass</span>%s'
-                    '</div><div class="r"><span>State at 20\u00b0C</span>%s</div>'
-                    '<div class="r"><span>%s</span>%s</div></span>') % (
-                html.escape(element["name"]), html.escape(element["symbol"]), z,
-                html.escape(element["mass"] or "-"), html.escape(element["state"] or "Unknown"),
-                html.escape(ed.FAMILIES[element["family"]]),
-                html.escape(element["group_label"] or ""))
-            out.append('<a class="ptx-cell%s" href="?el=%d" style="--c:%s;--lt:%s;--dk:%s" '
-                       'title="%s"><span class="ptx-sym">%s</span>'
-                       '<span class="ptx-no">%d</span>%s</a>'
-                       % (dim, z, colour, light, dark, html.escape(element["name"]),
-                          element["symbol"], z, card))
-    out.append("</div>")
-    return "".join(out)
+            element = ed.BY_NUMBER[number]
+            style = tile_style(element, mode, kelvin)
+            cells.append(
+                {
+                    "z": number,
+                    "sym": element["symbol"],
+                    "name": element["name"],
+                    "tip": "{} · {} · {} · {}".format(
+                        element["name"],
+                        number,
+                        element["mass"] or "? u",
+                        ed.phase_at(element, kelvin) or element["state"] or "state not stated",
+                    ),
+                    "c": style["--c"],
+                    "lt": style["--lt"],
+                    "dk": style["--dk"],
+                    "dim": bool(bright is not None and number not in bright),
+                    "sel": number == selected,
+                }
+            )
+        rows.append({"gap": bool(index == 7), "cells": cells})
+    return {
+        "rows": rows,
+        "heads": [{"n": head["n"], "tip": head["tip"]} for head in GROUP_HEADS],
+        "selected": selected,
+    }
 
 
-def legend_html(scheme: str) -> str:
-    title = ("The reference picture's ten classes, per element" if scheme == "picture"
-             else "The site's twelve tile classes (e_1..e_12), painted with the picture's colours")
-    return ('<div class="ptx-legend">' + "".join(
-        '<span><i style="background:%s"></i>%s</span>' % (colour, html.escape(label))
-        for colour, label in legend_items(scheme)) + '</div><div class="ptx-note">%s</div>'
-        % html.escape(title))
+# -----------------------------------------------------------------------------------------
+# the grid: inline component, so a click re-runs the script instead of reloading the page
+# -----------------------------------------------------------------------------------------
+_GRID_CSS = """
+.ptx-wrap { font-family: @@FONTS@@; color: @@TEXT@@; }
+.ptx-head, .ptx-row { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 2px; }
+.ptx-head { margin-bottom: 1px; }
+.ptx-row + .ptx-row { margin-top: 2px; }
+.ptx-gap { height: 7px; }
+.ptx-gnum { text-align: center; font-size: 9.5px; color: @@MUTED@@; }
+.ptx-cell { aspect-ratio: 50 / 46; border-radius: 2px; position: relative; }
+.ptx-cell.blank { background: transparent; }
+.ptx-cell.tile { cursor: pointer; overflow: visible; border: 1px solid rgba(2, 6, 23, .55);
+  background: linear-gradient(180deg, var(--lt) 0%, var(--c) 60%, var(--c) 82%, var(--dk) 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity .12s ease, transform .12s ease; }
+.ptx-cell.tile:hover { transform: translateY(-1px); z-index: 5; }
+.ptx-cell.tile:focus-visible { box-shadow: 0 0 0 2px @@ACCENT@@; z-index: 6; outline: none; }
+.ptx-cell.tile.sel { box-shadow: 0 0 0 2px @@ACCENT@@, 0 0 12px rgba(59, 130, 246, .45); z-index: 4; }
+.ptx-sym { font-size: 14px; font-weight: 700; line-height: 1.1; color: #0b1120; }
+.ptx-no { position: absolute; left: 0; right: 0; bottom: 0; text-align: center;
+  font-size: 8.5px; line-height: 1.3; color: #ffffff; }
+.ptx-cell.tile.dim { opacity: .17; filter: grayscale(.65); }
+.ptx-cell.tile.dim:hover, .ptx-cell.tile.dim.sel { opacity: 1; filter: none; }
+.ptx-cell.tile.sel:hover { transform: none; }
+.ptx-tipbox { position: fixed; z-index: 90; pointer-events: none; opacity: 0;
+  transition: opacity .1s ease; min-width: 150px; max-width: 240px; padding: 5px 9px;
+  border-radius: 8px; border: 1px solid @@LINE@@; background: @@PANEL@@; color: @@TEXT@@;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, .6); }
+.ptx-tipbox.on { opacity: 1; }
+.ptx-tipbox b { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.ptx-tipbox span { display: block; margin-top: 1px; font-size: 10.5px; color: @@MUTED@@; }
+"""
+
+_GRID_JS = """
+export default function (component) {
+  const { data, setTriggerValue, parentElement } = component;
+  const DOT = ' \\u00b7 ';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'ptx-wrap';
+  const tip = document.createElement('div');
+  tip.className = 'ptx-tipbox';
+  tip.innerHTML = '<b></b><span></span>';
+  wrap.appendChild(tip);
+
+  const header = document.createElement('div');
+  header.className = 'ptx-head';
+  (data.heads || []).forEach((head) => {
+    const cell = document.createElement('div');
+    cell.className = 'ptx-gnum';
+    cell.textContent = head.n;
+    cell.title = head.tip;
+    header.appendChild(cell);
+  });
+  wrap.appendChild(header);
+
+  const pick = (node, z) => {
+    wrap.querySelectorAll('.ptx-cell.sel').forEach((old) => old.classList.remove('sel'));
+    node.classList.add('sel');
+    setTriggerValue('picked', String(z));
+  };
+
+  (data.rows || []).forEach((row) => {
+    if (row.gap) {
+      const spacer = document.createElement('div');
+      spacer.className = 'ptx-gap';
+      wrap.appendChild(spacer);
+    }
+    const line = document.createElement('div');
+    line.className = 'ptx-row';
+    row.cells.forEach((cell) => {
+      const node = document.createElement('div');
+      if (!cell) {
+        node.className = 'ptx-cell blank';
+        line.appendChild(node);
+        return;
+      }
+      node.className = 'ptx-cell tile' + (cell.dim ? ' dim' : '') + (cell.sel ? ' sel' : '');
+      node.dataset.z = cell.z;
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('role', 'button');
+      node.setAttribute('aria-label', cell.name + ', atomic number ' + cell.z);
+      node.style.setProperty('--c', cell.c);
+      node.style.setProperty('--lt', cell.lt);
+      node.style.setProperty('--dk', cell.dk);
+      const sym = document.createElement('span');
+      sym.className = 'ptx-sym';
+      sym.textContent = cell.sym;
+      const num = document.createElement('span');
+      num.className = 'ptx-no';
+      num.textContent = cell.z;
+      node.appendChild(sym);
+      node.appendChild(num);
+      node.addEventListener('click', () => pick(node, cell.z));
+      node.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          pick(node, cell.z);
+        }
+      });
+      node.addEventListener('mouseenter', () => {
+        const parts = String(cell.tip).split(DOT);
+        tip.querySelector('b').textContent = (parts[0] || '').trim();
+        tip.querySelector('span').textContent = parts.slice(1).map((p) => p.trim()).join(DOT);
+        const box = node.getBoundingClientRect();
+        tip.style.left = Math.max(4, box.left + box.width / 2 - 84) + 'px';
+        tip.style.top = (box.bottom + 6) + 'px';
+        tip.classList.add('on');
+      });
+      node.addEventListener('mouseleave', () => tip.classList.remove('on'));
+      line.appendChild(node);
+    });
+    wrap.appendChild(line);
+  });
+
+  parentElement.appendChild(wrap);
+  return () => tip.classList.remove('on');
+}
+"""
+
+_PAGE_CSS = """
+/* ---- my own markup, scoped to .ptx ---- */
+.ptx h2 { font-size: 1.02rem; margin: 0; color: @@TEXT@@; }
+.ptx h3 { font-size: .74rem; margin: .55rem 0 .3rem; text-transform: uppercase; letter-spacing: .07em;
+  color: @@MUTED@@; font-weight: 700; }
+.ptx .ptx-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; }
+.ptx .ptx-badge { font-size: .66rem; padding: 2px 8px; border: 1px solid @@LINE@@; border-radius: 999px;
+  color: @@TEXT@@; background: linear-gradient(120deg, @@CARD@@, @@CARD2@@); }
+.ptx .ptx-src { color: @@MUTED@@; font-size: .68rem; }
+.ptx .ptx-legend { display: flex; flex-wrap: wrap; gap: 3px 11px; }
+.ptx .ptx-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: .67rem; color: @@TEXT@@; }
+.ptx .ptx-legend i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .32); }
+.ptx .ptx-line { color: @@MUTED@@; font-size: .7rem; margin: .12rem 0; }
+.ptx .ptx-facts { font-size: .72rem; border-collapse: collapse; width: 100%; }
+.ptx .ptx-facts th, .ptx .ptx-facts td { text-align: left; padding: .16rem .45rem;
+  border-bottom: 1px solid rgba(148, 163, 184, .13); vertical-align: top; }
+.ptx .ptx-facts th { color: @@MUTED@@; font-weight: 600; }
+.ptx .ptx-facts tbody tr:hover td, .ptx .ptx-facts tbody tr:hover th { background: @@SOFT@@; }
+.ptx .ptx-hero { display: flex; align-items: center; gap: 12px; }
+.ptx .ptx-chip { min-width: 58px; padding: 6px 4px 3px; border-radius: 4px; text-align: center;
+  border: 1px solid rgba(2, 6, 23, .55);
+  background: linear-gradient(180deg, var(--lt) 0%, var(--c) 60%, var(--c) 82%, var(--dk) 100%); }
+.ptx .ptx-chip b { display: block; font-size: 1.15rem; line-height: 1.05; color: #0b1120; }
+.ptx .ptx-chip i { display: block; font-style: normal; font-size: .66rem; color: #fff; }
+.ptx .ptx-name { color: @@TEXT@@; font-size: .78rem; margin-top: 1px; }
+.ptx .ptx-sub { color: @@MUTED@@; font-size: .69rem; }
+.ptx .pill { display: inline-block; margin: 1px 3px 1px 0; padding: 1px 8px; border: 1px solid @@LINE@@;
+  border-radius: 999px; font-size: .66rem; color: @@TEXT@@; background: @@SOFT@@; }
+.ptx .ptx-note { color: @@MUTED@@; font-size: .67rem; font-style: italic; margin: .3rem 0 0; }
+.ptx .ptx-missing { color: @@MUTED@@; font-style: italic; }
+.ptx .ptx-bar { display: grid; grid-template-columns: minmax(70px, 24%) 1fr minmax(52px, 20%);
+  align-items: center; gap: 8px; font-size: .7rem; margin-bottom: 3px; color: @@TEXT@@; }
+.ptx .ptx-track { height: 8px; border-radius: 6px; background: rgba(2, 6, 23, .55);
+  border: 1px solid @@LINE@@; overflow: hidden; }
+.ptx .ptx-fill { height: 100%; background: linear-gradient(90deg, @@ACCENT@@, @@ACCENT2@@); }
+.ptx .ptx-prose { font-size: .77rem; line-height: 1.42; color: @@TEXT@@; margin: .25rem 0; }
+.ptx .ptx-aside { font-size: .69rem; color: @@MUTED@@; }
+.ptx .ptx-fig { background: rgba(2, 6, 23, .4); border: 1px solid @@LINE@@; border-radius: 12px;
+  padding: .35rem; margin: .1rem 0 .3rem; text-align: center; }
+.ptx blockquote { font-size: .76rem; }
+.ptx small { font-size: .68rem; }
+
+/* ---- the app's widgets on this page only, scoped by their pt_ keys ---- */
+.st-key-pt_bar label p, .st-key-pt_jump label p, .st-key-pt_bar .stNumberInput label p {
+  font-size: .68rem !important; font-weight: 600; letter-spacing: .045em; text-transform: uppercase;
+  color: @@MUTED@@; margin-bottom: .05rem; }
+.st-key-pt_bar div[data-baseweb="select"] > div, .st-key-pt_jump div[data-baseweb="select"] > div {
+  background-color: rgba(2, 6, 23, .55); border-color: @@LINE@@; border-radius: 9px;
+  min-height: 30px; font-size: .77rem; padding-top: 0; padding-bottom: 0; }
+.st-key-pt_bar .stTextInput div[data-baseweb="input"] > div { background: rgba(2, 6, 23, .55);
+  border-color: @@LINE@@; border-radius: 9px; min-height: 30px; }
+.st-key-pt_bar .stTextInput input { font-size: .77rem; padding-top: .1rem; padding-bottom: .1rem; }
+.st-key-pt_bar .stSlider div[data-baseweb="slider"] > div { background-color: @@ACCENT@@; }
+.st-key-pt_bar .stSlider { padding-top: 0; }
+.st-key-pt_bar > div { gap: .45rem !important; }
+.st-key-pt_bar [data-testid="stVerticalBlockBorderWrapper"] > div { padding: .45rem .7rem .1rem; }
+.st-key-pt_card [data-testid="stVerticalBlockBorderWrapper"] > div { padding: .55rem .75rem; }
+.st-key-pt_card [data-testid="stTabs"] button { padding: .28rem .62rem; font-size: .74rem; min-height: 0; }
+.st-key-pt_card [data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 1px; }
+.st-key-pt_card [data-testid="stTabs"] [data-baseweb="tab-highlight"] { background-color: @@ACCENT@@; }
+.st-key-pt_card [data-testid="stTabs"] [data-baseweb="tab"] p { font-size: .74rem; }
+.st-key-pt_tab [data-testid="stTabs"] button { padding: .26rem .6rem; font-size: .74rem; min-height: 0; }
+.st-key-pt_tab [data-testid="stTabs"] [data-baseweb="tab-highlight"] { background-color: @@ACCENT@@; }
+.st-key-pt_clear button, .st-key-pt_export button { font-size: .73rem; padding: .18rem .6rem; min-height: 0;
+  border-color: @@LINE@@; }
+.ptx .stCaption, .ptx [data-testid="stCaptionContainer"] { font-size: .67rem; }
+"""
 
 
-# ---------------------------------------------------------------------------------------
-# Element page
-# ---------------------------------------------------------------------------------------
-def _fmt_value(field: str, element: Dict[str, Any], unit: str = "") -> str:
-    raw = element.get(field, "")
-    if field == "chemspider_id":
-        return str(raw) if raw else "not assigned"
-    if raw in (None, ""):
-        return "Unknown"
-    if isinstance(raw, bool):
-        return "Yes" if raw else "No"
-    return "%s%s" % (raw, unit)
-
-
-def fact_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    """The site's fact box, in the order its table prints it."""
-    def triple(field: str) -> str:
-        parts = []
-        for unit, key in (("\u00b0C", field + "_c"), ("\u00b0F", field + "_f"), ("K", field + "_k")):
-            value = str(element.get(key, "")).strip()
-            if value:
-                parts.append("%s %s" % (value, unit) if unit == "K" else value + unit)
-        return ", ".join(parts) or "Unknown"
-
-    return [("Group", str(element["group_label"])),
-            ("Period", str(element["period"])),
-            ("Block", element["block"] or "Unknown"),
-            ("Atomic number", str(element["number"])),
-            ("State at 20\u00b0C", element["state"] or "Unknown"),
-            ("Electron configuration", element["electron_configuration"]),
-            ("Melting point", triple("melting_point")),
-            ("Boiling point", triple("boiling_point")),
-            ("Density (g cm\u22123)", element["density"] or "Unknown"),
-            ("Relative atomic mass", element["mass"]),
-            ("Key isotopes", element["key_isotopes"]),
-            ("CAS number", element["cas_number"]),
-            ("ChemSpider ID", str(element["chemspider_id"] or "not assigned"))]
-
-
-def properties_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    """The "Uses and properties" table: the site's four radius/affinity cells plus extras."""
-    return [("Atomic radius, non-bonded (\u00c5)", _fmt_value("atomic_radius", element)),
-            ("Covalent radius (\u00c5)", _fmt_value("covalent_radius", element)),
-            ("Electron affinity (kJ mol\u22121)", _fmt_value("electron_affinity", element)),
-            ("Electronegativity (Pauling scale)", _fmt_value("electronegativity", element)),
-            ("Ionisation energies (kJ mol\u22121)",
-             ed.ionisation_string(element["symbol"], 3) or "Unknown"),
-            ("Common oxidation states", element["oxidation_states"] or "Unknown")]
-
-
-def history_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    return [("Discovery date", element["discovery_year"] or element.get("discovery", "") or "Unknown"),
-            ("Discovered by", element["discovered_by"] or "-"),
-            ("Origin of the name", element["origin_of_name"] or "-"),
-            ("Allotropes", element["allotropes"] or "-")]
-
-
-def oxidation_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    return [("Common oxidation states", element["oxidation_states"] or "Unknown"),
-            ("Important oxidation states", element.get("important_oxidation_states") or "-"),
-            ("Key isotopes", element["key_isotopes"] or "-")]
-
-
-def supply_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    return [("Relative supply risk", _fmt_value("relative_supply_risk", element)),
-            ("Crustal abundance (ppm)", _fmt_value("crustal_abundance", element)),
-            ("Recycling rate (%)", _fmt_value("recycling_rate", element)),
-            ("Substitutability", _fmt_value("substitutability", element)),
-            ("Production concentration (%)", _fmt_value("production_concentration", element)),
-            ("Reserve distribution (%)", _fmt_value("reserve_distribution", element)),
-            ("Top 3 producers", _fmt_value("top_producers", element)),
-            ("Top 3 reserve holders", _fmt_value("top_reserve_holders", element)),
-            ("Political stability of top producer", _fmt_value("political_stability_producer", element)),
-            ("Political stability of top reserve holder",
-             _fmt_value("political_stability_reserve_holder", element))]
-
-
-def advanced_rows(element: Dict[str, Any]) -> List[Tuple[str, str]]:
-    return [("Specific heat capacity (J kg\u22121 K\u22121)",
-             _fmt_value("specific_heat_capacity", element)),
-            ("Young's modulus (GPa)", _fmt_value("youngs_modulus", element)),
-            ("Shear modulus (GPa)", _fmt_value("shear_modulus", element)),
-            ("Bulk modulus (GPa)", _fmt_value("bulk_modulus", element)),
-            ("Is sublime", "Yes" if element.get("is_sublime") else "No")]
-
-
-def facts_table(rows: Sequence[Tuple[str, str]]) -> str:
-    """Label/value pairs, two per row, the way the site's fact box prints them."""
-    rows = list(rows)
-    half = (len(rows) + 1) // 2
-    left, right = rows[:half], rows[half:]
-    right += [("", "")] * (len(left) - len(right))
-    body = "".join(
-        "<tr><td class=\"k\">%s</td><td>%s</td><td class=\"k2\">%s</td><td>%s</td></tr>"
-        % (html.escape(str(a)), html.escape(str(b)), html.escape(str(c)), html.escape(str(d)))
-        for (a, b), (c, d) in zip(left, right))
-    return '<table class="ptx-fact">%s</table>' % body
-
-
-def rows_table(rows: Sequence[Tuple[str, str]]) -> str:
-    """One pair per row, for the panels the site sets out as a list."""
-    body = "".join('<tr><td class="k">%s</td><td>%s</td></tr>'
-                   % (html.escape(str(k)), html.escape(str(v))) for k, v in rows)
-    return '<table class="ptx-fact">%s</table>' % body
-
-
-def isotopes_table(element: Dict[str, Any]) -> str:
-    """The site's isotope table: superscript mass number, abundance, half life, decay mode."""
-    head = ('<tr><td class="k">Isotope</td><td class="k">Atomic mass</td>'
-            '<td class="k">Natural abundance (%)</td><td class="k">Half life</td>'
-            '<td class="k">Mode of decay</td></tr>')
-    body = ""
-    for iso in element.get("isotopes", ()):
-        name, mass, abundance, decays, key = iso
-        pretty = ed.isotope_html(name)
-        paths = decays or [["-", "-"]]
-        first = True
-        for half_life, mode in paths:
-            body += ("<tr><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
-                     % (pretty, ' <span class="ptx-note">(key isotope)</span>' if key and first else "",
-                        html.escape(mass or "-"), html.escape(abundance or "-"),
-                        html.escape(half_life or "-"), html.escape(mode or "-")))
-            first = False
-    if not body:
-        body = '<tr><td colspan="5">No isotopes are tabulated on the RSC page for this element.</td></tr>'
-    key_html = ('<div class="ptx-key"><b>Key to modes of decay:</b> ' + "; ".join(
-        "<b>%s</b> = %s" % (html.escape(a), html.escape(b)) for a, b in DECAY_KEY) + "</div>")
-    return '<table class="ptx-fact">%s%s</table>%s' % (head, body, key_html)
-
-
-def trend_bars(prop: str) -> str:
-    """A data trend the way the site graphs it: one bar per element, in atomic number order."""
-    values = ed.TRENDS[prop]["values"]
-    unit = ed.TRENDS[prop]["unit"]
-    pairs = []
-    for e in ed.ELEMENTS:
-        raw = str(values.get(e["symbol"], "")).strip()
-        try:
-            pairs.append((e["symbol"], float(raw), tile_colour(e, "picture")))
-        except ValueError:
-            continue
-    if not pairs:
-        return '<p class="ptx-note">The site publishes no values for this property.</p>'
-    lo = min(v for _, v, _ in pairs)
-    hi = max(v for _, v, _ in pairs)
-    span = (hi - lo) or 1.0
-    return "".join('<div class="ptx-bar"><em>%s</em><b style="width:%.0fpx;background:%s"></b>'
-                   '<span>%g%s</span></div>'
-                   % (symbol, 6 + 150 * (value - lo) / span, colour, value, unit)
-                   for symbol, value, colour in pairs)
-
-
-def prose(title: str, body: str) -> str:
-    if not str(body).strip():
-        body = "The RSC page carries no text here for this element."
-    return "<h3>%s</h3><p>%s</p>" % (html.escape(title), html.escape(body).replace("\n", "<br>"))
-
-
-def element_header(element: Dict[str, Any], scheme: str) -> str:
-    colour = tile_colour(element, scheme)
-    light, dark = tile_shade(colour)
-    return ('<div class="ptx-sheet"><div class="ptx-tile" style="--c:%s;--lt:%s;--dk:%s">'
-            '<span class="s">%s</span><span class="n">%d</span></div>'
-            '<h2>%s</h2><p class="ptx-note">%s &middot; atomic number %d &middot; relative '
-            'atomic mass %s &middot; %s &middot; group %s &middot; period %d &middot; %s block'
-            '</p></div>'
-            % (light, colour, dark, html.escape(element["symbol"]), element["number"],
-               html.escape(element["name"]), html.escape(ed.FAMILIES[element["family"]]),
-               element["number"], html.escape(element["mass"] or "unknown"),
-               html.escape(ed.labels(element["category"])),
-               html.escape(str(element["group_label"])), element["period"],
-               html.escape(element["block"] or "?")))
-
-
-def element_page(element: Dict[str, Any], scheme: str) -> None:
-    """An element page, in the site's own section order."""
-    st.markdown(element_header(element, scheme), unsafe_allow_html=True)
-    tabs = st.tabs(list(ed.PAGE_SECTIONS[:7]) + ["Data trends"])
-    with tabs[0]:
-        st.markdown('<div class="ptx-sheet">%s<p class="ptx-note">ChemSpider is a free chemical '
-                    'structure database.</p></div>' % facts_table(fact_rows(element)),
-                    unsafe_allow_html=True)
-    with tabs[1]:
-        st.markdown('<div class="ptx-sheet">%s%s%s</div>'
-                    % (prose("Appearance", element["appearance"]),
-                       facts_table(properties_rows(element)),
-                       prose("Uses", element["uses"]) + prose("Uses highlights",
-                                                              element.get("uses_highlights", ""))),
-                    unsafe_allow_html=True)
-    with tabs[2]:
-        st.markdown('<div class="ptx-sheet">%s%s</div>'
-                    % (facts_table(history_rows(element)), prose("History", element["history"])),
-                    unsafe_allow_html=True)
-    with tabs[3]:
-        rows = [("%d ionisation energy" % serial, "%s kJ mol\u22121%s" % (
-            kj, " (%s eV)" % ev if ev else ""))
-            for serial, kj, ev in element.get("ionisation_energies", ())]
-        st.markdown('<div class="ptx-sheet">%s<p class="ptx-note">Values as published by the RSC '
-                    'for the successive ionisation energies of %s.</p></div>'
-                    % (rows_table(rows) if rows else '<p class="ptx-note">The RSC page lists no '
-                       'ionisation energies for this element.</p>',
-                       html.escape(element["name"])), unsafe_allow_html=True)
-    with tabs[4]:
-        st.markdown('<div class="ptx-sheet">%s<h3>Isotopes</h3>%s</div>'
-                    % (facts_table(oxidation_rows(element)), isotopes_table(element)),
-                    unsafe_allow_html=True)
-    with tabs[5]:
-        risk = element.get("relative_supply_risk")
-        bar = ""
-        try:
-            bar = ('<div class="ptx-bar"><em>supply risk</em><b style="width:%.0fpx"></b>'
-                   '<span>%s / 10</span></div>' % (14 * float(risk), risk))
-        except (TypeError, ValueError):
-            bar = ""
-        st.markdown('<div class="ptx-sheet">%s%s<p class="ptx-note">The supply-risk figures are '
-                    'the ones the site plots in its Supply risk panel; a blank means the page '
-                    'publishes no value for it.</p></div>'
-                    % (rows_table(supply_rows(element)), bar), unsafe_allow_html=True)
-    with tabs[6]:
-        st.markdown('<div class="ptx-sheet">%s%s<p class="ptx-note">Vapour pressure: the site '
-                    'prints this row for every element and leaves it blank, so no value is '
-                    'stored here.</p></div>'
-                    % (rows_table(advanced_rows(element)),
-                       prose("Applications", element.get("application", ""))),
-                    unsafe_allow_html=True)
-    with tabs[7]:
-        labels = list(ed.TREND_ORDER)
-        prop = st.selectbox("Property", labels, index=labels.index("MeltingPointC"),
-                            key="pt_trend", format_func=lambda p: "%s%s" % (
-                                ed.TRENDS[p]["label"], ed.TRENDS[p]["unit"]))
-        st.markdown('<div class="ptx-sheet"><h3>%s%s</h3>%s</div>'
-                    % (html.escape(ed.TRENDS[prop]["label"]), html.escape(ed.TRENDS[prop]["unit"]),
-                       trend_bars(prop)), unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------------------------------
-# Library entry points (no Streamlit runtime needed)
-# ---------------------------------------------------------------------------------------
-def render_periodic_table(scheme: str = "picture", filter_keys: Sequence[str] = (),
-                          selected: Optional[int] = None) -> str:
-    """The site's table as one HTML string: `scheme` 'picture' or 'rsc', `filter_keys` the
-    panel buttons to highlight (e.g. ['group:17'], ['block:p'])."""
-    return table_html(scheme, filter_targets(list(filter_keys)), selected)
+def _resolve(tokens: str) -> str:
+    """Fill `@@NAME@@` placeholders from the resolved theme (no f-strings in CSS)."""
+    values = theme()
+    for key, value in values.items():
+        tokens = tokens.replace("@@" + key.upper() + "@@", value)
+    return tokens.replace("@@FONTS@@", FONTS).replace("@@CARD@@", values["card"]).replace(
+        "@@CARD2@@", values["card2"]
+    )
 
 
 def periodic_table_css() -> str:
-    """The stylesheet the page injects."""
-    return page_css()
+    """The page CSS with this app's theme resolved in.
+
+    >>> '.ptx-chip' in periodic_table_css() and '@@' not in periodic_table_css()
+    True
+    >>> '.ptx-cell.tile.sel' in grid_css() and '@@' not in grid_css()
+    True
+    """
+    return _resolve(_PAGE_CSS)
 
 
-def legend(scheme: str = "picture") -> List[Tuple[str, str]]:
-    return legend_items(scheme)
+def grid_css() -> str:
+    """CSS for inside the grid component (its own shadow root)."""
+    return _resolve(_GRID_CSS)
 
 
-def element_page_rows(number_or_symbol: Any) -> List[Tuple[str, str]]:
-    """The site's fact box for one element as [(label, value)]."""
-    return fact_rows(ed.get(number_or_symbol) or {})
+def supports_grid_component() -> bool:
+    """Whether inline ``st.components.v2`` components exist in this Streamlit."""
+    version = tuple(int(part) for part in str(st.__version__).split(".")[:2] if part.isdigit())
+    return version >= (1, 68) and hasattr(getattr(st, "components", None), "v2") and bool(
+        getattr(st.components.v2, "component", None)
+    )
 
 
-def in_streamlit() -> bool:
+@st.cache_resource(show_spinner=False)
+def grid_component():
+    """Register the grid component once per session (duplicate names warn)."""
+    return st.components.v2.component(
+        "serino_periodic_grid", html="", css=grid_css(), js=_GRID_JS
+    )
+
+
+def render_grid_component(payload: Dict[str, Any]) -> Optional[int]:
+    """Mount the grid; return the atomic number clicked in this run, or None."""
+    mounted = grid_component()(
+        data=payload,
+        key="pt_grid",
+        width="stretch",
+        height="content",
+        on_picked_change=lambda: None,
+    )
+    picked = getattr(mounted, "picked", None)
     try:
-        from streamlit.runtime import exists
-        return bool(exists())
-    except Exception:  # pragma: no cover
-        return False
-
-
-# ---------------------------------------------------------------------------------------
-# Page
-# ---------------------------------------------------------------------------------------
-def picked_element() -> Dict[str, Any]:
-    """The element to show: tile link first, then site state, then iron."""
-    params = st.query_params
-    if "el" in params:
-        st.session_state["pt_element"] = params["el"]
-        del params["el"]
-    wanted = st.session_state.get("pt_element") or 26
-    try:
-        wanted = int(wanted)
+        return int(picked) if picked else None
     except (TypeError, ValueError):
-        pass
-    return ed.find_element(wanted) or ed.get(26)
+        return None
 
 
-def _pick_changed() -> None:
-    st.session_state["pt_element"] = st.session_state["pt_pick"].split()[0]
+def render_grid_static(payload: Dict[str, Any]) -> None:
+    """Fallback grid: same look, no click channel — and no page reload either."""
+    st.markdown(
+        "<div class='ptx'><div class='ptx-line'>This Streamlit has no inline components, so the "
+        "tiles are not clickable — use “Jump to element”. Nothing here navigates, so the app "
+        "never reloads.</div></div>",
+        unsafe_allow_html=True,
+    )
+    head = "".join(
+        f"<div style='font-size:9.5px;color:#94a3b8;text-align:center'>{h['n']}</div>"
+        for h in payload["heads"]
+    )
+    rows = []
+    for row in payload["rows"]:
+        cells = []
+        for cell in row["cells"]:
+            if cell is None:
+                cells.append("<div></div>")
+                continue
+            ring = "box-shadow:0 0 0 2px #3b82f6;" if cell["sel"] else ""
+            cells.append(
+                "<div title='"
+                + str(cell["tip"]).replace("'", "")
+                + "' style='aspect-ratio:50/46;border-radius:2px;border:1px solid rgba(2,6,23,.55);"
+                "display:flex;flex-direction:column;align-items:center;justify-content:center;"
+                "position:relative;opacity:"
+                + ("1" if not cell["dim"] else "0.17")
+                + ";font-size:14px;font-weight:700;color:#0b1120;background:linear-gradient(180deg,"
+                + cell["lt"]
+                + " 0%,"
+                + cell["c"]
+                + " 60%,"
+                + cell["c"]
+                + " 82%,"
+                + cell["dk"]
+                + " 100%);"
+                + ring
+                + "'>"
+                + str(cell["sym"])
+                + "<span style='position:absolute;bottom:0;left:0;right:0;text-align:center;"
+                + f"font-size:8.5px;font-weight:400;color:#fff'>{cell['z']}</span></div>"
+            )
+        gap = "margin-top:7px;" if row["gap"] else ""
+        rows.append(
+            "<div style='display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;"
+            + gap
+            + "'>"
+            + "".join(cells)
+            + "</div>"
+        )
+    grid = "<div style='display:grid;gap:2px'>" + head + "".join(rows) + "</div>"
+    st.markdown(f"<div class='ptx'>{grid}</div>", unsafe_allow_html=True)
+
+
+# -----------------------------------------------------------------------------------------
+# small HTML builders
+# -----------------------------------------------------------------------------------------
+def rows_html(rows: Iterable[Tuple[Any, Any]], labels: Sequence[str]) -> str:
+    """A compact two/three-column table of the site's labelled values."""
+    header = "".join(f"<th>{label}</th>" for label in labels)
+    body = "".join(
+        "<tr>"
+        + "".join(
+            ("<th>{}</th>".format(cell) if index == 0 else "<td>{}</td>".format(_cell(value)))
+            for index, cell in enumerate(row)
+            for value in [cell]
+        )
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        f"<div class='ptx'><table class='ptx-facts'><thead><tr>{header}</tr></thead>"
+        f"<tbody>{body}</tbody></table></div>"
+    )
+
+
+def fact_rows(element: Dict[str, Any], pairs: Sequence[Tuple[str, str]]) -> str:
+    """The site's fact box: two label/value pairs per row (``element_data.FACT_BOX_PAIRS``).
+
+    >>> "Electron configuration" in fact_rows(ed.find_element("Fe"), ed.FACT_BOX_PAIRS)
+    True
+    """
+    body = []
+    for left_key, right_key in pairs:
+        row = f"<tr><th>{field_label(left_key)}</th><td>{_cell(element.get(left_key))}</td>"
+        if right_key:
+            row += f"<th>{field_label(right_key)}</th><td>{_cell(element.get(right_key))}</td>"
+        else:
+            row += "<th></th><td></td>"
+        body.append(row + "</tr>")
+    return (
+        "<div class='ptx'><table class='ptx-facts'><thead><tr>"
+        "<th>Property</th><th>Value</th><th>Property</th><th>Value</th></tr></thead>"
+        "<tbody>" + "".join(body) + "</tbody></table></div>"
+    )
+
+
+def _cell(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return text if text.strip() else "<span class='ptx-missing'>—</span>"
+
+
+def oxidation_html(element: Dict[str, Any]) -> str:
+    states = str(element.get("oxidation_states", "")).strip()
+    if not states:
+        return "<div class='ptx'><p class='ptx-missing'>No common oxidation states published.</p></div>"
+    chips = "".join(
+        f"<span class='pill'>{state.replace(' ', '')}</span>"
+        for state in states.split(",")
+        if state.strip()
+    )
+    return f"<div class='ptx'><p class='ptx-prose'>Common oxidation states</p><p>{chips}</p></div>"
+
+
+def ionisation_html(element: Dict[str, Any]) -> str:
+    energies = element.get("ionisation_energies") or []
+    if not energies:
+        return "<div class='ptx'><p class='ptx-missing'>No successive ionisation energies published.</p></div>"
+    order = {1: "1st", 2: "2nd", 3: "3rd"}
+    head = "".join(
+        f"<th>{order.get(serial, str(serial) + 'th')}</th>" for serial, _kj, _ev in energies
+    )
+    cells = "".join(f"<td>{kj}</td>" for _serial, kj, _ev in energies)
+    return (
+        "<div class='ptx'><p class='ptx-prose'>Successive ionisation energies (kJ mol⁻¹)</p>"
+        f"<table class='ptx-facts'><thead><tr>{head}</tr></thead><tbody><tr>{cells}</tr></tbody>"
+        "</table></div>"
+    )
+
+
+def isotopes_html(element: Dict[str, Any]) -> str:
+    isotopes = element.get("isotopes") or []
+    if not isotopes:
+        return "<div class='ptx'><p class='ptx-missing'>No isotopes published for this element.</p></div>"
+    shown = isotopes[:40]
+    body = "".join(
+        "<tr><th>{}</th><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+            ed.isotope_html(str(symbol)),
+            _cell(mass),
+            _cell(abundance),
+            "stable" if not paths else _cell("; ".join(str(half) for half, _mode in paths)),
+            _cell("; ".join(str(mode) for _half, mode in paths)),
+        )
+        for symbol, mass, abundance, paths, _key in shown
+    )
+    extra = (
+        f"<p class='ptx-note'>Showing {len(shown)} of {len(isotopes)} isotopes listed on "
+        "periodic-table.rsc.org.</p>"
+        if len(isotopes) > len(shown)
+        else ""
+    )
+    return (
+        "<div class='ptx'><table class='ptx-facts'><thead><tr><th>Isotope</th><th>Atomic mass</th>"
+        "<th>Natural abundance %</th><th>Half life</th><th>Mode of decay</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{extra}"
+        "<p class='ptx-note'>α alpha · β⁻ beta minus · β⁺ beta plus · EC electron capture · "
+        "IT isomeric transition · SF spontaneous fission · p proton emission</p></div>"
+    )
+
+
+def risk_bar_html(element: Dict[str, Any]) -> str:
+    try:
+        risk = float(str(element.get("relative_supply_risk", "")).strip())
+    except (TypeError, ValueError):
+        return ""
+    colour = "#6FB1B5" if risk < 3 else ("#AC9A87" if risk < 6 else "#D8858E")
+    return (
+        "<div class='ptx'><div class='ptx-bar'><span>Relative supply risk</span>"
+        f"<div class='ptx-track'><div class='ptx-fill' style='width:{min(risk / 12 * 100, 100):.0f}%;"
+        f"background:linear-gradient(90deg,{colour},{colour})'></div></div>"
+        f"<span>{risk:g} of 12</span></div></div>"
+    )
+
+
+def shells_svg(element: Dict[str, Any], radius: int = 92) -> str:
+    """Bohr-style diagram of the electron shells, drawn with plain SVG.
+
+    >>> shells_svg(ed.find_element("Fe")).count('<circle')
+    31
+    >>> '<svg' in shells_svg(ed.find_element("H"))
+    True
+    """
+    filled = ed.shells(element)
+    size = radius * 2 + 26
+    centre = size / 2
+    t = theme()
+    parts = [
+        f"<svg viewBox='0 0 {size} {size}' width='100%' height='{size}' role='img' "
+        "aria-label='Electron shells' style='max-width:210px'>"
+    ]
+    if not filled:
+        return "".join(parts) + "<text x='10' y='20' font-size='10'>configuration not published</text></svg>"
+    step = (radius - 20) / (len(filled) - 1) if len(filled) > 1 else 0
+    for index, electrons in enumerate(filled):
+        ring = 20 + step * index if len(filled) > 1 else radius - 10
+        parts.append(
+            f"<circle cx='{centre}' cy='{centre}' r='{ring:.1f}' fill='none' "
+            f"stroke='{t['line']}' stroke-width='1'/>"
+        )
+        dots = min(int(electrons), 32)
+        for dot in range(dots):
+            angle = 2 * math.pi * dot / dots - math.pi / 2
+            parts.append(
+                f"<circle cx='{centre + ring * math.cos(angle):.1f}' "
+                f"cy='{centre + ring * math.sin(angle):.1f}' r='2.3' fill='{t['accent2']}'/>"
+            )
+        parts.append(
+            f"<text x='{centre}' y='{centre - ring - 3:.1f}' font-size='8' fill='{t['muted']}' "
+            f"text-anchor='middle'>{electrons}</text>"
+        )
+    parts.append(
+        f"<circle cx='{centre}' cy='{centre}' r='14' fill='{t['accent']}'/>"
+        f"<text x='{centre}' y='{centre + 4:.1f}' font-size='10.5' font-weight='700' fill='#ffffff' "
+        f"text-anchor='middle'>{element['symbol']}</text>"
+    )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def element_header(element: Dict[str, Any], mode: str, kelvin: float) -> str:
+    style = tile_style(element, mode, kelvin)
+    phase = ed.phase_at(element, kelvin) or element["state"] or "state not stated"
+    return (
+        "<div class='ptx'><div class='ptx-hero'>"
+        f"<div class='ptx-chip' style='--lt:{style['--lt']};--c:{style['--c']};--dk:{style['--dk']}'>"
+        f"<b>{element['symbol']}</b><i>{element['number']}</i></div>"
+        "<div>"
+        f"<h2>{element['name']}</h2>"
+        f"<div class='ptx-name'>{element['category']} · period {element['period']} · "
+        f"{element['block']}-block · group {element['group'] or '—'} · "
+        f"{element['mass'] or '?'} u</div>"
+        f"<div class='ptx-sub'>State at {kelvin:g} K: <b style='color:{style['--c']}'>{phase}</b> "
+        f"· {element['type']} · discovered {element['discovery_year'] or '—'}"
+        f"{' · radioactive' if element['number'] >= 84 or element['number'] in (43, 61) else ''}</div>"
+        "</div></div></div>"
+    )
+
+
+# -----------------------------------------------------------------------------------------
+# element card
+# -----------------------------------------------------------------------------------------
+def render_element_card(element: Dict[str, Any], mode: str, kelvin: float) -> None:
+    """The element page: site sections in tabs, with shells and key data alongside."""
+    left, right = st.columns([1.45, 0.55], gap="small")
+    with left:
+        st.markdown(element_header(element, mode, kelvin), unsafe_allow_html=True)
+        tabs = st.tabs([label for _key, label in PAGE_TABS])
+        for tab, (key, _label) in zip(tabs, PAGE_TABS):
+            with tab:
+                _render_section(element, key, kelvin)
+    with right:
+        shells = ", ".join(str(number) for number in ed.shells(element))
+        st.markdown(
+            "<div class='ptx'><h3>Electron shells</h3><div class='ptx-fig'>"
+            + shells_svg(element)
+            + "</div>"
+            + f"<div class='ptx-line'>{shells} electrons per shell · "
+            + f"{ed.valence_electrons(element)} in the outer shell</div>"
+            + f"<div class='ptx-aside'>{element['electron_configuration'] or 'configuration not published'}</div>"
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+        glance = tuple((label, element.get(key)) for key, label in GLANCE_FIELDS)
+        st.markdown("<div class='ptx'><h3>At a glance</h3></div>", unsafe_allow_html=True)
+        st.markdown(rows_html(glance, ("Property", "Value")), unsafe_allow_html=True)
+        st.markdown(risk_bar_html(element), unsafe_allow_html=True)
+        st.markdown(
+            "<div class='ptx'><div class='ptx-aside'>Every number above is the site's own; blanks "
+            "are blanks on periodic-table.rsc.org too.</div></div>",
+            unsafe_allow_html=True,
+        )
+
+
+def _render_section(element: Dict[str, Any], key: str, kelvin: float) -> None:
+    if key == "fact":
+        st.markdown(fact_rows(element, ed.FACT_BOX_PAIRS), unsafe_allow_html=True)
+        blurb = (
+            str(element.get("general_information") or "").strip()
+            or str(element.get("appearance") or "").strip()
+            or str(element.get("biological_role") or "").strip()
+        )
+        if blurb:
+            st.markdown(f"<div class='ptx'><p class='ptx-prose'>{blurb}</p></div>", unsafe_allow_html=True)
+        if element.get("podcast_audio"):
+            st.markdown(
+                f"<div class='ptx'><div class='ptx-aside'>Chemistry in its element podcast: "
+                f"{element['podcast_audio']}</div></div>",
+                unsafe_allow_html=True,
+            )
+    elif key == "uses":
+        st.markdown(
+            rows_html(
+                (
+                    ("Atomic radius, non-bonded (Å)", element.get("atomic_radius")),
+                    ("Covalent radius (Å)", element.get("covalent_radius")),
+                    ("Electron affinity", element.get("electron_affinity")),
+                    ("Electronegativity (Pauling)", element.get("electronegativity")),
+                    ("First ionisation energy (kJ mol⁻¹)", element.get("first_ionisation_energy")),
+                    ("Important oxidation states", element.get("important_oxidation_states")),
+                    ("Allotropes", element.get("allotropes")),
+                ),
+                ("Property", "Value"),
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(ionisation_html(element), unsafe_allow_html=True)
+        st.markdown(
+            oxidation_html(element),
+            unsafe_allow_html=True,
+        )
+        for label, value in (
+            ("Uses", element["uses"]),
+            ("Applications", element.get("application")),
+            ("Biological role", element.get("biological_role")),
+        ):
+            if str(value).strip():
+                st.markdown(
+                    f"<div class='ptx'><p class='ptx-prose'><b>{label}:</b> {value}</p></div>",
+                    unsafe_allow_html=True,
+                )
+    elif key == "history":
+        for field in ("discovery_year", "discovered_by", "origin_of_name"):
+            value = str(element.get(field, "")).strip()
+            if value:
+                label = field_label(field)
+                st.markdown(
+                    f"<div class='ptx'><div class='ptx-prose'><b>{label}</b> — {value}</div></div>",
+                    unsafe_allow_html=True,
+                )
+        for field in ("appearance", "history"):
+            value = str(element.get(field, "")).strip()
+            if value:
+                label = field_label(field)
+                st.markdown(
+                    f"<div class='ptx'><div class='ptx-prose'><b>{label}:</b> {value}</div></div>",
+                    unsafe_allow_html=True,
+                )
+        abundance = str(element.get("natural_abundance", "")).strip()
+        if abundance:
+            st.markdown(
+                f"<div class='ptx'><div class='ptx-prose'><b>Where it comes from:</b> {abundance}"
+                "</div></div>",
+                unsafe_allow_html=True,
+            )
+    elif key == "atomic":
+        st.markdown(
+            rows_html(
+                (
+                    ("Atomic number", element["number"]),
+                    ("Electron configuration", element["electron_configuration"]),
+                    ("Electrons per shell", ", ".join(str(n) for n in ed.shells(element))),
+                    ("Valence electrons", ed.valence_electrons(element)),
+                    ("Oxidation states", element["oxidation_states"]),
+                    ("First ionisation energy (kJ mol⁻¹)", element["first_ionisation_energy"]),
+                    ("Key isotopes", element["key_isotopes"]),
+                    ("Number of isotopes listed", len(element.get("isotopes") or [])),
+                    ("CAS number", element["cas_number"]),
+                    ("ChemSpider ID", element["chemspider_id"]),
+                ),
+                ("Item", "Value"),
+            ),
+            unsafe_allow_html=True,
+        )
+    elif key == "isotopes":
+        st.markdown(oxidation_html(element), unsafe_allow_html=True)
+        st.markdown(isotopes_html(element), unsafe_allow_html=True)
+    elif key == "risk":
+        st.markdown(
+            rows_html(
+                (
+                    ("Relative supply risk", element.get("relative_supply_risk")),
+                    ("Crustal abundance (ppm)", element.get("crustal_abundance")),
+                    ("Recycling rate (%)", element.get("recycling_rate")),
+                    ("Substitutability", element.get("substitutability")),
+                    ("Production concentration (%)", element.get("production_concentration")),
+                    ("Reserve distribution (%)", element.get("reserve_distribution")),
+                    ("Top 3 producers", element.get("top_producers")),
+                    ("Top 3 reserve holders", element.get("top_reserve_holders")),
+                    ("Political stability of top producer", element.get("political_stability_producer")),
+                    (
+                        "Political stability of top reserve holder",
+                        element.get("political_stability_reserve_holder"),
+                    ),
+                ),
+                ("Item", "Value"),
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(risk_bar_html(element), unsafe_allow_html=True)
+    elif key == "advanced":
+        st.markdown(
+            rows_html(
+                (
+                    ("Melting point", element["melting_point_c"] and f"{element['melting_point_c']} °C"),
+                    ("Boiling point", element["boiling_point_c"] and f"{element['boiling_point_c']} °C"),
+                    ("Melting / boiling in kelvin",
+                     f"{element['melting_point_k'] or '—'} / {element['boiling_point_k'] or '—'} K"),
+                    ("Fahrenheit", f"{element['melting_point_f'] or '—'} / {element['boiling_point_f'] or '—'} °F"),
+                    ("Phase at chosen temperature", ed.phase_at(element, kelvin) or "not published"),
+                    ("Specific heat capacity (J kg⁻¹ K⁻¹)", element.get("specific_heat_capacity")),
+                    ("Young's modulus (GPa)", element.get("youngs_modulus")),
+                    ("Shear modulus (GPa)", element.get("shear_modulus")),
+                    ("Bulk modulus (GPa)", element.get("bulk_modulus")),
+                    ("Sublimes?", "yes" if element.get("is_sublime") else "no"),
+                    ("Density at 20 °C (g cm⁻³)", element.get("density")),
+                ),
+                ("Property", "Value"),
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            "<div class='ptx'><p class='ptx-note'>The site's advanced table also prints a vapour "
+            "pressure row, but no value for it ships in the data behind the page, so it is not "
+            "listed here; the moduli are given only for the physical forms the site names.</p></div>",
+            unsafe_allow_html=True,
+        )
+
+
+# -----------------------------------------------------------------------------------------
+# feature tabs
+# -----------------------------------------------------------------------------------------
+def render_trends() -> None:
+    st.markdown("<div class='ptx'><h3>Data trends</h3></div>", unsafe_allow_html=True)
+    name = st.selectbox("Property", list(ed.TREND_ORDER), key="pt_trend")
+    trend = ed.TRENDS[name]
+    values: List[Tuple[str, float]] = []
+    for symbol, text in trend["values"].items():
+        try:
+            values.append((symbol, float(text)))
+        except (TypeError, ValueError):
+            continue
+    st.markdown(
+        f"<div class='ptx'><p class='ptx-line'>{trend['label']}"
+        + (f", {trend['unit']}" if trend.get("unit") else "")
+        + " — published for every element that has a value on the site.</p></div>",
+        unsafe_allow_html=True,
+    )
+    if len(values) < 2:
+        st.markdown(
+            f"<div class='ptx'><p class='ptx-missing'>{len(values)} published value(s) for "
+            f"{name} — not enough to chart.</p></div>",
+            unsafe_allow_html=True,
+        )
+        return
+    low = min(values, key=lambda item: item[1])
+    high = max(values, key=lambda item: item[1])
+    mean = sum(value for _symbol, value in values) / len(values)
+    st.markdown(
+        f"<div class='ptx'><p class='ptx-prose'>Lowest <b>{low[0]}</b> at {low[1]:g} · highest "
+        f"<b>{high[0]}</b> at {high[1]:g} · mean {mean:,.4g} across {len(values)} published values"
+        "</p></div>",
+        unsafe_allow_html=True,
+    )
+    top_n = st.slider("How many to show", 5, len(values), min(len(values), 25), key="pt_trend_n")
+    order = st.radio("Order", ("Highest first", "Lowest first"), horizontal=True, key="pt_trend_order")
+    ordered = sorted(values, key=lambda item: item[1], reverse=order == "Highest first")[:top_n]
+    st.bar_chart(
+        data=[f"{symbol} · {value:g}" for symbol, value in ordered],
+        horizontal=True,
+        height=min(620, 17 * len(ordered) + 44),
+    )
+    st.markdown(
+        "<div class='ptx'><div class='ptx-line'>"
+        + " · ".join(
+            f"{symbol} {ed.find_element(symbol)['category']}" for symbol, _value in ordered[:10]
+        )
+        + (" …" if len(ordered) > 10 else "")
+        + f" · units: {trend['unit'] or 'unitless'}</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_compare() -> None:
+    st.markdown("<div class='ptx'><h3>Compare two elements</h3></div>", unsafe_allow_html=True)
+    symbols = [element["symbol"] for element in ORDERED_ELEMENTS]
+    left_col, right_col = st.columns(2)
+    with left_col:
+        first = ed.find_element(st.selectbox("First element", symbols, index=25, key="pt_cmp_a"))
+    with right_col:
+        second = ed.find_element(st.selectbox("Second element", symbols, index=7, key="pt_cmp_b"))
+    if not first or not second:
+        return
+    body = "".join(
+        "<tr><th>{}</th><td>{}</td><td>{}</td></tr>".format(
+            label, _cell(first.get(key)), _cell(second.get(key))
+        )
+        for key, label in COMPARE_FIELDS
+    )
+    st.markdown(
+        "<div class='ptx'><table class='ptx-facts'><thead><tr><th>Property</th>"
+        f"<th>{first['name']}</th><th>{second['name']}</th></tr></thead><tbody>{body}</tbody>"
+        "</table></div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown("<div class='ptx'><h3>Shells, side by side</h3></div>", unsafe_allow_html=True)
+    one, two = st.columns(2)
+    for column, element in ((one, first), (two, second)):
+        with column:
+            st.markdown(
+                "<div class='ptx'><div class='ptx-fig'>"
+                + shells_svg(element)
+                + f"</div><div class='ptx-line'>{element['electron_configuration'] or '—'}</div></div>",
+                unsafe_allow_html=True,
+            )
+
+
+def render_classes() -> None:
+    st.markdown("<div class='ptx'><h3>Classes, blocks and states</h3></div>", unsafe_allow_html=True)
+    counts: Dict[str, Dict[str, Any]] = {}
+    for element in ed.ELEMENTS:
+        key = element["category_key"]
+        row = counts.setdefault(
+            key,
+            {"label": ed.CATEGORIES[key]["label"], "colour": ed.CATEGORIES[key]["colour"], "n": 0,
+             "melting": [], "mass": []},
+        )
+        row["n"] += 1
+        for field, bucket in (("melting_point_c", "melting"), ("mass", "mass")):
+            try:
+                row[bucket].append(float(str(element[field]).strip().split()[0]))
+            except (ValueError, IndexError):
+                pass
+    body = "".join(
+        "<tr><th><span class='ptx-legend' style='display:inline-flex'><i style='background:{}'></i>"
+        "{}</span></th><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+            row["colour"],
+            row["label"],
+            row["n"],
+            f"{min(row['melting']):g}" if row["melting"] else "—",
+            f"{max(row['melting']):g}" if row["melting"] else "—",
+            f"{sum(row['mass']) / len(row['mass']):.1f}" if row["mass"] else "—",
+        )
+        for row in sorted(counts.values(), key=lambda item: -item["n"])
+    )
+    left, right = st.columns([1.35, 0.65])
+    with left:
+        st.markdown(
+            "<div class='ptx'><table class='ptx-facts'><thead><tr><th>Element class</th><th>Count</th>"
+            "<th>Lowest m.p. (°C)</th><th>Highest m.p. (°C)</th><th>Mean mass</th></tr></thead>"
+            f"<tbody>{body}</tbody></table></div>",
+            unsafe_allow_html=True,
+        )
+    with right:
+        states: Dict[str, int] = {}
+        blocks: Dict[str, int] = {}
+        for element in ed.ELEMENTS:
+            states[element["state"] or "Not stated"] = states.get(element["state"] or "Not stated", 0) + 1
+            block = (element["block"] or "?").upper() + "-block"
+            blocks[block] = blocks.get(block, 0) + 1
+        st.markdown(
+            rows_html(
+                tuple(sorted(states.items())) + tuple(sorted(blocks.items())),
+                ("State at 20 °C / block", "Count"),
+            ),
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        "<div class='ptx'><p class='ptx-note'>Class names and counts are the site's (118 total). "
+        "The chart's palette covers 10 classes and RSC's twelve tile classes reuse nine of them: "
+        "hydrogen, pnictogens and chalcogens are all non-metals in the chart, and the boron and "
+        "carbon families share the post-transition colour.</p></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_discoveries() -> None:
+    st.markdown("<div class='ptx'><h3>When the elements were found</h3></div>", unsafe_allow_html=True)
+    buckets: List[List[str]] = [[] for _ in ERAS]
+    undated: List[str] = []
+    for element in ed.ELEMENTS:
+        year, _label = ed.discovery_year_value(element)
+        if year is None:
+            undated.append(element["symbol"])
+            continue
+        for index, (_name, low, high) in enumerate(ERAS):
+            if low <= year < high:
+                buckets[index].append(element["symbol"])
+                break
+    rows = [
+        (name, len(buckets[index]), " ".join(buckets[index][:26]) + (" …" if len(buckets[index]) > 26 else ""))
+        for index, (name, _low, _high) in enumerate(ERAS)
+    ]
+    rows.append(("No year printed on the site", len(undated), " ".join(undated[:26]) + (" …" if len(undated) > 26 else "")))
+    st.markdown(
+        rows_html(rows, ("Period", "Count", "Elements")),
+        unsafe_allow_html=True,
+    )
+    spans = [(name, len(bucket)) for name, bucket in zip([era[0] for era in ERAS], buckets)]
+    st.markdown(
+        "<div class='ptx'>"
+        + "".join(
+            f"<div class='ptx-bar'><span>{name}</span><div class='ptx-track'>"
+            f"<div class='ptx-fill' style='width:{count / 60 * 100:.0f}%'></div></div>"
+            f"<span>{count} elements</span></div>"
+            for name, count in spans
+        )
+        + "<p class='ptx-note'>“Known since antiquity” collects the site's prehistoric, ancient and "
+        "BC dates; 3500 BC is stored as −3500. Prose entries such as zinc's “identified as an element "
+        "in 1746” are read by their year.</p></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_export() -> None:
+    buffer = io.StringIO()
+    fields = sorted({key for element in ed.ELEMENTS for key in element})
+    writer = csv.DictWriter(buffer, fieldnames=fields)
+    writer.writeheader()
+    for element in ORDERED_ELEMENTS:  # atomic-number order, not the site's JSON order
+        writer.writerow(
+            {name: str(element.get(name, "")).replace("\n", " ") for name in fields}
+        )
+    st.markdown(
+        f"<div class='ptx'><p class='ptx-prose'>All {len(ed.ELEMENTS)} elements, {len(fields)} "
+        "fields each — exactly what <code>core/element_data.py</code> stores, and the same data "
+        "the assistant answers from. Nested values (ionisation energies, isotopes) are written as "
+        "their Python repr so nothing is lost.</p></div>",
+        unsafe_allow_html=True,
+    )
+    st.download_button(
+        "Download the dataset as CSV",
+        data=buffer.getvalue().encode("utf-8"),
+        file_name="periodic_table_elements.csv",
+        mime="text/csv",
+        key="pt_export",
+    )
+    st.markdown(
+        "<div class='ptx'><p class='ptx-note'>The site's element photographs and its "
+        "reference/resource link lists are not part of this dataset — the page keeps its "
+        "numbers, which is what the app needs.</p></div>",
+        unsafe_allow_html=True,
+    )
+
+
+# -----------------------------------------------------------------------------------------
+# entry points
+# -----------------------------------------------------------------------------------------
+def _clear_filters() -> None:
+    for key in ("pt_search", "pt_class", "pt_group", "pt_block", "pt_period"):
+        st.session_state.pop(key, None)
+
+
+def render_periodic_table(
+    scheme: str = "class",
+    filter_keys: Optional[Dict[str, Any]] = None,
+    selected: int = 26,
+    kelvin: float = 298.0,
+) -> Optional[int]:
+    """Draw just the grid and its legend. Returns a clicked atomic number.
+
+    *scheme* is 'class', 'tile' or 'phase'; *filter_keys* may carry 'search', 'group',
+    'classification', 'block', 'period' (the dropdown values).
+
+    >>> render_periodic_table.__defaults__
+    ('class', None, 26, 298.0)
+    """
+    payload_picks: Dict[str, Any] = dict(filter_keys or {})
+    payload_picks.setdefault("colour", scheme)
+    payload_picks.setdefault("selected", selected)
+    payload_picks.setdefault("temperature", kelvin)
+    payload = grid_payload(payload_picks)
+    clicked = render_grid_component(payload) if supports_grid_component() else None
+    if not supports_grid_component():
+        render_grid_static(payload)
+    st.markdown(
+        "<div class='ptx'><div class='ptx-legend'>"
+        + "".join(
+            f"<span><i style='background:{colour}'></i>{label}</span>"
+            for label, colour in legend(colour_mode(payload_picks))
+        )
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
+    _highlight_line(payload_picks)
+    return clicked
+
+
+def _highlight_line(picks: Dict[str, Any]) -> None:
+    bright = filter_targets(picks)
+    if bright is None:
+        st.markdown(
+            "<div class='ptx'><div class='ptx-line'>All 118 elements · click any tile — the table "
+            "and the card update in place, no page reload.</div></div>",
+            unsafe_allow_html=True,
+        )
+        return
+    symbols = " ".join(ed.BY_NUMBER[number]["symbol"] for number in sorted(bright)[:44])
+    st.markdown(
+        f"<div class='ptx'><div class='ptx-line'>Highlighting <b>{len(bright)}</b> of 118 — "
+        + symbols
+        + (" …" if len(bright) > 44 else "")
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def main() -> None:
-    if ui is not None:
-        ui.setup_page("chemistry", "Periodic Table", "", "", header=False)
-    st.markdown(page_css(), unsafe_allow_html=True)
+    """Draw the periodic-table page."""
+    st.markdown(periodic_table_css(), unsafe_allow_html=True)
 
-    with st.container(key="ptx"):
+    head, note = st.columns([0.42, 0.58])
+    with head:
+        st.markdown("<div class='ptx'><h2>Periodic table</h2></div>", unsafe_allow_html=True)
+    with note:
         st.markdown(
-            '<div class="ptx-sitebar"><div class="brand">Periodic Table'
-            '<small>Element information, properties and uses</small></div>'
-            '<div class="src">Data, layout and wording: %s<br>Tile colours: the reference '
-            'picture, captured %s</div></div>' % (html.escape(ed.SOURCE), ed.CAPTURED),
-            unsafe_allow_html=True)
+            "<div class='ptx' style='text-align:right'><div class='ptx-strip' "
+            "style='justify-content:flex-end'>"
+            "<span class='ptx-badge'>118 elements</span>"
+            "<span class='ptx-badge'>65 fields each</span>"
+            "<span class='ptx-badge'>RSC layout</span>"
+            "<span class='ptx-src'>data: periodic-table.rsc.org</span></div></div>",
+            unsafe_allow_html=True,
+        )
 
-        controls = st.columns([1.1, 1.5, 1.4], gap="small")
-        with controls[0]:
-            scheme_label = st.selectbox("Colour the tiles by",
-                                        ["Reference picture classes", "RSC tile classes (e_1-e_12)"],
-                                        index=0, key="pt_scheme")
-            scheme = "picture" if scheme_label.startswith("Reference") else "rsc"
-        with controls[1]:
-            current = picked_element()
-            options = ["%3d  %-2s %-16s %s" % (e["number"], e["symbol"], e["name"],
-                                               ed.labels(e["category"])) for e in ed.ELEMENTS]
-            st.selectbox("Open an element", options,
-                         index=ed.ELEMENTS.index(current) if current in ed.ELEMENTS else 25,
-                         key="pt_pick", on_change=_pick_changed)
-        with controls[2]:
-            st.markdown("<div class='ptx-note'>Clicking a tile opens its element page below and "
-                        "puts <code>?el=&lt;Z&gt;</code> in the address bar. Hovering a tile "
-                        "shows the card the site's pop-up shows.</div>", unsafe_allow_html=True)
+    with st.container(border=True, key="pt_bar"):
+        bar = st.columns([1.5, 1.35, 1.1, 0.8, 0.75, 0.95, 1.15])
+        picks: Dict[str, Any] = {}
+        picks["search"] = bar[0].text_input(
+            "Search", key="pt_search", placeholder="name, symbol or number…"
+        )
+        picks["colour"] = bar[1].selectbox(
+            "Colour by", list(COLOUR_MODES), index=0, key="pt_scheme"
+        )
+        picks["classification"] = bar[2].selectbox(
+            "Classification",
+            [NONE] + list(CLASSIFICATION_CHOICES),
+            key="pt_class",
+            format_func=lambda value: value if value == NONE else _pretty(value),
+        )
+        picks["group"] = bar[3].selectbox(
+            "Group",
+            [NONE] + [str(number) for number in range(1, 19)],
+            key="pt_group",
+            format_func=lambda value: value if value == NONE else f"Group {value}",
+        )
+        picks["block"] = bar[4].selectbox(
+            "Block", [NONE] + list(BLOCK_CHOICES), key="pt_block"
+        )
+        picks["period"] = bar[5].selectbox(
+            "Period", [NONE] + list(PERIOD_CHOICES), key="pt_period"
+        )
+        picks["temperature"] = bar[6].slider(
+            "Temperature (K)",
+            1,
+            6000,
+            298,
+            key="pt_kelvin",
+            help="Drives the phase colour mode and the state lines on the element card.",
+        )
+        # only the on_click callback: popping these keys inside the run, after the
+        # widgets above have been created, would orphan their session state
+        st.button("Clear filters", key="pt_clear", on_click=_clear_filters)
 
-        wanted: Optional[set] = None
-        picked_keys: List[str] = []
-        st.markdown("#### Filters")
-        for panel_name in ("Classification", "Blocks", "Periods", "Groups"):
-            items = FILTERS[panel_name]
-            chosen = st.pills(panel_name, [i["label"] for i in items],
-                              key="pt_pills_%s" % panel_name, selection_mode="single",
-                              default=None,
-                              help="Highlights the tiles the RSC page highlights for this button.")
-            if chosen:
-                item = next(i for i in items if i["label"] == chosen)
-                picked_keys.append(item["key"])
-                st.caption("%s \u2014 %s" % (chosen, item["tip"][:420]))
-        if picked_keys:
-            wanted = filter_targets(picked_keys)
-            if st.button("Clear filters", key="pt_clear"):
-                for panel_name in ("Classification", "Blocks", "Periods", "Groups"):
-                    st.session_state.pop("pt_pills_%s" % panel_name, None)
-                st.rerun()
+    picks["temperature"] = float(picks["temperature"])
+    picks["selected"] = int(st.session_state.get("pt_element", 26))
 
-        st.markdown(table_html(scheme, wanted, current["number"]), unsafe_allow_html=True)
-        st.markdown(legend_html(scheme), unsafe_allow_html=True)
+    payload = grid_payload(picks)
+    clicked = None
+    if supports_grid_component():
+        clicked = render_grid_component(payload)
+    else:
+        render_grid_static(payload)
+    if clicked:
+        # a tile click: remember it, and move the jump dropdown along with it (set before
+        # that widget is created below, which is the only legal moment to do so)
+        picks["selected"] = int(clicked)
+        st.session_state["pt_element"] = picks["selected"]
+        st.session_state["pt_pick"] = picks["selected"]
+
+    legend_col, jump_col = st.columns([0.7, 0.3])
+    with legend_col:
         st.markdown(
-            "<div class='ptx-note'>The site paints its twelve tile classes from a sprite; this "
-            "page paints the same twelve classes with the reference picture's ten colours, so "
-            "nine tints cover them: hydrogen, pnictogens and chalcogens all take the non-metal "
-            "pink, and boron family and carbon family both take the post-transition pale blue. "
-            "The site's own hues are kept in <code>element_data.TILE_CLASSES[rsc_hue]</code> for "
-            "comparison. Filter buttons from different panels combine.</div>",
-            unsafe_allow_html=True)
+            "<div class='ptx'><div class='ptx-legend'>"
+            + "".join(
+                f"<span><i style='background:{colour}'></i>{label}</span>"
+                for label, colour in legend(colour_mode(picks))
+            )
+            + "</div></div>",
+            unsafe_allow_html=True,
+        )
+    with jump_col:
+        if "pt_pick" not in st.session_state:  # first run: seed from the remembered element
+            st.session_state["pt_pick"] = picks["selected"]
+        chosen = st.selectbox(
+            "Jump to element",
+            list(range(1, 119)),
+            key="pt_pick",
+            format_func=lambda number: "{} · {} ({})".format(
+                ed.BY_NUMBER[number]["symbol"], ed.BY_NUMBER[number]["name"], number
+            ),
+        )
+        if int(chosen) != picks["selected"]:
+            picks["selected"] = int(chosen)
+            st.session_state["pt_element"] = picks["selected"]
 
-        st.divider()
-        element_page(current, scheme)
+    _highlight_line(picks)
 
-        st.divider()
-        st.markdown("<div class='ptx-foot'>Data, field wording and layout: %s, captured %s. "
-                    "Ionisation energies, isotope tables, supply-risk figures and the "
-                    "trend values are the ones that page publishes. Tile colours were sampled "
-                    "pixel by pixel from the reference chart, which is also where the ten-class "
-                    "grouping comes from. <a href='https://periodic-table.rsc.org/'>periodic-table."
-                    "rsc.org</a> is the source and remains the authority.</div>"
-                    % (html.escape(ed.SOURCE), ed.CAPTURED), unsafe_allow_html=True)
+    element = ed.BY_NUMBER[picks["selected"]]
+    with st.container(border=True, key="pt_card"):
+        render_element_card(element, colour_mode(picks), picks["temperature"])
+
+    with st.container(key="pt_tab"):
+        tabs = st.tabs(["Trends", "Compare", "Classes & counts", "Discoveries", "All data"])
+    with tabs[0]:
+        render_trends()
+    with tabs[1]:
+        render_compare()
+    with tabs[2]:
+        render_classes()
+    with tabs[3]:
+        render_discoveries()
+    with tabs[4]:
+        render_export()
+
+
+def _pretty(value: str) -> str:
+    """'alkaline-earth-metal' -> 'Alkaline earth metal'."""
+    return str(value).replace("-", " ").capitalize()
 
 
 if __name__ in ("__main__", "__builtin__"):
-    if in_streamlit():
-        main()
-    else:
-        print("periodic_table.py is a Streamlit page. From the site root run:\n"
-              "    streamlit run app.py        # the Hub, with this page in the nav\n"
-              "    streamlit run views/periodic_table.py   # this page on its own")
+    main()
