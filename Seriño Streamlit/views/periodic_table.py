@@ -1794,20 +1794,11 @@ HTML = (
 # DISPLAY
 # =========================================================
 
-st.markdown(
-    """
-    <style>
-    div[data-testid="stIFrame"] {
-        margin-top: 0 !important;
-        padding-top: 0 !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+# Restore vertical space below the existing app navigation
+st.space(100)
 
 components.html(
     HTML,
-    height=2200,
+    height=1850,
     scrolling=False
 )
