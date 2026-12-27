@@ -349,7 +349,7 @@ def random_pokemon(count):
 # Page
 # ---------------------------------------------------------------------------
 
-setup_page('pokemon', 'Pokémon Encyclopedia', '', '⚡', header=False)
+setup_page('pokemon', 'Pokémon Encyclopedia', 'A field guide to species, abilities, and evolutionary paths.', '⚡')
 
 
 def render_page():
