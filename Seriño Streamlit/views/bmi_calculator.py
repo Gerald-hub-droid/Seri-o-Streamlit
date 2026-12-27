@@ -23,8 +23,14 @@ def scale_html(bmi):
     )
 
 
-setup_page('bmi', 'BMI Calculator', 'Calculate your Body Mass Index and see where you fall on the scale.', '🧮',
-           pills=['Metric & imperial', 'Visual scale', 'Healthy range'])
+setup_page(
+    'bmi',
+    'BMI Calculator',
+    'Calculate your Body Mass Index and see where you fall on the scale.',
+    '🧮',
+    header=False,
+    pills=['Metric & imperial', 'Visual scale', 'Healthy range'],
+)
 
 st.session_state.setdefault('bmi_system', SYSTEMS[0])
 for key, default in (('bmi_w_metric', 60.0), ('bmi_h_metric', 165.0), ('bmi_w_imperial', 132.0), ('bmi_h_imperial', 65.0)):
@@ -43,7 +49,7 @@ with left:
 with right:
     bmi = bmi_value(weight, height, metric)
     low, high = healthy_range(height, metric)
-    label, color = bmi_category(bmi)
+    label, _ = bmi_category(bmi)
     healthy = f'{low:.1f} – {high:.1f} {"kg" if metric else "lb"}'
     result_card('Your Body Mass Index', f'{bmi:.1f}', label, f'Healthy weight range for your height: {healthy}')
     st.markdown(scale_html(bmi), unsafe_allow_html=True)
