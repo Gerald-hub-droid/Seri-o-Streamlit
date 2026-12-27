@@ -2,15 +2,7 @@
 """
 THE ENGINEER'S HUB
 Periodic Table Database
-Built from scratch.
-
-Contains:
-- 118 elements
-- Atomic number, symbol, name and mass
-- Period, group and block
-- Element classification
-- Physical state
-- Table coordinates
+118 elements with accurate table positions.
 """
 
 ELEMENTS_RAW = [
@@ -136,86 +128,59 @@ ELEMENTS_RAW = [
 
 
 # =========================================================
-# CLASSIFICATION COLORS
+# CLASSIFICATION
 # =========================================================
 
 CATEGORY_COLORS = {
     "Alkali metal": "#E7A15B",
     "Alkaline earth metal": "#E7C66A",
-    "Transition metal": "#8EA9C8",
+    "Transition metal": "#88A9C9",
     "Post-transition metal": "#91B9C9",
-    "Metalloid": "#B5A0CF",
-    "Reactive nonmetal": "#76B89A",
-    "Halogen": "#76A9C9",
-    "Noble gas": "#A58BC9",
-    "Lanthanide": "#C58DB0",
-    "Actinide": "#B77D9B",
+    "Metalloid": "#B49ACF",
+    "Reactive nonmetal": "#78B99B",
+    "Halogen": "#79A9CF",
+    "Noble gas": "#A78BCB",
+    "Lanthanide": "#C68FB1",
+    "Actinide": "#B77E9D",
     "Unknown": "#9299A3",
 }
 
-
-# =========================================================
-# ELEMENT CLASSIFICATION
-# =========================================================
-
 ALKALI = {3, 11, 19, 37, 55, 87}
 ALKALINE_EARTH = {4, 12, 20, 38, 56, 88}
-
 METALLOIDS = {5, 14, 32, 33, 51, 52}
 POST_TRANSITION = {13, 31, 49, 50, 81, 82, 83, 84}
-
 NONMETALS = {1, 6, 7, 8, 15, 16, 34}
 HALOGENS = {9, 17, 35, 53, 85, 117}
 NOBLE_GASES = {2, 10, 18, 36, 54, 86, 118}
 
-UNKNOWN = set(range(109, 119))
 
+def get_category(n):
 
-def get_category(number):
-
-    if number in ALKALI:
+    if n in ALKALI:
         return "Alkali metal"
-
-    if number in ALKALINE_EARTH:
+    if n in ALKALINE_EARTH:
         return "Alkaline earth metal"
-
-    if 57 <= number <= 71:
+    if 57 <= n <= 71:
         return "Lanthanide"
-
-    if 89 <= number <= 103:
+    if 89 <= n <= 103:
         return "Actinide"
-
-    if number in METALLOIDS:
+    if n in METALLOIDS:
         return "Metalloid"
-
-    if number in POST_TRANSITION:
+    if n in POST_TRANSITION:
         return "Post-transition metal"
-
-    if number in NONMETALS:
+    if n in NONMETALS:
         return "Reactive nonmetal"
-
-    if number in HALOGENS:
+    if n in HALOGENS:
         return "Halogen"
-
-    if number in NOBLE_GASES:
+    if n in NOBLE_GASES:
         return "Noble gas"
-
-    if number in UNKNOWN:
-        return "Unknown"
-
-    if (
-        21 <= number <= 30
-        or 39 <= number <= 48
-        or 72 <= number <= 80
-        or 104 <= number <= 108
-    ):
+    if 104 <= n <= 108:
         return "Transition metal"
-
     return "Unknown"
 
 
 # =========================================================
-# PHYSICAL STATES AT APPROXIMATELY 20°C
+# PHYSICAL STATES AT 20°C
 # =========================================================
 
 GASES = {
@@ -225,145 +190,115 @@ GASES = {
 
 LIQUIDS = {35, 80}
 
-STATE_UNKNOWN = {
+UNKNOWN_STATES = {
     85, 87, 89, 93, 94, 95, 96, 97,
     98, 99, 100, 101, 102, 103,
     *range(104, 119)
 }
 
 
-def get_state(number):
+def get_state(n):
 
-    if number in GASES:
+    if n in GASES:
         return "Gas"
-
-    if number in LIQUIDS:
+    if n in LIQUIDS:
         return "Liquid"
-
-    if number in STATE_UNKNOWN:
+    if n in UNKNOWN_STATES:
         return "Unknown"
-
     return "Solid"
 
 
 # =========================================================
-# PERIODIC TABLE POSITIONS
+# TABLE POSITION
 # =========================================================
 
-# Position format: (period, group, display_row, display_column)
-# Display rows 1-7 = main table
-# Display rows 8-9 = lanthanides and actinides
-
 POSITIONS = {}
-
 
 # Period 1
 POSITIONS[1] = (1, 1, 1, 1)
 POSITIONS[2] = (1, 18, 1, 18)
 
-
 # Periods 2 and 3
-for period, numbers in {
-    2: range(3, 11),
-    3: range(11, 19),
-}.items():
-
-    groups = [1, 2, 13, 14, 15, 16, 17, 18]
-
-    for group, number in zip(groups, numbers):
+for period, numbers in [
+    (2, range(3, 11)),
+    (3, range(11, 19))
+]:
+    for group, number in zip(
+        [1, 2, 13, 14, 15, 16, 17, 18],
+        numbers
+    ):
         POSITIONS[number] = (period, group, period, group)
-
 
 # Periods 4 and 5
 for period, start in [(4, 19), (5, 37)]:
-
     for group in range(1, 19):
-
         number = start + group - 1
-
-        POSITIONS[number] = (
-            period, group, period, group
-        )
-
+        POSITIONS[number] = (period, group, period, group)
 
 # Period 6
 POSITIONS[55] = (6, 1, 6, 1)
 POSITIONS[56] = (6, 2, 6, 2)
 POSITIONS[57] = (6, 3, 6, 3)
 
-for group, number in enumerate(range(72, 87), start=4):
-
+for group, number in enumerate(range(72, 87), 4):
     POSITIONS[number] = (6, group, 6, group)
-
 
 # Period 7
 POSITIONS[87] = (7, 1, 7, 1)
 POSITIONS[88] = (7, 2, 7, 2)
 POSITIONS[89] = (7, 3, 7, 3)
 
-for group, number in enumerate(range(104, 119), start=4):
-
+for group, number in enumerate(range(104, 119), 4):
     POSITIONS[number] = (7, group, 7, group)
 
-
-# Detached f-block rows
+# Lanthanides
 for number in range(58, 72):
+    POSITIONS[number] = (
+        6, 3, 8, number - 54
+    )
 
-    column = number - 54
-
-    POSITIONS[number] = (6, 3, 8, column)
-
-
+# Actinides
 for number in range(90, 104):
-
-    column = number - 86
-
-    POSITIONS[number] = (7, 3, 9, column)
+    POSITIONS[number] = (
+        7, 3, 9, number - 86
+    )
 
 
 # =========================================================
-# ELECTRON BLOCK
+# BLOCK
 # =========================================================
 
-def get_block(number):
+def get_block(n):
 
-    if (
-        number in range(58, 72)
-        or number in range(90, 104)
-        or number in {57, 89}
-    ):
+    if n in range(58, 72) or n in range(90, 104):
         return "f"
 
-    if (
-        number in {2}
-        or number in ALKALI
-        or number in ALKALINE_EARTH
-    ):
+    if n in {1, 3, 4, 11, 12, 19, 20, 37, 38, 55, 56, 87, 88}:
         return "s"
 
     if (
-        number in range(21, 31)
-        or number in range(39, 49)
-        or number in range(72, 81)
-        or number in range(104, 113)
+        n in range(21, 31)
+        or n in range(39, 49)
+        or n in range(72, 81)
+        or n in range(104, 113)
     ):
         return "d"
 
     if (
-        number in range(5, 11)
-        or number in range(13, 19)
-        or number in range(31, 37)
-        or number in range(49, 55)
-        or number in range(81, 87)
-        or number in range(113, 119)
+        n in range(5, 11)
+        or n in range(13, 19)
+        or n in range(31, 37)
+        or n in range(49, 55)
+        or n in range(81, 87)
+        or n in range(113, 119)
     ):
         return "p"
 
-    return "s"
+    return "f" if n in {57, 89} else "s"
 
 
 # =========================================================
-# BUILD ELEMENT DATABASE
+# BUILD DATABASE
 # =========================================================
 
 ELEMENTS = []
@@ -371,44 +306,24 @@ ELEMENTS = []
 for number, symbol, name, mass in ELEMENTS_RAW:
 
     period, group, row, column = POSITIONS[number]
-
     category = get_category(number)
 
-    element = {
+    ELEMENTS.append({
         "number": number,
         "atomic_number": number,
         "symbol": symbol,
         "name": name,
         "mass": mass,
         "atomic_mass": mass,
-
         "period": period,
         "group": group,
         "row": row,
         "column": column,
-
         "block": get_block(number),
         "category": category,
         "color": CATEGORY_COLORS[category],
         "state": get_state(number),
-
-        "is_metal": category in {
-            "Alkali metal",
-            "Alkaline earth metal",
-            "Transition metal",
-            "Post-transition metal",
-            "Lanthanide",
-            "Actinide",
-        },
-
-        "is_nonmetal": category in {
-            "Reactive nonmetal",
-            "Halogen",
-            "Noble gas",
-        },
-    }
-
-    ELEMENTS.append(element)
+    })
 
 
 # =========================================================
@@ -423,7 +338,6 @@ def find_element(query):
     query = str(query).strip().lower()
 
     for element in ELEMENTS:
-
         if (
             query == str(element["number"])
             or query == element["symbol"].lower()
@@ -434,11 +348,6 @@ def find_element(query):
     return None
 
 
-def get_element_by_number(number):
-
-    return find_element(number)
-
-
 def search_elements(query):
 
     if not query:
@@ -447,55 +356,24 @@ def search_elements(query):
     query = str(query).strip().lower()
 
     return [
-        element for element in ELEMENTS
-        if (
-            query in element["name"].lower()
-            or query in element["symbol"].lower()
-            or query == str(element["number"])
-        )
+        e for e in ELEMENTS
+        if query in e["name"].lower()
+        or query in e["symbol"].lower()
+        or query == str(e["number"])
     ]
 
 
 def get_elements_by_category(category):
-
-    return [
-        e for e in ELEMENTS
-        if e["category"] == category
-    ]
+    return [e for e in ELEMENTS if e["category"] == category]
 
 
 def get_elements_by_group(group):
-
-    return [
-        e for e in ELEMENTS
-        if e["group"] == group
-    ]
+    return [e for e in ELEMENTS if e["group"] == group]
 
 
 def get_elements_by_period(period):
-
-    return [
-        e for e in ELEMENTS
-        if e["period"] == period
-    ]
+    return [e for e in ELEMENTS if e["period"] == period]
 
 
 def get_elements_by_block(block):
-
-    return [
-        e for e in ELEMENTS
-        if e["block"] == block.lower()
-    ]
-
-
-def get_elements_by_state(state):
-
-    return [
-        e for e in ELEMENTS
-        if e["state"] == state
-    ]
-
-
-def get_all_categories():
-
-    return list(CATEGORY_COLORS.keys())
+    return [e for e in ELEMENTS if e["block"] == block.lower()]
