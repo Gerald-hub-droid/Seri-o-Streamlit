@@ -80,10 +80,16 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     padding: 9px 12px; margin-bottom: 8px; border: 1px solid var(--line);
     border-radius: 11px; background: var(--panel);
 }
-.temperature { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 180px; }
-.temperature label { color: #61738a; font-size: 10px; font-weight: 750; white-space: nowrap; }
-.temperature input { width: min(100%, 420px); accent-color: #426fc4; }
-.temperature output { min-width: 106px; color: #465a73; font-size: 10px; text-align: right; }
+.temperature { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 260px; }
+.temperature label { color: #61738a; font-size: 10px; font-weight: 750; }
+.temperature-controls { display: grid; grid-template-columns: 32px 42px minmax(80px, 1fr) 32px 52px; align-items: center; gap: 7px; }
+.temperature-controls input { width: 100%; accent-color: #426fc4; }
+.temperature-bound { color: #73839a; font-size: 9px; white-space: nowrap; }
+.temp-step {
+    width: 32px; height: 30px; padding: 0; border: 1px solid #345a92; border-radius: 6px;
+    color: #fff; background: #385c91; cursor: pointer; font-size: 18px; font-weight: 800; line-height: 1;
+}
+.temp-step:hover { background: #294b7a; }
 .color-control { display: flex; align-items: center; gap: 8px; }
 .color-control label { color: #61738a; font-size: 10px; white-space: nowrap; }
 .color-control select { min-height: 32px; padding: 5px 8px; border: 1px solid #d2dce8; border-radius: 7px; background: #fbfcfe; color: var(--ink); font-size: 10px; }
@@ -124,6 +130,20 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
 .legend { display: flex; flex-wrap: wrap; gap: 7px 13px; margin: 11px 3px 0; }
 .legend-item { display: flex; align-items: center; gap: 5px; color: #52657c; font-size: 9px; }
 .swatch { width: 9px; height: 9px; border-radius: 3px; }
+.phase-panel {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 11px 13px; margin-bottom: 12px; border: 1px solid #d6deea;
+    border-radius: 10px; background: #f0f2f6;
+}
+.phase-panel .legend { flex: 1; gap: 9px 15px; margin: 0; }
+.phase-panel .legend-item { font-size: 11px; }
+.phase-panel .swatch { width: 21px; height: 21px; border: 1px solid #23354818; border-radius: 2px; }
+.phase-summary { display: flex; flex: 0 0 auto; align-items: center; gap: 15px; }
+.phase-value { min-width: 105px; text-align: center; }
+.phase-value strong { display: block; color: #263b54; font-size: clamp(20px, 2.5vw, 29px); line-height: 1.1; }
+.phase-value span { color: #6b4b8c; font-size: 12px; font-weight: 750; }
+.phase-divider { width: 1px; align-self: stretch; background: #c7ced8; }
+.phase-note { margin: 0 2px 8px; color: #78889c; font-size: 9px; }
 .detail {
     --detail: #7d8994; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr);
     gap: 16px; margin-top: 13px; padding: 16px; border: 1px solid #d8e0eb;
@@ -159,6 +179,8 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .searchbox { grid-column: 1 / -1; }
     .detail { grid-template-columns: 1fr; }
+    .phase-panel { align-items: stretch; flex-direction: column; }
+    .phase-summary { justify-content: center; padding-top: 9px; border-top: 1px solid #d7dfe9; }
 }
 @media (max-width: 500px) {
     .intro { padding: 16px; }
@@ -167,8 +189,8 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     .toolbar { grid-template-columns: 1fr 1fr; }
     .reset { align-self: end; }
     .display-row { align-items: flex-start; flex-direction: column; gap: 9px; }
-    .temperature { width: 100%; }
-    .temperature input { min-width: 40px; }
+    .temperature { width: 100%; min-width: 0; }
+    .temperature-controls { grid-template-columns: 30px 34px minmax(40px, 1fr) 30px 45px; gap: 4px; }
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .detail { padding: 12px; }
 }
@@ -233,12 +255,18 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     <section class="display-row" aria-label="Display settings">
         <div class="temperature">
             <label for="temperature">Temperature</label>
-            <input id="temperature" type="range" min="0" max="6000" step="1" value="298">
-            <output id="temperature-value" for="temperature">298 K · 25 °C</output>
+            <div class="temperature-controls">
+                <button class="temp-step" id="temperature-down" type="button" aria-label="Decrease temperature by 100 kelvin">−</button>
+                <span class="temperature-bound">0 K</span>
+                <input id="temperature" type="range" min="0" max="6000" step="1" value="298" aria-label="Temperature in kelvin">
+                <button class="temp-step" id="temperature-up" type="button" aria-label="Increase temperature by 100 kelvin">+</button>
+                <span class="temperature-bound">6000 K</span>
+            </div>
         </div>
         <div class="color-control">
             <label for="color-mode">Tile colors</label>
             <select id="color-mode">
+                <option value="phase">Phase at temperature</option>
                 <option value="family">Element family</option>
                 <option value="block">Electron block</option>
             </select>
@@ -251,6 +279,15 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     </div>
 
     <section class="tableframe" aria-label="Interactive periodic table">
+        <div class="phase-panel" aria-label="Temperature and phase legend">
+            <div class="legend" id="legend"></div>
+            <div class="phase-summary">
+                <div class="phase-value"><strong id="kelvin-display">298</strong><span>Kelvin</span></div>
+                <div class="phase-divider"></div>
+                <div class="phase-value"><strong id="celsius-display">25°</strong><span>Celsius</span></div>
+            </div>
+        </div>
+        <p class="phase-note" id="phase-note"></p>
         <div class="tablegrid" id="main-table"></div>
         <div class="series">
             <div class="series-title">LANTHANIDES · 57–71</div>
@@ -261,7 +298,6 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
             <div class="seriesrow"><div class="seriesgrid" id="actinides"></div></div>
         </div>
         <p class="table-note">The separated rows are connected to the positions marked 57–71 and 89–103. Some family and group-3 labels vary by convention.</p>
-        <div class="legend" id="legend" aria-label="Element family colors"></div>
     </section>
 
     <div id="detail" aria-live="polite"></div>
@@ -276,6 +312,12 @@ const mainTable = document.getElementById("main-table");
 const detailRoot = document.getElementById("detail");
 let selected = null;
 const BLOCK_COLORS = { s: "#d69b67", p: "#65aaa7", d: "#719dcc", f: "#c184a6" };
+const PHASE_COLORS = {
+    Solid: "#bce7f4",
+    Liquid: "#3d9bd2",
+    Gas: "#a4d94f",
+    Unknown: "#b7b7b7"
+};
 
 function addOption(select, value, label) {
     const option = document.createElement("option");
@@ -362,7 +404,13 @@ DATA.filter(element => element.number >= 89 && element.number <= 103)
     .forEach(element => document.getElementById("actinides").appendChild(makeTile(element)));
 
 function tileColor(element) {
-    return document.getElementById("color-mode").value === "block"
+    const mode = document.getElementById("color-mode").value;
+    if (mode === "phase") {
+        const temperature = Number(document.getElementById("temperature").value);
+        const phase = stateAt(element, temperature);
+        return PHASE_COLORS[phase] || PHASE_COLORS.Unknown;
+    }
+    return mode === "block"
         ? BLOCK_COLORS[element.block] || "#7d8994"
         : element.color || "#7d8994";
 }
@@ -370,9 +418,15 @@ function tileColor(element) {
 function renderLegend() {
     const legend = document.getElementById("legend");
     legend.replaceChildren();
-    const entries = document.getElementById("color-mode").value === "block"
-        ? [["S-block", BLOCK_COLORS.s], ["P-block", BLOCK_COLORS.p], ["D-block", BLOCK_COLORS.d], ["F-block", BLOCK_COLORS.f]]
-        : Object.entries(COLORS);
+    const mode = document.getElementById("color-mode").value;
+    const entries = mode === "phase"
+        ? [["Solid", PHASE_COLORS.Solid], ["Liquid", PHASE_COLORS.Liquid], ["Gas", PHASE_COLORS.Gas], ["Unknown / not established", PHASE_COLORS.Unknown]]
+        : mode === "block"
+            ? [["S-block", BLOCK_COLORS.s], ["P-block", BLOCK_COLORS.p], ["D-block", BLOCK_COLORS.d], ["F-block", BLOCK_COLORS.f]]
+            : Object.entries(COLORS);
+    document.getElementById("phase-note").textContent = mode === "phase"
+        ? "Gray tiles indicate phase data that is unknown or not established at the selected temperature."
+        : "";
     entries.forEach(([labelText, color]) => {
         const item = document.createElement("div");
         item.className = "legend-item";
@@ -445,8 +499,9 @@ function updateTable() {
     strong.textContent = String(results.length);
     count.append(strong, document.createTextNode(` of ${DATA.length} elements match`));
     const temperature = filter.temperature;
-    document.getElementById("temperature-value").textContent =
-        `${temperature} K · ${(temperature - 273.15).toFixed(1)} °C`;
+    document.getElementById("kelvin-display").textContent = String(temperature);
+    document.getElementById("celsius-display").textContent =
+        `${Math.round(temperature - 273.15)}°`;
 }
 
 function appendFact(parent, label, value, note = "") {
@@ -574,6 +629,13 @@ document.getElementById("temperature").addEventListener("input", () => {
     updateTable();
     if (selected !== null) renderDetail();
 });
+function adjustTemperature(amount) {
+    const control = document.getElementById("temperature");
+    control.value = String(Math.max(0, Math.min(6000, Number(control.value) + amount)));
+    control.dispatchEvent(new Event("input", { bubbles: true }));
+}
+document.getElementById("temperature-down").addEventListener("click", () => adjustTemperature(-100));
+document.getElementById("temperature-up").addEventListener("click", () => adjustTemperature(100));
 document.getElementById("color-mode").addEventListener("change", () => {
     updateTable();
     renderLegend();
