@@ -16,8 +16,14 @@ def swap_units(from_key, to_key):
     st.session_state[from_key], st.session_state[to_key] = st.session_state[to_key], st.session_state[from_key]
 
 
-setup_page('unit', 'Unit Converter', 'Convert engineering and everyday measurements instantly.', '📏',
-           pills=['Live results', '10 categories', 'Swap units'])
+setup_page(
+    'unit',
+    'Unit Converter',
+    'Convert engineering and everyday measurements instantly.',
+    '📏',
+    header=False,
+    pills=['Live results', '10 categories', 'Swap units'],
+)
 
 categories = list(UNITS) + ['Temperature']
 st.session_state.setdefault('uc_category', 'Length')
