@@ -167,6 +167,22 @@ html, body {
     --frame-dark: #6a7161; --frame-mid: #9ba28e; --frame-light: #c0c4b5;
 }
 
+:root,
+:root[data-theme="timber"],
+:root[data-theme="midnight"],
+:root[data-theme="ocean"],
+:root[data-theme="forest"],
+:root[data-theme="sunset"],
+:root[data-theme="paper"] {
+    --accent: #f1cf69;
+    --related: color-mix(in srgb, var(--cell) 95%, var(--text));
+    --given: color-mix(in srgb, var(--cell) 90%, var(--text));
+    --same-number: #d8edbf;
+    --selected-outline: #94752e;
+    --selected-text: #382b17;
+    --match-text: #2c3d22;
+}
+
 .game-card {
     position: relative;
     overflow: hidden;
@@ -297,6 +313,47 @@ html, body {
     box-shadow: 0 7px 16px rgba(53, 34, 14, .24), inset 0 0 0 1px var(--frame-light);
 }
 
+.board-region {
+    width: 100%;
+    max-width: 510px;
+    margin: 0 auto;
+}
+
+.board-key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.board-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.key-swatch {
+    width: 10px;
+    height: 10px;
+    border: 1px solid #0002;
+    border-radius: 3px;
+}
+
+.key-swatch.selected-key {
+    background: var(--accent);
+}
+
+.key-swatch.match-key {
+    background: var(--same-number);
+}
+
+.key-swatch.related-key {
+    background: var(--related);
+}
+
 .board {
     display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -352,7 +409,7 @@ html, body {
 
 .cell.selected {
     background: var(--accent) !important;
-    color: var(--text) !important;
+    color: var(--selected-text) !important;
     outline: 2px solid var(--selected-outline);
     outline-offset: -2px;
     z-index: 2;
@@ -364,6 +421,8 @@ html, body {
 
 .cell.same-number {
     background: var(--same-number);
+    color: var(--match-text);
+    font-weight: 750;
 }
 
 .cell.error {
@@ -688,8 +747,15 @@ html, body {
 
     <div class="game-layout">
 
-        <div class="board-wrap">
-            <div class="board" id="board"></div>
+        <div class="board-region">
+            <div class="board-wrap">
+                <div class="board" id="board"></div>
+            </div>
+            <div class="board-key" aria-label="Board color guide">
+                <span><i class="key-swatch selected-key"></i>Selected cell</span>
+                <span><i class="key-swatch match-key"></i>Matching number</span>
+                <span><i class="key-swatch related-key"></i>Related row, column, or box</span>
+            </div>
         </div>
 
         <div class="side-panel">
