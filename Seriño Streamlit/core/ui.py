@@ -100,6 +100,7 @@ html, body, .stApp {
 
 .hero-band {
     position: relative;
+    isolation: isolate;
     margin-left: calc(50% - 50vw);
     width: 100vw;
     margin-top: -24px;
@@ -112,6 +113,179 @@ html, body, .stApp {
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
 }
 
+.hero-band::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    right: max(28px, calc(50% - 565px));
+    width: 154px;
+    height: 154px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    transform: translateY(-50%);
+    opacity: 0.82;
+    pointer-events: none;
+}
+
+.hero-unit {
+    background:
+        linear-gradient(120deg, rgba(6, 182, 212, 0.72), rgba(59, 130, 246, 0.18)),
+        #092333;
+}
+
+.hero-unit::after {
+    width: 178px;
+    height: 58px;
+    border: 1px solid rgba(207, 250, 254, 0.7);
+    border-radius: 10px;
+    background:
+        repeating-linear-gradient(90deg, rgba(224, 242, 254, 0.9) 0 2px, transparent 2px 18px),
+        linear-gradient(180deg, transparent 0 48px, rgba(224, 242, 254, 0.8) 48px 50px, transparent 50px),
+        rgba(8, 47, 73, 0.55);
+    transform: translateY(-50%) rotate(-8deg);
+}
+
+.hero-currency {
+    background:
+        radial-gradient(circle at 84% 50%, rgba(34, 197, 94, 0.32), transparent 22%),
+        linear-gradient(120deg, rgba(22, 101, 52, 0.88), rgba(6, 182, 212, 0.18)),
+        #09271f;
+}
+
+.hero-currency::after {
+    border: 11px double rgba(187, 247, 208, 0.76);
+    border-radius: 50%;
+    box-shadow: 16px 12px 0 -4px rgba(34, 197, 94, 0.22), 0 0 34px rgba(34, 197, 94, 0.26);
+}
+
+.hero-bmi {
+    background:
+        radial-gradient(ellipse at 82% 48%, rgba(249, 115, 22, 0.38), transparent 28%),
+        linear-gradient(120deg, rgba(194, 65, 12, 0.75), rgba(239, 68, 68, 0.16)),
+        #2d1713;
+}
+
+.hero-bmi::after {
+    width: 184px;
+    height: 94px;
+    border: 1px solid rgba(254, 215, 170, 0.55);
+    border-radius: 48px;
+    background:
+        linear-gradient(145deg, transparent 0 39%, #fdba74 40% 42%, transparent 43%) 0 0 / 100% 100%,
+        radial-gradient(circle, #fdba74 0 4px, transparent 5px) 50% 50% / 28px 28px,
+        rgba(124, 45, 18, 0.28);
+}
+
+.hero-periodic_table {
+    background:
+        radial-gradient(circle at 82% 48%, rgba(167, 139, 250, 0.34), transparent 28%),
+        linear-gradient(120deg, rgba(91, 33, 182, 0.7), rgba(34, 211, 238, 0.14)),
+        #1c1532;
+}
+
+.hero-periodic_table::after {
+    width: 164px;
+    height: 138px;
+    border: 0;
+    border-radius: 12px;
+    background:
+        linear-gradient(rgba(196, 181, 253, 0.75) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
+        linear-gradient(90deg, rgba(196, 181, 253, 0.75) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
+        linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(167, 139, 250, 0.08));
+    box-shadow: 0 0 35px rgba(167, 139, 250, 0.25);
+}
+
+.hero-flags {
+    background:
+        radial-gradient(circle at 82% 50%, rgba(245, 158, 11, 0.25), transparent 26%),
+        linear-gradient(120deg, rgba(190, 24, 93, 0.74), rgba(245, 158, 11, 0.15)),
+        #2b1422;
+}
+
+.hero-flags::after {
+    border: 2px solid rgba(255, 228, 230, 0.76);
+    border-radius: 50%;
+    background:
+        linear-gradient(90deg, transparent 48%, rgba(255, 228, 230, 0.72) 49% 50%, transparent 51%),
+        linear-gradient(0deg, transparent 48%, rgba(255, 228, 230, 0.72) 49% 50%, transparent 51%),
+        radial-gradient(ellipse, transparent 54%, rgba(255, 228, 230, 0.65) 55% 56%, transparent 57%);
+    box-shadow: inset 0 0 28px rgba(251, 113, 133, 0.22), 0 0 30px rgba(251, 113, 133, 0.2);
+}
+
+.hero-chess {
+    background:
+        radial-gradient(circle at 84% 50%, rgba(245, 158, 11, 0.23), transparent 26%),
+        linear-gradient(120deg, rgba(146, 64, 14, 0.76), rgba(180, 83, 9, 0.18)),
+        #281b0e;
+}
+
+.hero-chess::after {
+    width: 144px;
+    height: 144px;
+    border: 6px solid rgba(255, 237, 213, 0.76);
+    border-radius: 8px;
+    background:
+        conic-gradient(rgba(255, 237, 213, 0.82) 25%, rgba(120, 53, 15, 0.75) 0 50%, rgba(255, 237, 213, 0.82) 0 75%, rgba(120, 53, 15, 0.75) 0) 0 0 / 50% 50%;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    transform: translateY(-50%) rotate(8deg);
+}
+
+.hero-pokemon {
+    background:
+        radial-gradient(circle at 84% 50%, rgba(239, 68, 68, 0.36), transparent 25%),
+        linear-gradient(120deg, rgba(185, 28, 28, 0.78), rgba(245, 158, 11, 0.16)),
+        #2d1119;
+}
+
+.hero-pokemon::after {
+    width: 150px;
+    height: 150px;
+    border: 8px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, #fff 0 13px, #7f1d1d 14px 18px, transparent 19px),
+        linear-gradient(180deg, #ef4444 0 46%, #7f1d1d 47% 53%, #f8fafc 54% 100%);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 12px 34px rgba(0, 0, 0, 0.28);
+}
+
+.hero-profile {
+    background:
+        radial-gradient(circle at 84% 50%, rgba(16, 185, 129, 0.25), transparent 26%),
+        linear-gradient(120deg, rgba(5, 120, 87, 0.78), rgba(59, 130, 246, 0.16)),
+        #0d2826;
+}
+
+.hero-profile::after {
+    width: 128px;
+    height: 128px;
+    border: 1px solid rgba(209, 250, 229, 0.58);
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse at 50% 38%, rgba(209, 250, 229, 0.78) 0 20px, transparent 21px),
+        radial-gradient(ellipse at 50% 104%, rgba(209, 250, 229, 0.58) 0 48px, transparent 49px),
+        rgba(6, 78, 59, 0.28);
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.08), 0 0 0 24px rgba(16, 185, 129, 0.05);
+}
+
+.hero-sudoku {
+    background:
+        radial-gradient(circle at 84% 50%, rgba(139, 124, 246, 0.28), transparent 27%),
+        linear-gradient(120deg, rgba(91, 75, 184, 0.76), rgba(64, 201, 162, 0.16)),
+        #19172e;
+}
+
+.hero-sudoku::after {
+    width: 140px;
+    height: 140px;
+    border: 3px solid rgba(224, 231, 255, 0.8);
+    border-radius: 10px;
+    background:
+        linear-gradient(rgba(224, 231, 255, 0.55) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
+        linear-gradient(90deg, rgba(224, 231, 255, 0.55) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
+        linear-gradient(135deg, rgba(139, 124, 246, 0.36), rgba(64, 201, 162, 0.18));
+    box-shadow: 0 0 32px rgba(139, 124, 246, 0.25);
+}
+
 .hb-inner {
     max-width: 1180px;
     min-height: 174px;
@@ -120,6 +294,8 @@ html, body, .stApp {
     display: flex;
     align-items: center;
     gap: 18px;
+    position: relative;
+    z-index: 1;
 }
 
 .hb-copy {
@@ -187,31 +363,6 @@ html, body, .stApp {
     color: #e2e8f0;
     background: rgba(2, 6, 23, 0.32);
     border: 1px solid rgba(255, 255, 255, 0.28);
-}
-
-div[data-testid="stMarkdown"] div[style*="#263d83"] {
-    background: linear-gradient(120deg, var(--accent), var(--accent2)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 14px 36px rgba(var(--accent-rgb), 0.2);
-}
-
-div[data-testid="stMarkdown"] div[style*="#263d83"]::before {
-    content: "THE LOGIC LAB  ·  9 × 9";
-    display: block;
-    margin-bottom: 10px;
-    color: rgba(255, 255, 255, 0.78);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-}
-
-div[data-testid="stMarkdown"] div[style*="#263d83"]::after {
-    content: "A quiet grid, nine numbers, and a satisfying story hidden in every deduction.";
-    display: block;
-    margin-top: 12px;
-    color: #e8e6ff;
-    font-size: 0.9rem;
-    line-height: 1.55;
 }
 
 [data-testid="stMetric"] {
@@ -501,6 +652,33 @@ div[data-baseweb="textarea"] {
     color: #94a3b8;
     font-size: 0.75rem;
 }
+
+@media (max-width: 700px) {
+    .hero-band {
+        padding-top: 18px;
+        padding-bottom: 46px;
+    }
+
+    .hb-inner {
+        min-height: 0;
+        padding: 16px 20px 20px;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .hb-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 13px;
+        font-size: 25px;
+    }
+
+    .hero-band::after {
+        right: 18px;
+        opacity: 0.2;
+        transform: translateY(-50%) scale(0.72);
+    }
+}
 """
 
 
@@ -546,7 +724,7 @@ def setup_page(
         f"--accent-rgb:{_rgb(accent)};--accent2-rgb:{_rgb(accent2)};}}</style>"
     )
 
-    if not header or theme == 'sudoku':
+    if not header:
         return
 
     pill_html = ''.join(
@@ -559,7 +737,7 @@ def setup_page(
     )
 
     st.markdown(
-        '<div class="hero-band"><div class="hb-inner">'
+        f'<div class="hero-band hero-{html.escape(theme)}"><div class="hb-inner">'
         f'<div class="hb-icon">{html.escape(icon)}</div>'
         f'<div class="hb-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
         f'<h1>{html.escape(title)}</h1>'
