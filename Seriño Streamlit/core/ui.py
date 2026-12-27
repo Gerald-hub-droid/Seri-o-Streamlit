@@ -68,6 +68,64 @@ PAGE_STORIES = {
     ),
 }
 
+HEADER_ART = {
+    'unit': (
+        '<div class="measure-ruler"><span class="measure-mark">0</span>'
+        '<span class="measure-mark">5</span><span class="measure-mark">10</span>'
+        '<span class="measure-mark">15</span><span class="measure-mark">20</span>'
+        '<b>cm</b></div>'
+    ),
+    'currency': (
+        '<div class="coin-stack"><span class="coin coin-dollar">$</span>'
+        '<span class="coin coin-euro">€</span><span class="coin coin-yen">¥</span></div>'
+    ),
+    'bmi': (
+        '<div class="health-monitor"><div class="monitor-top"><span>WELLNESS</span>'
+        '<b>IN RANGE</b></div><div class="monitor-wave">'
+        '<svg viewBox="0 0 220 70" role="presentation">'
+        '<polyline points="0,38 42,38 56,37 68,15 80,60 94,28 104,38 136,38 150,36 164,18 176,56 190,36 220,36"/>'
+        '</svg></div><div class="monitor-bottom"><span>MOVE</span><span>REST</span>'
+        '<span>RECHARGE</span></div></div>'
+    ),
+    'periodic_table': (
+        '<div class="element-card"><span class="element-number">26</span>'
+        '<b>Fe</b><span class="element-name">IRON</span>'
+        '<span class="element-weight">55.845</span></div>'
+    ),
+    'flags': (
+        '<div class="world-globe"><div class="globe-lines"></div>'
+        '<span class="flag-chip flag-one">🇯🇵</span>'
+        '<span class="flag-chip flag-two">🇧🇷</span>'
+        '<span class="flag-chip flag-three">🇫🇷</span></div>'
+    ),
+    'chess': (
+        '<div class="chess-board"><span>♜</span><span></span><span>♞</span><span></span>'
+        '<span></span><span>♟</span><span></span><span>♟</span>'
+        '<span>♙</span><span></span><span>♙</span><span></span>'
+        '<span></span><span>♘</span><span></span><span>♖</span></div>'
+    ),
+    'pokemon': (
+        '<div class="pokedex-device"><div class="dex-top"><span class="dex-lens"></span>'
+        '<span class="dex-light"></span><span class="dex-light"></span>'
+        '<span class="dex-label">FIELD SCANNER</span></div>'
+        '<div class="dex-screen"><span class="scan-orb"></span><span class="scan-lines"></span>'
+        '<span class="dex-readout"><b>SPECIES</b><strong>INDEX</strong>'
+        '<small>DISCOVERY MODE</small></span></div>'
+        '<div class="dex-controls"><span></span><i></i><i></i><i></i></div></div>'
+    ),
+    'profile': (
+        '<div class="profile-card"><div class="profile-avatar"><span></span></div>'
+        '<div class="profile-lines"><b>THE MAKER</b><i></i><i></i><i></i>'
+        '<small>IDEAS INTO ACTION</small></div></div>'
+    ),
+    'sudoku': (
+        '<div class="sudoku-board"><span>8</span><span></span><span>2</span><span></span>'
+        '<span></span><span>5</span><span></span><span>4</span>'
+        '<span>9</span><span></span><span>1</span><span></span>'
+        '<span>6</span><span></span><span>3</span><span>7</span></div>'
+    ),
+}
+
 
 def _rgb(hex_color):
     value = hex_color.lstrip('#')
@@ -113,36 +171,10 @@ html, body, .stApp {
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
 }
 
-.hero-band::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 50%;
-    right: max(28px, calc(50% - 565px));
-    width: 154px;
-    height: 154px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    transform: translateY(-50%);
-    opacity: 0.82;
-    pointer-events: none;
-}
-
 .hero-unit {
     background:
         linear-gradient(120deg, rgba(6, 182, 212, 0.72), rgba(59, 130, 246, 0.18)),
         #092333;
-}
-
-.hero-unit::after {
-    width: 178px;
-    height: 58px;
-    border: 1px solid rgba(207, 250, 254, 0.7);
-    border-radius: 10px;
-    background:
-        repeating-linear-gradient(90deg, rgba(224, 242, 254, 0.9) 0 2px, transparent 2px 18px),
-        linear-gradient(180deg, transparent 0 48px, rgba(224, 242, 254, 0.8) 48px 50px, transparent 50px),
-        rgba(8, 47, 73, 0.55);
-    transform: translateY(-50%) rotate(-8deg);
 }
 
 .hero-currency {
@@ -152,28 +184,11 @@ html, body, .stApp {
         #09271f;
 }
 
-.hero-currency::after {
-    border: 11px double rgba(187, 247, 208, 0.76);
-    border-radius: 50%;
-    box-shadow: 16px 12px 0 -4px rgba(34, 197, 94, 0.22), 0 0 34px rgba(34, 197, 94, 0.26);
-}
-
 .hero-bmi {
     background:
         radial-gradient(ellipse at 82% 48%, rgba(249, 115, 22, 0.38), transparent 28%),
         linear-gradient(120deg, rgba(194, 65, 12, 0.75), rgba(239, 68, 68, 0.16)),
         #2d1713;
-}
-
-.hero-bmi::after {
-    width: 184px;
-    height: 94px;
-    border: 1px solid rgba(254, 215, 170, 0.55);
-    border-radius: 48px;
-    background:
-        linear-gradient(145deg, transparent 0 39%, #fdba74 40% 42%, transparent 43%) 0 0 / 100% 100%,
-        radial-gradient(circle, #fdba74 0 4px, transparent 5px) 50% 50% / 28px 28px,
-        rgba(124, 45, 18, 0.28);
 }
 
 .hero-periodic_table {
@@ -183,33 +198,11 @@ html, body, .stApp {
         #1c1532;
 }
 
-.hero-periodic_table::after {
-    width: 164px;
-    height: 138px;
-    border: 0;
-    border-radius: 12px;
-    background:
-        linear-gradient(rgba(196, 181, 253, 0.75) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
-        linear-gradient(90deg, rgba(196, 181, 253, 0.75) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
-        linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(167, 139, 250, 0.08));
-    box-shadow: 0 0 35px rgba(167, 139, 250, 0.25);
-}
-
 .hero-flags {
     background:
         radial-gradient(circle at 82% 50%, rgba(245, 158, 11, 0.25), transparent 26%),
         linear-gradient(120deg, rgba(190, 24, 93, 0.74), rgba(245, 158, 11, 0.15)),
         #2b1422;
-}
-
-.hero-flags::after {
-    border: 2px solid rgba(255, 228, 230, 0.76);
-    border-radius: 50%;
-    background:
-        linear-gradient(90deg, transparent 48%, rgba(255, 228, 230, 0.72) 49% 50%, transparent 51%),
-        linear-gradient(0deg, transparent 48%, rgba(255, 228, 230, 0.72) 49% 50%, transparent 51%),
-        radial-gradient(ellipse, transparent 54%, rgba(255, 228, 230, 0.65) 55% 56%, transparent 57%);
-    box-shadow: inset 0 0 28px rgba(251, 113, 133, 0.22), 0 0 30px rgba(251, 113, 133, 0.2);
 }
 
 .hero-chess {
@@ -219,33 +212,11 @@ html, body, .stApp {
         #281b0e;
 }
 
-.hero-chess::after {
-    width: 144px;
-    height: 144px;
-    border: 6px solid rgba(255, 237, 213, 0.76);
-    border-radius: 8px;
-    background:
-        conic-gradient(rgba(255, 237, 213, 0.82) 25%, rgba(120, 53, 15, 0.75) 0 50%, rgba(255, 237, 213, 0.82) 0 75%, rgba(120, 53, 15, 0.75) 0) 0 0 / 50% 50%;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
-    transform: translateY(-50%) rotate(8deg);
-}
-
 .hero-pokemon {
     background:
         radial-gradient(circle at 84% 50%, rgba(239, 68, 68, 0.36), transparent 25%),
         linear-gradient(120deg, rgba(185, 28, 28, 0.78), rgba(245, 158, 11, 0.16)),
         #2d1119;
-}
-
-.hero-pokemon::after {
-    width: 150px;
-    height: 150px;
-    border: 8px solid rgba(255, 255, 255, 0.9);
-    border-radius: 50%;
-    background:
-        radial-gradient(circle, #fff 0 13px, #7f1d1d 14px 18px, transparent 19px),
-        linear-gradient(180deg, #ef4444 0 46%, #7f1d1d 47% 53%, #f8fafc 54% 100%);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 12px 34px rgba(0, 0, 0, 0.28);
 }
 
 .hero-profile {
@@ -255,18 +226,6 @@ html, body, .stApp {
         #0d2826;
 }
 
-.hero-profile::after {
-    width: 128px;
-    height: 128px;
-    border: 1px solid rgba(209, 250, 229, 0.58);
-    border-radius: 50%;
-    background:
-        radial-gradient(ellipse at 50% 38%, rgba(209, 250, 229, 0.78) 0 20px, transparent 21px),
-        radial-gradient(ellipse at 50% 104%, rgba(209, 250, 229, 0.58) 0 48px, transparent 49px),
-        rgba(6, 78, 59, 0.28);
-    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.08), 0 0 0 24px rgba(16, 185, 129, 0.05);
-}
-
 .hero-sudoku {
     background:
         radial-gradient(circle at 84% 50%, rgba(139, 124, 246, 0.28), transparent 27%),
@@ -274,59 +233,481 @@ html, body, .stApp {
         #19172e;
 }
 
-.hero-sudoku::after {
-    width: 140px;
-    height: 140px;
-    border: 3px solid rgba(224, 231, 255, 0.8);
-    border-radius: 10px;
-    background:
-        linear-gradient(rgba(224, 231, 255, 0.55) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
-        linear-gradient(90deg, rgba(224, 231, 255, 0.55) 1px, transparent 1px) 0 0 / 33.33% 33.33%,
-        linear-gradient(135deg, rgba(139, 124, 246, 0.36), rgba(64, 201, 162, 0.18));
-    box-shadow: 0 0 32px rgba(139, 124, 246, 0.25);
-}
-
 .hb-inner {
     max-width: 1180px;
-    min-height: 174px;
+    min-height: 196px;
     margin: 0 auto;
-    padding: 22px 24px 20px;
-    display: flex;
+    padding: 22px 24px 30px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
     align-items: center;
-    gap: 18px;
-    position: relative;
-    z-index: 1;
+    gap: 24px;
 }
 
 .hb-copy {
     min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
 }
 
-.hb-icon {
-    flex: 0 0 auto;
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
+.hero-art {
+    grid-column: 2;
+    grid-row: 1;
+    width: 200px;
+    min-height: 155px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
-    background: rgba(2, 6, 23, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.hb-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    font-size: 20px;
+    background: rgba(2, 6, 23, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.26);
 }
 
 .hb-inner h1 {
-    margin: 0;
-    padding: 0;
-    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+}
+
+.hb-story {
+    max-width: 700px;
+    padding-left: 12px;
+    border-left: 2px solid var(--accent2);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.hero-pokemon .hb-inner {
+    grid-template-columns: minmax(0, 1fr) 250px;
+}
+
+.hero-chess .hb-copy,
+.hero-sudoku .hb-copy {
+    text-align: left;
+}
+
+.hero-unit .hero-art,
+.hero-bmi .hero-art,
+.hero-pokemon .hero-art {
+    width: 228px;
+}
+
+.measure-ruler {
+    width: 190px;
+    height: 94px;
+    padding: 12px 10px 8px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    border: 1px solid rgba(207, 250, 254, 0.62);
+    border-radius: 12px;
+    background:
+        repeating-linear-gradient(90deg, rgba(224, 242, 254, 0.82) 0 2px, transparent 2px 10px) 10px 11px / calc(100% - 20px) 16px no-repeat,
+        linear-gradient(180deg, rgba(8, 47, 73, 0.82), rgba(8, 47, 73, 0.32));
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.24);
+    transform: rotate(-7deg);
+}
+
+.measure-mark {
+    padding-top: 23px;
+    color: #cffafe;
+    font-size: 0.65rem;
+}
+
+.measure-ruler b {
+    position: absolute;
+    right: 10px;
+    bottom: 6px;
+    color: #67e8f9;
+    font-size: 0.72rem;
+}
+
+.coin-stack {
+    position: relative;
+    width: 176px;
+    height: 142px;
+}
+
+.coin {
+    position: absolute;
+    width: 82px;
+    height: 82px;
+    display: grid;
+    place-items: center;
+    border: 7px double rgba(220, 252, 231, 0.86);
+    border-radius: 50%;
+    color: #f0fdf4;
+    font-size: 2rem;
     font-weight: 800;
-    letter-spacing: -0.035em;
-    color: #fff;
+    box-shadow: 0 12px 24px rgba(2, 6, 23, 0.25);
+}
+
+.coin-dollar {
+    left: 8px;
+    top: 18px;
+    background: linear-gradient(145deg, #16a34a, #14532d);
+}
+
+.coin-euro {
+    right: 4px;
+    top: 2px;
+    background: linear-gradient(145deg, #0891b2, #164e63);
+}
+
+.coin-yen {
+    right: 28px;
+    bottom: 0;
+    background: linear-gradient(145deg, #4ade80, #166534);
+}
+
+.health-monitor {
+    width: 204px;
+    padding: 12px;
+    border: 1px solid rgba(254, 215, 170, 0.58);
+    border-radius: 16px;
+    background: rgba(67, 20, 7, 0.42);
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.25);
+    transform: rotate(2deg);
+}
+
+.monitor-top,
+.monitor-bottom {
+    display: flex;
+    justify-content: space-between;
+    color: #fed7aa;
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.monitor-top b {
+    color: #86efac;
+}
+
+.monitor-wave svg {
+    width: 100%;
+    margin: 12px 0 7px;
+    overflow: visible;
+}
+
+.monitor-wave polyline {
+    fill: none;
+    stroke: #fdba74;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+    stroke-dasharray: 420;
+    animation: monitor-trace 3.8s linear infinite;
+}
+
+.monitor-bottom {
+    color: rgba(254, 215, 170, 0.65);
+    font-size: 0.48rem;
+}
+
+@keyframes monitor-trace {
+    from { stroke-dashoffset: 420; }
+    to { stroke-dashoffset: 0; }
+}
+
+.element-card {
+    width: 138px;
+    height: 146px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid rgba(221, 214, 254, 0.8);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.58), rgba(30, 27, 75, 0.9));
+    box-shadow: 0 14px 30px rgba(2, 6, 23, 0.28), 0 0 26px rgba(167, 139, 250, 0.22);
+    color: #f5f3ff;
+}
+
+.element-number,
+.element-weight {
+    font-size: 0.65rem;
+    color: #ddd6fe;
+}
+
+.element-card b {
+    font-size: 3.5rem;
+    line-height: 0.95;
+}
+
+.element-name {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+.world-globe {
+    position: relative;
+    width: 142px;
+    height: 142px;
+    border: 2px solid rgba(255, 228, 230, 0.82);
+    border-radius: 50%;
+    background:
+        linear-gradient(90deg, transparent 47%, rgba(255, 228, 230, 0.38) 48% 49%, transparent 50% 51%, rgba(255, 228, 230, 0.38) 52% 53%, transparent 54%),
+        linear-gradient(0deg, transparent 47%, rgba(255, 228, 230, 0.38) 48% 49%, transparent 50% 51%, rgba(255, 228, 230, 0.38) 52% 53%, transparent 54%),
+        radial-gradient(circle at 35% 30%, rgba(251, 113, 133, 0.56), rgba(159, 18, 57, 0.6));
+    box-shadow: inset -12px -8px 25px rgba(76, 5, 25, 0.38), 0 12px 30px rgba(2, 6, 23, 0.24);
+}
+
+.flag-chip {
+    position: absolute;
+    width: 38px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.2);
+}
+
+.flag-one { top: -6px; left: -12px; }
+.flag-two { right: -20px; top: 42px; }
+.flag-three { bottom: -5px; left: 20px; }
+
+.chess-board,
+.sudoku-board {
+    width: 144px;
+    height: 144px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    border: 5px solid rgba(255, 237, 213, 0.88);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.3);
+    transform: rotate(4deg);
+}
+
+.chess-board span,
+.sudoku-board span {
+    display: grid;
+    place-items: center;
+    color: #451a03;
+    background: #ffedd5;
+    font-size: 1.55rem;
+    line-height: 1;
+}
+
+.chess-board span:nth-child(4n+2),
+.chess-board span:nth-child(4n+4),
+.chess-board span:nth-child(8n+1),
+.chess-board span:nth-child(8n+3) {
+    color: #fff7ed;
+    background: #92400e;
+}
+
+.pokedex-device {
+    width: 194px;
+    padding: 11px;
+    border: 1px solid rgba(254, 202, 202, 0.7);
+    border-radius: 18px;
+    background: linear-gradient(145deg, #ef4444, #991b1b 72%);
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.32), inset 0 1px rgba(255, 255, 255, 0.3);
+    transform: rotate(3deg);
+}
+
+.dex-top,
+.dex-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dex-lens {
+    width: 19px;
+    height: 19px;
+    border: 3px solid #f8fafc;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 10px rgba(125, 211, 252, 0.76);
+}
+
+.dex-light,
+.dex-controls i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fde68a;
+}
+
+.dex-light + .dex-light { background: #86efac; }
+
+.dex-label {
+    margin-left: auto;
+    color: #fee2e2;
+    font-size: 0.46rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+
+.dex-screen {
+    position: relative;
+    min-height: 104px;
+    margin: 10px 2px 8px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 5px solid #7f1d1d;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #dbeafe, #cffafe);
+}
+
+.scan-orb {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    border: 3px solid #0e7490;
+    border-radius: 50%;
+    background: radial-gradient(circle, #f0fdfa 0 9px, #06b6d4 10px 13px, #a5f3fc 14px);
+    box-shadow: 0 0 18px rgba(8, 145, 178, 0.3);
+}
+
+.scan-lines {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(8, 145, 178, 0.22) 6px);
+    transform: translateY(-50%);
+}
+
+.dex-readout {
+    display: flex;
+    flex-direction: column;
+    color: #164e63;
+    line-height: 1.2;
+}
+
+.dex-readout b,
+.dex-readout small {
+    font-size: 0.45rem;
+    letter-spacing: 0.14em;
+}
+
+.dex-readout strong {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+}
+
+.dex-readout small { margin-top: 5px; }
+.dex-controls { padding: 0 4px 2px; }
+.dex-controls span { width: 21px; height: 21px; border-radius: 50%; background: #1e293b; }
+.dex-controls i { margin-left: auto; width: 11px; height: 11px; }
+
+.profile-card {
+    width: 186px;
+    min-height: 116px;
+    padding: 13px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid rgba(209, 250, 229, 0.68);
+    border-radius: 14px;
+    background: linear-gradient(140deg, rgba(6, 78, 59, 0.86), rgba(15, 23, 42, 0.82));
+    box-shadow: 0 13px 30px rgba(2, 6, 23, 0.28);
+    transform: rotate(-4deg);
+}
+
+.profile-avatar {
+    width: 54px;
+    height: 66px;
+    flex: 0 0 auto;
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px 28px 12px 12px;
+    background: linear-gradient(160deg, #34d399, #047857);
+}
+
+.profile-avatar::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 18px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #d1fae5;
+}
+
+.profile-avatar::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    bottom: -13px;
+    width: 40px;
+    height: 42px;
+    border-radius: 50% 50% 0 0;
+    background: #d1fae5;
+}
+
+.profile-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.profile-lines b,
+.profile-lines small {
+    color: #d1fae5;
+    font-size: 0.5rem;
+    letter-spacing: 0.12em;
+}
+
+.profile-lines i {
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(167, 243, 208, 0.38);
+}
+
+.profile-lines i:last-of-type { width: 65%; }
+.profile-lines small { font-size: 0.4rem; color: #6ee7b7; }
+
+.sudoku-board {
+    border-color: #e0e7ff;
+    transform: rotate(-3deg);
+}
+
+.sudoku-board span {
+    color: #ede9fe;
+    background: #37306b;
+    font-size: 1.1rem;
+}
+
+.sudoku-board span:nth-child(2),
+.sudoku-board span:nth-child(4),
+.sudoku-board span:nth-child(5),
+.sudoku-board span:nth-child(7),
+.sudoku-board span:nth-child(10),
+.sudoku-board span:nth-child(12),
+.sudoku-board span:nth-child(13),
+.sudoku-board span:nth-child(15) {
+    color: #c4b5fd;
+    background: #242044;
 }
 
 .hb-kicker {
-    margin-bottom: 5px;
+    margin: 0;
     color: rgba(255, 255, 255, 0.8);
     font-size: 0.72rem;
     font-weight: 800;
@@ -661,23 +1042,28 @@ div[data-baseweb="textarea"] {
 
     .hb-inner {
         min-height: 0;
-        padding: 16px 20px 20px;
-        align-items: flex-start;
-        gap: 12px;
+        padding: 16px 20px 24px;
+        grid-template-columns: minmax(0, 1fr) 112px;
+        gap: 8px;
     }
 
     .hb-icon {
-        width: 48px;
-        height: 48px;
-        border-radius: 13px;
-        font-size: 25px;
+        width: 30px;
+        height: 30px;
+        font-size: 18px;
     }
 
-    .hero-band::after {
-        right: 18px;
-        opacity: 0.2;
-        transform: translateY(-50%) scale(0.72);
+    .hero-art {
+        width: 112px;
+        min-height: 112px;
+        transform: scale(0.62);
+        transform-origin: right center;
     }
+
+    .hero-pokemon .hb-inner {
+        grid-template-columns: minmax(0, 1fr) 112px;
+    }
+
 }
 """
 
@@ -738,12 +1124,14 @@ def setup_page(
 
     st.markdown(
         f'<div class="hero-band hero-{html.escape(theme)}"><div class="hb-inner">'
-        f'<div class="hb-icon">{html.escape(icon)}</div>'
-        f'<div class="hb-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
+        f'<div class="hb-copy"><div class="hb-topline">'
+        f'<span class="hb-icon">{html.escape(icon)}</span>'
+        f'<span class="hb-kicker">{html.escape(kicker)}</span></div>'
         f'<h1>{html.escape(title)}</h1>'
         f'<p class="hb-subtitle">{html.escape(subtitle)}</p>'
         f'<div class="hb-story">{html.escape(story)}</div>'
-        f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}'
+        f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}</div>'
+        f'<div class="hero-art" aria-hidden="true">{HEADER_ART.get(theme, "")}</div>'
         '</div></div></div>',
         unsafe_allow_html=True,
     )
