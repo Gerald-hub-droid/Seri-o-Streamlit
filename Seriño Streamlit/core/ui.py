@@ -177,6 +177,7 @@ html, body, .stApp {
         linear-gradient(180deg, rgba(8, 47, 73, 0.82), rgba(8, 47, 73, 0.32));
     box-shadow: 0 12px 28px rgba(2, 6, 23, 0.24);
     transform: rotate(-7deg);
+    animation: ruler-drift 4.8s ease-in-out infinite;
 }
 
 .measure-mark {
@@ -211,6 +212,7 @@ html, body, .stApp {
     font-size: 2rem;
     font-weight: 800;
     box-shadow: 0 12px 24px rgba(2, 6, 23, 0.25);
+    animation: coin-bob 3.6s ease-in-out infinite;
 }
 
 .coin-dollar {
@@ -223,12 +225,14 @@ html, body, .stApp {
     right: 4px;
     top: 2px;
     background: linear-gradient(145deg, #0891b2, #164e63);
+    animation-delay: -1.2s;
 }
 
 .coin-yen {
     right: 28px;
     bottom: 0;
     background: linear-gradient(145deg, #4ade80, #166534);
+    animation-delay: -2.4s;
 }
 
 .health-monitor {
@@ -293,6 +297,7 @@ html, body, .stApp {
     background: linear-gradient(145deg, rgba(139, 92, 246, 0.58), rgba(30, 27, 75, 0.9));
     box-shadow: 0 14px 30px rgba(2, 6, 23, 0.28), 0 0 26px rgba(167, 139, 250, 0.22);
     color: #f5f3ff;
+    animation: element-hover 4.5s ease-in-out infinite;
 }
 
 .element-number,
@@ -325,6 +330,16 @@ html, body, .stApp {
     box-shadow: inset -12px -8px 25px rgba(76, 5, 25, 0.38), 0 12px 30px rgba(2, 6, 23, 0.24);
 }
 
+.globe-lines {
+    position: absolute;
+    inset: 12px 32px;
+    border: 1px solid rgba(255, 228, 230, 0.6);
+    border-right-width: 2px;
+    border-left-width: 2px;
+    border-radius: 50%;
+    animation: globe-turn 8s ease-in-out infinite alternate;
+}
+
 .flag-chip {
     position: absolute;
     width: 38px;
@@ -336,11 +351,12 @@ html, body, .stApp {
     background: #fff;
     font-size: 1.2rem;
     box-shadow: 0 4px 12px rgba(2, 6, 23, 0.2);
+    animation: flag-float 3.5s ease-in-out infinite;
 }
 
-.flag-one { top: -6px; left: -12px; }
-.flag-two { right: -20px; top: 42px; }
-.flag-three { bottom: -5px; left: 20px; }
+.flag-one { top: -6px; left: -12px; animation-delay: -0.5s; }
+.flag-two { right: -20px; top: 42px; animation-delay: -1.6s; }
+.flag-three { bottom: -5px; left: 20px; animation-delay: -2.7s; }
 
 .chess-board,
 .sudoku-board {
@@ -374,6 +390,15 @@ html, body, .stApp {
     background: #92400e;
 }
 
+.chess-board span:nth-child(6),
+.chess-board span:nth-child(10),
+.chess-board span:nth-child(15) {
+    animation: square-glint 3.4s ease-in-out infinite;
+}
+
+.chess-board span:nth-child(10) { animation-delay: -1.1s; }
+.chess-board span:nth-child(15) { animation-delay: -2.2s; }
+
 .pokedex-device {
     width: 194px;
     padding: 11px;
@@ -382,6 +407,7 @@ html, body, .stApp {
     background: linear-gradient(145deg, #ef4444, #991b1b 72%);
     box-shadow: 0 14px 32px rgba(2, 6, 23, 0.32), inset 0 1px rgba(255, 255, 255, 0.3);
     transform: rotate(3deg);
+    animation: scanner-float 4.2s ease-in-out infinite;
 }
 
 .dex-top,
@@ -398,6 +424,7 @@ html, body, .stApp {
     border-radius: 50%;
     background: #38bdf8;
     box-shadow: 0 0 10px rgba(125, 211, 252, 0.76);
+    animation: lens-pulse 2.4s ease-in-out infinite;
 }
 
 .dex-light,
@@ -450,6 +477,7 @@ html, body, .stApp {
     border-radius: 50%;
     background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(8, 145, 178, 0.22) 6px);
     transform: translateY(-50%);
+    animation: scanner-sweep 2.8s ease-in-out infinite;
 }
 
 .dex-readout {
@@ -487,6 +515,7 @@ html, body, .stApp {
     background: linear-gradient(140deg, rgba(6, 78, 59, 0.86), rgba(15, 23, 42, 0.82));
     box-shadow: 0 13px 30px rgba(2, 6, 23, 0.28);
     transform: rotate(-4deg);
+    animation: profile-float 4.8s ease-in-out infinite;
 }
 
 .profile-avatar {
@@ -548,6 +577,7 @@ html, body, .stApp {
 .sudoku-board {
     border-color: #e0e7ff;
     transform: rotate(-3deg);
+    animation: sudoku-float 4.2s ease-in-out infinite;
 }
 
 .sudoku-board span {
@@ -566,6 +596,7 @@ html, body, .stApp {
 .sudoku-board span:nth-child(15) {
     color: #c4b5fd;
     background: #242044;
+    animation: sudoku-hint 3.8s ease-in-out infinite;
 }
 
 .pill {
@@ -957,8 +988,16 @@ div[data-baseweb="textarea"] {
     border-radius: 50%;
 }
 
-.home-emblem::before { inset: 10px; }
-.home-emblem::after { inset: -11px; border-style: dashed; }
+.home-emblem::before {
+    inset: 10px;
+    animation: home-orbit 28s linear infinite;
+}
+
+.home-emblem::after {
+    inset: -11px;
+    border-style: dashed;
+    animation: home-orbit 42s linear infinite reverse;
+}
 
 .home-emblem span {
     margin-top: -14px;
@@ -966,6 +1005,7 @@ div[data-baseweb="textarea"] {
     font-size: 76px;
     line-height: 1;
     text-shadow: 0 0 24px rgba(var(--accent-rgb), 0.5);
+    animation: home-gear 32s linear infinite;
 }
 
 .home-emblem i {
@@ -1114,6 +1154,74 @@ div[data-baseweb="textarea"] {
         #fafaff;
 }
 
+@keyframes home-orbit {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes home-gear {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ruler-drift {
+    0%, 100% { transform: rotate(-7deg) translateY(0); }
+    50% { transform: rotate(-4deg) translateY(-5px); }
+}
+
+@keyframes coin-bob {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-7px) rotate(5deg); }
+}
+
+@keyframes element-hover {
+    0%, 100% { transform: translateY(0); box-shadow: 0 14px 30px rgba(2, 6, 23, 0.28), 0 0 26px rgba(167, 139, 250, 0.22); }
+    50% { transform: translateY(-6px); box-shadow: 0 18px 34px rgba(2, 6, 23, 0.3), 0 0 34px rgba(167, 139, 250, 0.38); }
+}
+
+@keyframes globe-turn {
+    from { transform: rotateY(-24deg); }
+    to { transform: rotateY(24deg); }
+}
+
+@keyframes flag-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -6px; }
+}
+
+@keyframes square-glint {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.55); }
+}
+
+@keyframes scanner-float {
+    0%, 100% { transform: rotate(3deg) translateY(0); }
+    50% { transform: rotate(1deg) translateY(-5px); }
+}
+
+@keyframes lens-pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(125, 211, 252, 0.55); }
+    50% { box-shadow: 0 0 19px rgba(125, 211, 252, 0.95); }
+}
+
+@keyframes scanner-sweep {
+    0%, 100% { opacity: 0.25; transform: translateY(-50%) scaleY(0.72); }
+    50% { opacity: 0.85; transform: translateY(-50%) scaleY(1.04); }
+}
+
+@keyframes profile-float {
+    0%, 100% { transform: rotate(-4deg) translateY(0); }
+    50% { transform: rotate(-2deg) translateY(-5px); }
+}
+
+@keyframes sudoku-float {
+    0%, 100% { transform: rotate(-3deg) translateY(0); }
+    50% { transform: rotate(-1deg) translateY(-5px); }
+}
+
+@keyframes sudoku-hint {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.45); }
+}
+
 @media (max-width: 760px) {
     .hero-band {
         display: flex;
@@ -1170,7 +1278,9 @@ div[data-baseweb="textarea"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .monitor-wave polyline {
+    .hero-band *,
+    .hero-band *::before,
+    .hero-band *::after {
         animation: none;
     }
 }
