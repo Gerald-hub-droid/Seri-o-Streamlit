@@ -130,20 +130,20 @@ PAGES = [
         'section': 'Reference & Knowledge',
         'keywords': [
             'flags', 'flags of the world', 'world flags', 'countries',
-            'country flags', 'national flags', 'capitals', 'continents',
-            'geography', 'world geography', 'flag quiz', 'country quiz'
+            'country flags', 'national flags', 'continents', 'geography',
+            'world geography', 'interactive map', 'map country', 'ISO code'
         ],
-        'summary': 'An interactive world flag encyclopedia featuring countries, national flags, capitals, continents and quizzes.',
+        'summary': 'An interactive world map where you can search and highlight countries, click map shapes for flags and region details, and browse a 195-country directory.',
         'steps': [
-            'Browse and search flags by country.',
-            'Filter countries by continent or region.',
-            'Select a country to explore its flag and information.',
-            'Test your knowledge using the flag and country quizzes.'
+            'Search for a country or ISO code to highlight matching places on the map.',
+            'Filter the map by region.',
+            'Click or keyboard-select a map shape to view its flag, region, and ISO code.',
+            'Expand the country directory to browse all 195 listed countries.'
         ],
         'prompts': [
-            'Show me the flag of Japan.',
-            'What is the capital of France?',
-            'Quiz me on world flags.'
+            'Find Japan on the map.',
+            'What region is Brazil in?',
+            'Show the flag of the Philippines.'
         ],
     },
 
