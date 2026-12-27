@@ -1,6 +1,9 @@
-"""Per-page visual identities, badges, and narrative copy."""
+"""Per-page visual identities, badges, narrative copy, and client-side theme sync."""
+
+import json
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from core.site import page_by_key
 
@@ -83,6 +86,37 @@ def get_page_identity(page_key: str) -> dict:
     return PAGE_IDENTITIES.get(page_key, PAGE_IDENTITIES["home"])
 
 
+def sync_parent_theme_js(page_key: str, meta: dict) -> None:
+    payload = json.dumps({
+        "pageKey": page_key,
+        "chapter": meta["chapter"],
+        "accent": meta["accent"],
+        "headerBg": meta["header_bg"],
+    })
+    components.html(
+        f"""
+        <script>
+        (() => {{
+            const cfg = {payload};
+            const doc = window.parent?.document;
+            if (!doc) return;
+            const root = doc.documentElement;
+            root.style.setProperty("--page-accent", cfg.accent);
+            root.style.setProperty("--chrome-header-bg", cfg.headerBg);
+            root.dataset.hubPage = cfg.pageKey;
+            root.dataset.hubChapter = cfg.chapter;
+            window.parent?.postMessage(
+                {{ type: "HUB_PAGE_CHANGED", pageKey: cfg.pageKey, chapter: cfg.chapter }},
+                "*"
+            );
+        }})();
+        </script>
+        """,
+        height=0,
+        width=0,
+    )
+
+
 def render_page_identity(page_key: str, *, show_banner: bool = True) -> None:
     meta = get_page_identity(page_key)
     page = page_by_key(page_key) or {}
@@ -126,6 +160,8 @@ def render_page_identity(page_key: str, *, show_banner: bool = True) -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    sync_parent_theme_js(page_key, meta)
 
     if show_banner:
         st.markdown(
