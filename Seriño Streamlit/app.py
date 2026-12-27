@@ -1,0 +1,481 @@
+import time
+import streamlit as st
+
+from core.assistant import render_assistant_button
+from core.chrome import render_chrome, render_footer
+from core.site import PAGES
+from core.ui import render_loading_screen
+
+
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
+
+st.set_page_config(
+    page_title="The Engineer's Hub",
+    page_icon="⚙️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+# ============================================================
+# WELCOME SCREEN
+# ============================================================
+
+def render_welcome_screen():
+
+    st.markdown("""
+    <style>
+
+        [data-testid="stSidebar"],
+        [data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        #MainMenu,
+        footer {
+            display: none !important;
+        }
+
+        .block-container {
+            max-width: 1200px !important;
+            padding-top: 7vh !important;
+            padding-bottom: 5vh !important;
+        }
+
+        .st-key-welcome_card {
+            background: linear-gradient(120deg, #09172b, #102a49);
+            border: 1px solid rgba(96,165,250,.25);
+            border-radius: 22px;
+            padding: 38px !important;
+            box-shadow: 0 20px 55px rgba(0,0,0,.25);
+            overflow: hidden;
+        }
+
+        .welcome-label {
+            color: #7dd3fc;
+            font-size: .78rem;
+            font-weight: 750;
+            letter-spacing: .15em;
+            margin-bottom: 22px;
+        }
+
+        .welcome-title {
+            color: #f8fafc;
+            font-size: clamp(2.2rem, 4vw, 3.7rem);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.04em;
+            margin: 0 0 22px 0;
+        }
+
+        .welcome-title .title-white {
+            color: #f8fafc;
+        }
+
+        .welcome-title .title-blue {
+            color: #60a5fa;
+            font-style: italic;
+        }
+
+        .welcome-description {
+            color: #c4d0e0;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            margin-top: 20px;
+        }
+
+        .welcome-note {
+            color: #91a3bb;
+            font-size: .82rem;
+            font-style: italic;
+            margin-top: 18px;
+        }
+
+        .st-key-welcome_card div.stButton > button {
+            width: 175px !important;
+            min-height: 44px !important;
+            padding: 0 22px !important;
+            background: #2563eb !important;
+            color: white !important;
+            border: none !important;
+            border-radius: 50px !important;
+            font-size: .92rem !important;
+            font-weight: 700 !important;
+            transition: all .25s ease;
+        }
+
+        .st-key-welcome_card div.stButton > button:hover {
+            background: #1d4ed8 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(37,99,235,.3);
+        }
+
+        .welcome-visual {
+            min-height: 390px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-orbit {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(103,232,249,.2);
+            border-radius: 50%;
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(14,165,233,.18),
+                    transparent 65%
+                );
+            box-shadow:
+                0 0 70px rgba(14,165,233,.12),
+                inset 0 0 50px rgba(37,99,235,.08);
+        }
+
+        .welcome-orbit .orbit-ring {
+            position: absolute;
+            border: 1px solid rgba(96,165,250,.22);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .welcome-orbit .ring-one {
+            width: 88%;
+            height: 88%;
+            border-style: dashed;
+            animation: ring-spin 35s linear infinite;
+        }
+
+        .welcome-orbit .ring-two {
+            width: 68%;
+            height: 68%;
+            border-color: rgba(103,232,249,.3);
+            animation: ring-spin-reverse 28s linear infinite;
+        }
+
+        .welcome-orbit .ring-three {
+            width: 110%;
+            height: 110%;
+            border-color: rgba(96,165,250,.12);
+        }
+
+        .welcome-orbit::before {
+            content: "⚙";
+            position: absolute;
+            font-size: clamp(130px, 17vw, 190px);
+            color: #67e8f9;
+            line-height: 1;
+            text-shadow:
+                0 0 15px rgba(103,232,249,.7),
+                0 0 45px rgba(37,99,235,.5);
+            animation: gear-spin 25s linear infinite;
+        }
+
+        .welcome-orbit::after {
+            content: "⚙";
+            position: absolute;
+            right: 2%;
+            bottom: 8%;
+            font-size: 78px;
+            color: #60a5fa;
+            line-height: 1;
+            text-shadow: 0 0 25px rgba(96,165,250,.65);
+            animation: gear-spin-reverse 18s linear infinite;
+        }
+
+        .orbit-dot {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            background: #67e8f9;
+            border-radius: 50%;
+            box-shadow: 0 0 14px #67e8f9;
+        }
+
+        .dot-one {
+            top: 14%;
+            left: 22%;
+        }
+
+        .dot-two {
+            right: 12%;
+            top: 36%;
+            width: 6px;
+            height: 6px;
+        }
+
+        .dot-three {
+            bottom: 15%;
+            left: 28%;
+            width: 7px;
+            height: 7px;
+        }
+
+        .circuit-line {
+            position: absolute;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(103,232,249,.65),
+                transparent
+            );
+            opacity: .65;
+        }
+
+        .circuit-one {
+            width: 110px;
+            top: 22%;
+            right: -2%;
+            transform: rotate(25deg);
+        }
+
+        .circuit-two {
+            width: 95px;
+            bottom: 22%;
+            left: -2%;
+            transform: rotate(-25deg);
+        }
+
+        .visual-label {
+            position: absolute;
+            color: rgba(125,211,252,.7);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        .label-top {
+            top: 4%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .label-bottom {
+            bottom: 3%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes gear-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes gear-spin-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @keyframes ring-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes ring-spin-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @media(max-width: 750px) {
+
+            .block-container {
+                padding-top: 3vh !important;
+            }
+
+            .st-key-welcome_card {
+                padding: 22px !important;
+            }
+
+            .welcome-visual {
+                min-height: 320px;
+            }
+
+            .welcome-orbit {
+                width: 280px;
+                height: 280px;
+            }
+
+            .welcome-description {
+                font-size: .95rem;
+            }
+        }
+
+        @media(prefers-reduced-motion: reduce) {
+            .welcome-orbit *,
+            .welcome-orbit::before,
+            .welcome-orbit::after {
+                animation: none !important;
+            }
+        }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+    with st.container(key="welcome_card"):
+
+        left, right = st.columns([1.15, 1], gap="large")
+
+        with left:
+
+            st.markdown("""
+            <div class="welcome-label">
+                THE ENGINEER'S HUB
+            </div>
+
+            <h1 class="welcome-title">
+                <span class="title-white">Welcome to</span><br>
+                <span class="title-blue">The Engineer's</span><br>
+                <span class="title-white">Hub.</span>
+            </h1>
+
+            <p class="welcome-description">
+                Your space to learn, explore, and grow.
+                Discover engineering resources, use practical tools,
+                and develop your knowledge through every experience.
+            </p>
+
+            <p class="welcome-note">
+                Explore your potential. Build your knowledge. Shape your future.
+            </p>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                "Get Started  →",
+                type="primary",
+                key="welcome_get_started",
+            ):
+
+                render_loading_screen(
+                    "PREPARING YOUR WORKSPACE",
+                    subtitle="Loading modules and layout preferences",
+                    duration=3.5,
+                )
+
+                st.session_state["welcome_completed"] = True
+                st.rerun()
+
+        with right:
+
+            st.html("""
+            <div class="welcome-visual">
+                <div class="welcome-orbit">
+
+                    <div class="orbit-ring ring-one"></div>
+                    <div class="orbit-ring ring-two"></div>
+                    <div class="orbit-ring ring-three"></div>
+
+                    <div class="orbit-dot dot-one"></div>
+                    <div class="orbit-dot dot-two"></div>
+                    <div class="orbit-dot dot-three"></div>
+
+                    <div class="circuit-line circuit-one"></div>
+                    <div class="circuit-line circuit-two"></div>
+
+                    <div class="visual-label label-top">
+                        ENGINEERING SYSTEMS
+                    </div>
+
+                    <div class="visual-label label-bottom">
+                        DESIGN • INNOVATION • TECHNOLOGY
+                    </div>
+
+                </div>
+            </div>
+            """)
+
+
+# ============================================================
+# REGISTER APPLICATION PAGES
+# ============================================================
+
+sections = {}
+
+for page in PAGES:
+
+    sections.setdefault(page["section"], []).append(
+        st.Page(
+            page["path"],
+            title=page["title"],
+            icon=page["icon"],
+            default=page.get("default", False),
+        )
+    )
+
+
+navigation = st.navigation(
+    sections,
+    position="hidden"
+)
+
+
+# ============================================================
+# FIRST-TIME APPLICATION STARTUP
+# ============================================================
+
+if "app_initialized" not in st.session_state:
+
+    render_loading_screen(
+        "STARTING ENGINEERING SYSTEMS",
+        subtitle="Initializing workspace and tools",
+        duration=3.5,
+    )
+
+    st.session_state["app_initialized"] = True
+    st.rerun()
+
+
+# ============================================================
+# ONE-SHOT LOADER
+# ============================================================
+
+pending_loader = st.session_state.pop("pending_loader", None)
+
+if isinstance(pending_loader, dict):
+    render_loading_screen(
+        pending_loader.get(
+            "message",
+            "LOADING WORKSPACE"
+        ),
+        subtitle=pending_loader.get(
+            "subtitle",
+            "Preparing your engineering workspace"
+        ),
+        duration=float(
+            pending_loader.get("duration", 0.6)
+        ),
+    )
+
+
+# ============================================================
+# WELCOME SCREEN CONTROL
+# ============================================================
+
+if not st.session_state.get("welcome_completed", False):
+
+    render_welcome_screen()
+    st.stop()
+
+
+# ============================================================
+# MAIN APPLICATION
+# ============================================================
+
+render_chrome(navigation)
+
+render_assistant_button(navigation)
+
+navigation.run()
+
+render_footer()
