@@ -8,15 +8,14 @@ import streamlit as st
 
 from core.assistant import open_assistant
 from core.chess_data import GLOSSARY, OPENING_GROUPS
-from core.ui import PAGE_STORIES, greeting, setup_page
+from core.ui import greeting, setup_page
 
 
 setup_page(
     "home",
     "Welcome to The Engineer's Hub",
-    "",
+    "Tools, discovery, and engineering ideas, all in one place.",
     "⚙️",
-    header=False,
 )
 
 
@@ -95,7 +94,7 @@ HOME_CSS = """
 }
 
 .st-key-band_hero {
-    margin-top: -32px;
+    margin-top: 0;
     z-index: 5;
     padding-top: 44px !important;
     padding-bottom: 96px !important;
@@ -146,30 +145,11 @@ HOME_CSS = """
 
 /* Typography */
 
-.home-title {
-    margin: 0;
-    font-size: 2.4rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #fff;
-    line-height: 1.15;
-}
-
 .home-sub {
     margin: 8px 0 18px;
     color: #dbe7ff;
     font-size: 1.08rem;
     max-width: 640px;
-}
-
-.home-story {
-    max-width: 660px;
-    margin: 0 0 20px;
-    padding-left: 12px;
-    border-left: 2px solid #67e8f9;
-    color: #e0f2fe;
-    font-size: .92rem;
-    line-height: 1.55;
 }
 
 .band-label {
@@ -244,10 +224,6 @@ HOME_CSS = """
 }
 
 @media (max-width: 700px) {
-    .home-title {
-        font-size: 1.9rem;
-    }
-
     .band-title {
         font-size: 1.45rem;
     }
@@ -317,12 +293,10 @@ def card_grid(items, columns, prefix):
 
 with st.container(key="band_hero"):
     st.markdown(
-        '<div class="band-label">Home</div>'
-        '<h1 class="home-title">Welcome to The Engineer\'s Hub</h1>'
+        '<div class="band-label">Hub at a glance</div>'
         f'<p class="home-sub">{greeting()}! Engineering tools, '
         'scientific references, a chess corner, a Pokédex, '
-        'and a helpful assistant, all in one place.</p>'
-        f'<p class="home-story">{PAGE_STORIES["home"][1]}</p>',
+        'and a helpful assistant, all in one place.</p>',
         unsafe_allow_html=True,
     )
 
