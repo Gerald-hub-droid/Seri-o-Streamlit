@@ -115,8 +115,14 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
     background: var(--tile);
     border-color: color-mix(in srgb, var(--tile) 78%, #0f172a);
 }
+.element.family-colored {
+    color: #0f172a;
+    background: var(--tile);
+    border-color: color-mix(in srgb, var(--tile) 78%, #0f172a);
+}
 .element:hover { z-index: 2; transform: translateY(-2px); border-color: color-mix(in srgb, var(--tile) 80%, #526986); background: color-mix(in srgb, var(--tile) 38%, #ffffff); }
 .element.phase-colored:hover { background: color-mix(in srgb, var(--tile) 90%, #ffffff); }
+.element.family-colored:hover { background: var(--tile); }
 .element:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .element.selected { z-index: 1; border-color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 2px 10px #02061766; }
 .element.dimmed { opacity: .24; filter: grayscale(.65); }
@@ -124,6 +130,9 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
 .element.phase-colored .atomic-no,
 .element.phase-colored .element-name,
 .element.phase-colored .mass-mini { color: var(--tile-muted); }
+.element.family-colored .atomic-no,
+.element.family-colored .element-name,
+.element.family-colored .mass-mini { color: #253247; }
 .symbol { display: block; margin: 3px 0 1px; font-size: 20px; font-weight: 850; line-height: 1; }
 .element-name { display: block; overflow: hidden; color: #43546a; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .mass-mini { display: block; margin-top: 3px; color: #718198; font-size: 7px; }
@@ -277,8 +286,8 @@ h1 { margin: 5px 0 4px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.04e
         <div class="color-control">
             <label for="color-mode">Tile colors</label>
             <select id="color-mode">
-                <option value="phase">Phase at temperature</option>
                 <option value="family">Element family</option>
+                <option value="phase">Phase at temperature</option>
                 <option value="block">Electron block</option>
             </select>
         </div>
@@ -433,8 +442,10 @@ function tileColor(element) {
 }
 
 function setTileColor(button, element) {
-    const phaseMode = document.getElementById("color-mode").value === "phase";
+    const mode = document.getElementById("color-mode").value;
+    const phaseMode = mode === "phase";
     button.classList.toggle("phase-colored", phaseMode);
+    button.classList.toggle("family-colored", mode === "family");
     button.style.setProperty("--tile", tileColor(element));
     if (phaseMode) {
         const temperature = Number(document.getElementById("temperature").value);
