@@ -1,7 +1,15 @@
 
+"""
+THE ENGINEER'S HUB
+Periodic Table of Elements
+
+RSC-inspired interactive periodic table.
+"""
+
 import streamlit as st
 
 from core.ui import setup_page
+
 from core.element_data import (
     ELEMENTS,
     CATEGORY_COLORS,
@@ -23,161 +31,336 @@ setup_page(
 
 
 # =========================================================
-# PAGE STYLE
+# PAGE CSS
 # =========================================================
 
 st.markdown("""
 <style>
-/* Main container */
+
+/* =========================================
+   MAIN PAGE
+========================================= */
+
 .block-container {
     max-width: 100% !important;
-    padding-top: 1.2rem !important;
-    padding-left: 1.2rem !important;
-    padding-right: 1.2rem !important;
+    padding-top: 1rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    padding-bottom: 2rem !important;
 }
 
-/* Element cells */
-div[data-testid="stHorizontalBlock"] {
+[data-testid="stHorizontalBlock"] {
     gap: 3px !important;
 }
 
-.element-cell button {
-    min-height: 83px !important;
-    height: 83px !important;
-    padding: 3px 1px !important;
-    border-radius: 7px !important;
-    border: 1px solid rgba(255,255,255,0.18) !important;
-    background: #172536 !important;
-    color: white !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
-    transition: all .15s ease;
+[data-testid="stVerticalBlock"] {
+    gap: 5px;
 }
 
-.element-cell button:hover {
-    border: 2px solid white !important;
-    background: #263c54 !important;
-    transform: translateY(-2px);
-}
+/* =========================================
+   PAGE HEADER
+========================================= */
 
-.element-cell button:focus {
-    border: 2px solid #38bdf8 !important;
-    color: white !important;
-}
-
-.element-cell button p {
-    font-size: 11px !important;
-}
-
-/* Selected element */
-.selected-element {
-    border: 2px solid #38bdf8 !important;
-}
-
-/* Headings */
-.pt-heading {
-    color: white;
+.pt-title {
     font-size: 30px;
     font-weight: 800;
-    margin-bottom: 3px;
+    color: #ffffff;
+    letter-spacing: -1px;
+    margin-bottom: 2px;
 }
 
-.pt-subtitle {
-    color: #94a3b8;
-    font-size: 14px;
-    margin-bottom: 20px;
+.pt-description {
+    color: #9baec1;
+    font-size: 13px;
+    margin-bottom: 18px;
 }
 
-/* Element detail */
-.element-detail {
-    border: 1px solid #334155;
-    background: linear-gradient(135deg, #172536, #0d1726);
-    padding: 22px;
-    border-radius: 14px;
-    margin-top: 15px;
-}
-
-.element-symbol {
-    font-size: 70px;
-    font-weight: 800;
-    line-height: 1;
-    margin: 12px 0;
-}
-
-.element-name {
-    font-size: 23px;
+.pt-section-title {
+    font-size: 17px;
     font-weight: 750;
-    color: white;
+    color: #e8f0f8;
+    margin-top: 18px;
+    margin-bottom: 8px;
 }
 
-.element-number {
-    font-size: 14px;
-    color: #94a3b8;
+/* =========================================
+   GROUP NUMBERS
+========================================= */
+
+.pt-group-label {
+    text-align: center;
+    color: #8193a8;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 0;
 }
 
-.element-category {
-    font-size: 12px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    display: inline-block;
-    color: #fff;
-    margin-top: 8px;
+/* =========================================
+   PERIOD LABELS
+========================================= */
+
+.pt-period-label {
+    color: #8193a8;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    padding-top: 30px;
 }
+
+/* =========================================
+   ELEMENT BUTTONS
+========================================= */
+
+.st-key-pt-element-1 button,
+.st-key-pt-element-2 button,
+.st-key-pt-element-3 button,
+.st-key-pt-element-4 button,
+.st-key-pt-element-5 button,
+.st-key-pt-element-6 button,
+.st-key-pt-element-7 button,
+.st-key-pt-element-8 button,
+.st-key-pt-element-9 button,
+.st-key-pt-element-10 button,
+.st-key-pt-element-11 button,
+.st-key-pt-element-12 button,
+.st-key-pt-element-13 button,
+.st-key-pt-element-14 button,
+.st-key-pt-element-15 button,
+.st-key-pt-element-16 button,
+.st-key-pt-element-17 button,
+.st-key-pt-element-18 button,
+.st-key-pt-element-19 button,
+.st-key-pt-element-20 button,
+.st-key-pt-element-21 button,
+.st-key-pt-element-22 button,
+.st-key-pt-element-23 button,
+.st-key-pt-element-24 button,
+.st-key-pt-element-25 button,
+.st-key-pt-element-26 button,
+.st-key-pt-element-27 button,
+.st-key-pt-element-28 button,
+.st-key-pt-element-29 button,
+.st-key-pt-element-30 button,
+.st-key-pt-element-31 button,
+.st-key-pt-element-32 button,
+.st-key-pt-element-33 button,
+.st-key-pt-element-34 button,
+.st-key-pt-element-35 button,
+.st-key-pt-element-36 button,
+.st-key-pt-element-37 button,
+.st-key-pt-element-38 button,
+.st-key-pt-element-39 button,
+.st-key-pt-element-40 button,
+.st-key-pt-element-41 button,
+.st-key-pt-element-42 button,
+.st-key-pt-element-43 button,
+.st-key-pt-element-44 button,
+.st-key-pt-element-45 button,
+.st-key-pt-element-46 button,
+.st-key-pt-element-47 button,
+.st-key-pt-element-48 button,
+.st-key-pt-element-49 button,
+.st-key-pt-element-50 button,
+.st-key-pt-element-51 button,
+.st-key-pt-element-52 button,
+.st-key-pt-element-53 button,
+.st-key-pt-element-54 button,
+.st-key-pt-element-55 button,
+.st-key-pt-element-56 button,
+.st-key-pt-element-57 button,
+.st-key-pt-element-58 button,
+.st-key-pt-element-59 button,
+.st-key-pt-element-60 button,
+.st-key-pt-element-61 button,
+.st-key-pt-element-62 button,
+.st-key-pt-element-63 button,
+.st-key-pt-element-64 button,
+.st-key-pt-element-65 button,
+.st-key-pt-element-66 button,
+.st-key-pt-element-67 button,
+.st-key-pt-element-68 button,
+.st-key-pt-element-69 button,
+.st-key-pt-element-70 button,
+.st-key-pt-element-71 button,
+.st-key-pt-element-72 button,
+.st-key-pt-element-73 button,
+.st-key-pt-element-74 button,
+.st-key-pt-element-75 button,
+.st-key-pt-element-76 button,
+.st-key-pt-element-77 button,
+.st-key-pt-element-78 button,
+.st-key-pt-element-79 button,
+.st-key-pt-element-80 button,
+.st-key-pt-element-81 button,
+.st-key-pt-element-82 button,
+.st-key-pt-element-83 button,
+.st-key-pt-element-84 button,
+.st-key-pt-element-85 button,
+.st-key-pt-element-86 button,
+.st-key-pt-element-87 button,
+.st-key-pt-element-88 button,
+.st-key-pt-element-89 button,
+.st-key-pt-element-90 button,
+.st-key-pt-element-91 button,
+.st-key-pt-element-92 button,
+.st-key-pt-element-93 button,
+.st-key-pt-element-94 button,
+.st-key-pt-element-95 button,
+.st-key-pt-element-96 button,
+.st-key-pt-element-97 button,
+.st-key-pt-element-98 button,
+.st-key-pt-element-99 button,
+.st-key-pt-element-100 button,
+.st-key-pt-element-101 button,
+.st-key-pt-element-102 button,
+.st-key-pt-element-103 button,
+.st-key-pt-element-104 button,
+.st-key-pt-element-105 button,
+.st-key-pt-element-106 button,
+.st-key-pt-element-107 button,
+.st-key-pt-element-108 button,
+.st-key-pt-element-109 button,
+.st-key-pt-element-110 button,
+.st-key-pt-element-111 button,
+.st-key-pt-element-112 button,
+.st-key-pt-element-113 button,
+.st-key-pt-element-114 button,
+.st-key-pt-element-115 button,
+.st-key-pt-element-116 button,
+.st-key-pt-element-117 button,
+.st-key-pt-element-118 button {
+    min-height: 73px !important;
+    height: 73px !important;
+    padding: 3px 0 !important;
+    border-radius: 5px !important;
+    border: 1px solid rgba(255,255,255,0.24) !important;
+    color: #ffffff !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    white-space: pre-line !important;
+    transition: filter .15s ease, border .15s ease;
+}
+
+[data-testid="stButton"] button:hover {
+    filter: brightness(1.18);
+    border: 2px solid white !important;
+}
+
+[data-testid="stButton"] button p {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: pre-line !important;
+}
+
+/* =========================================
+   EMPTY TABLE SPACES
+========================================= */
+
+.pt-empty {
+    height: 73px;
+    width: 100%;
+}
+
+/* =========================================
+   LEGEND
+========================================= */
 
 .pt-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 9px 15px;
-    padding: 15px 0;
+    gap: 12px 18px;
+    padding: 12px 0;
 }
 
 .pt-legend-item {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    color: #cbd5e1;
     font-size: 11px;
-    color: #cbd5e1;
 }
 
-.pt-dot {
-    width: 10px;
-    height: 10px;
+.pt-legend-color {
+    height: 11px;
+    width: 11px;
     border-radius: 3px;
+}
+
+/* =========================================
+   ELEMENT INFORMATION
+========================================= */
+
+.pt-detail {
+    border: 1px solid #34465b;
+    border-radius: 12px;
+    padding: 22px;
+    background: linear-gradient(
+        145deg,
+        #192a3c,
+        #101c2b
+    );
+}
+
+.pt-detail-symbol {
+    font-size: 76px;
+    font-weight: 850;
+    line-height: 1.1;
+}
+
+.pt-detail-name {
+    font-size: 23px;
+    font-weight: 750;
+    color: white;
+}
+
+.pt-detail-number {
+    font-size: 12px;
+    color: #94a3b8;
+    letter-spacing: 1px;
+}
+
+.pt-detail-category {
     display: inline-block;
+    padding: 5px 11px;
+    border-radius: 20px;
+    color: white;
+    font-size: 11px;
+    margin-top: 12px;
 }
 
-.pt-section {
-    font-size: 15px;
-    color: #cbd5e1;
-    font-weight: 700;
-    margin: 15px 0 7px 0;
-}
-
-.pt-stat {
-    background: #172536;
-    border: 1px solid #334155;
-    border-radius: 10px;
+.pt-property {
+    background: #17283a;
+    border: 1px solid #34465b;
+    border-radius: 9px;
     padding: 12px;
     min-height: 75px;
 }
 
-.pt-stat-label {
-    color: #94a3b8;
-    font-size: 11px;
+.pt-property-label {
+    font-size: 10px;
+    color: #93a6ba;
 }
 
-.pt-stat-value {
+.pt-property-value {
     color: white;
     font-size: 19px;
     font-weight: 750;
+    margin-top: 5px;
 }
 
+/* =========================================
+   MOBILE / SMALL SCREENS
+========================================= */
+
 @media (max-width: 900px) {
+
     .block-container {
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
+        min-width: 1000px !important;
     }
+
 }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -186,11 +369,11 @@ div[data-testid="stHorizontalBlock"] {
 # SESSION STATE
 # =========================================================
 
-if "pt_selected_element" not in st.session_state:
-    st.session_state.pt_selected_element = 26
+if "pt_selected" not in st.session_state:
+    st.session_state.pt_selected = 26
 
-if "pt_search" not in st.session_state:
-    st.session_state.pt_search = ""
+if "pt_search_query" not in st.session_state:
+    st.session_state.pt_search_query = ""
 
 
 # =========================================================
@@ -198,61 +381,79 @@ if "pt_search" not in st.session_state:
 # =========================================================
 
 st.markdown("""
-<div class="pt-heading">⚛️ Periodic Table</div>
-<div class="pt-subtitle">
-    Explore the elements, discover their classifications,
-    and examine their atomic information.
+<div class="pt-title">⚛️ Periodic Table</div>
+
+<div class="pt-description">
+Explore the chemical elements and discover their properties,
+classifications, atomic structures and positions.
 </div>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# ELEMENT LOOKUP
+# SEARCH AND CONTROLS
 # =========================================================
 
-left, right = st.columns([3, 1])
+search_col, reset_col = st.columns([5, 1])
 
-with left:
-    search = st.text_input(
+with search_col:
+
+    search_query = st.text_input(
         "Search elements",
-        placeholder="Search by name, symbol, or atomic number...",
-        key="pt_search"
+        placeholder="Enter element name, symbol or atomic number...",
+        key="pt_search_query"
     )
 
-with right:
-    view_mode = st.selectbox(
-        "Table view",
-        [
-            "Classification",
-            "Block",
-            "Physical State",
-            "Atomic Number"
-        ]
-    )
+with reset_col:
+
+    st.write("")
+
+    if st.button(
+        "Reset",
+        use_container_width=True
+    ):
+        st.session_state.pt_search_query = ""
+        st.session_state.pt_selected = 26
+        st.rerun()
 
 
 # =========================================================
 # FILTERS
 # =========================================================
 
-filter_col1, filter_col2, filter_col3 = st.columns(3)
+filter1, filter2, filter3, filter4 = st.columns(4)
 
-with filter_col1:
-    category_filter = st.selectbox(
+with filter1:
+
+    classification = st.selectbox(
         "Classification",
-        ["All classifications"] + list(CATEGORY_COLORS.keys())
+        ["All"] + list(CATEGORY_COLORS.keys()),
+        key="pt_classification"
     )
 
-with filter_col2:
-    block_filter = st.selectbox(
+with filter2:
+
+    selected_block = st.selectbox(
         "Block",
-        ["All blocks", "s", "p", "d", "f"]
+        ["All", "s", "p", "d", "f"],
+        key="pt_block"
     )
 
-with filter_col3:
-    state_filter = st.selectbox(
-        "Physical state at 20°C",
-        ["All states", "Solid", "Liquid", "Gas", "Unknown"]
+with filter3:
+
+    selected_period = st.selectbox(
+        "Period",
+        ["All", "1", "2", "3", "4", "5", "6", "7",
+         "Lanthanides", "Actinides"],
+        key="pt_period"
+    )
+
+with filter4:
+
+    selected_state = st.selectbox(
+        "Physical State",
+        ["All", "Solid", "Liquid", "Gas", "Unknown"],
+        key="pt_state"
     )
 
 
@@ -262,33 +463,64 @@ with filter_col3:
 
 visible_elements = ELEMENTS.copy()
 
-if search:
-    visible_numbers = {
-        element["number"]
-        for element in search_elements(search)
+if search_query:
+
+    matches = search_elements(search_query)
+
+    match_numbers = {
+        element["number"] for element in matches
     }
+
     visible_elements = [
-        e for e in visible_elements
-        if e["number"] in visible_numbers
+        element for element in visible_elements
+        if element["number"] in match_numbers
     ]
 
-if category_filter != "All classifications":
+
+if classification != "All":
+
     visible_elements = [
-        e for e in visible_elements
-        if e["category"] == category_filter
+        element for element in visible_elements
+        if element["category"] == classification
     ]
 
-if block_filter != "All blocks":
+
+if selected_block != "All":
+
     visible_elements = [
-        e for e in visible_elements
-        if e["block"] == block_filter
+        element for element in visible_elements
+        if element["block"] == selected_block
     ]
 
-if state_filter != "All states":
+
+if selected_period != "All":
+
+    if selected_period == "Lanthanides":
+        visible_elements = [
+            element for element in visible_elements
+            if element["row"] == 8
+        ]
+
+    elif selected_period == "Actinides":
+        visible_elements = [
+            element for element in visible_elements
+            if element["row"] == 9
+        ]
+
+    else:
+        visible_elements = [
+            element for element in visible_elements
+            if element["period"] == int(selected_period)
+        ]
+
+
+if selected_state != "All":
+
     visible_elements = [
-        e for e in visible_elements
-        if e["state"] == state_filter
+        element for element in visible_elements
+        if element["state"] == selected_state
     ]
+
 
 visible_numbers = {
     element["number"] for element in visible_elements
@@ -296,76 +528,90 @@ visible_numbers = {
 
 
 # =========================================================
-# TABLE VIEW COLORS
+# TABLE COLORS
 # =========================================================
 
 BLOCK_COLORS = {
-    "s": "#4285c5",
-    "p": "#38a69a",
-    "d": "#d6a84f",
-    "f": "#bd83d8",
+    "s": "#5B91C7",
+    "p": "#62A99C",
+    "d": "#C6A45F",
+    "f": "#AB84C5",
 }
 
 STATE_COLORS = {
-    "Solid": "#64748b",
-    "Liquid": "#e76f51",
-    "Gas": "#38a6c9",
-    "Unknown": "#8b83a8",
+    "Solid": "#7893AA",
+    "Liquid": "#D98C68",
+    "Gas": "#6FAEBA",
+    "Unknown": "#9299A3",
 }
 
 
-def get_cell_color(element):
-    if view_mode == "Classification":
-        return CATEGORY_COLORS[element["category"]]
+def get_element_color(element):
 
-    if view_mode == "Block":
-        return BLOCK_COLORS[element["block"]]
-
-    if view_mode == "Physical State":
-        return STATE_COLORS[element["state"]]
-
-    return "#334155"
-
-
-def get_cell_text(element):
-    return (
-        f"{element['number']}\\n"
-        f"{element['symbol']}\\n"
-        f"{element['name'][:9]}"
-    )
+    return element["color"]
 
 
 # =========================================================
-# PERIODIC TABLE GRID
+# TABLE DISPLAY
 # =========================================================
 
 st.markdown(
-    '<div class="pt-section">ELEMENTS</div>',
+    '<div class="pt-section-title">PERIODIC TABLE OF ELEMENTS</div>',
     unsafe_allow_html=True
 )
 
 st.caption(
-    f"Showing {len(visible_elements)} of 118 elements. "
-    "Select an element to view its information."
+    f"Displaying {len(visible_numbers)} of 118 elements"
 )
 
 
-# Main periodic table positions.
-# Each row has exactly 18 groups.
+# =========================================================
+# GROUP NUMBERS
+# =========================================================
 
-TABLE_ROWS = {
-    1: {1: 1, 18: 2},
+group_columns = st.columns(18, gap="small")
+
+for group in range(1, 19):
+
+    with group_columns[group - 1]:
+
+        st.markdown(
+            f'<div class="pt-group-label">{group}</div>',
+            unsafe_allow_html=True
+        )
+
+
+# =========================================================
+# TABLE COORDINATES
+# =========================================================
+
+MAIN_TABLE = {
+
+    1: {
+        1: 1,
+        18: 2,
+    },
 
     2: {
-        1: 3, 2: 4,
-        13: 5, 14: 6, 15: 7,
-        16: 8, 17: 9, 18: 10
+        1: 3,
+        2: 4,
+        13: 5,
+        14: 6,
+        15: 7,
+        16: 8,
+        17: 9,
+        18: 10,
     },
 
     3: {
-        1: 11, 2: 12,
-        13: 13, 14: 14, 15: 15,
-        16: 16, 17: 17, 18: 18
+        1: 11,
+        2: 12,
+        13: 13,
+        14: 14,
+        15: 15,
+        16: 16,
+        17: 17,
+        18: 18,
     },
 
     4: {
@@ -379,24 +625,123 @@ TABLE_ROWS = {
     },
 
     6: {
-        1: 55, 2: 56, 3: 57,
+        1: 55,
+        2: 56,
+        3: 57,
         **{
             group: number
-            for group, number in enumerate(range(72, 87), 4)
+            for group, number in enumerate(
+                range(72, 87), 4
+            )
         }
     },
 
     7: {
-        1: 87, 2: 88, 3: 89,
+        1: 87,
+        2: 88,
+        3: 89,
         **{
             group: number
-            for group, number in enumerate(range(104, 119), 4)
+            for group, number in enumerate(
+                range(104, 119), 4
+            )
         }
-    }
+    },
 }
 
 
-def render_period_row(period, positions):
+# =========================================================
+# ELEMENT CELL FUNCTION
+# =========================================================
+
+def render_empty_cell():
+
+    st.markdown(
+        '<div class="pt-empty"></div>',
+        unsafe_allow_html=True
+    )
+
+
+def render_element(number):
+
+    element = ELEMENTS[number - 1]
+
+    color = get_element_color(element)
+
+    selected = (
+        st.session_state.pt_selected == number
+    )
+
+    # Change color depending on selected view.
+
+    if view_mode == "Classification":
+        color = element["color"]
+
+    elif view_mode == "Block":
+        color = BLOCK_COLORS[element["block"]]
+
+    elif view_mode == "Physical State":
+        color = STATE_COLORS[element["state"]]
+
+    elif view_mode == "Atomic Number":
+        color = "#527FA6"
+
+    # Filtered elements remain in their correct positions,
+    # but are displayed with reduced emphasis.
+
+    if number not in visible_numbers:
+        color = "#263444"
+
+    border = (
+        "3px solid #FFFFFF"
+        if selected
+        else "1px solid rgba(255,255,255,0.24)"
+    )
+
+    # Streamlit container key creates a stable CSS selector.
+
+    with st.container(key=f"pt-element-{number}"):
+
+        st.markdown(
+            f"""
+            <style>
+            .st-key-pt-element-{number} button {{
+                background: {color} !important;
+                border: {border} !important;
+                opacity: {1 if number in visible_numbers else 0.35};
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+
+        label = (
+            f"{element['number']}\n"
+            f"{element['symbol']}\n"
+            f"{element['name']}"
+        )
+
+        if st.button(
+            label,
+            key=f"pt_select_{number}",
+            use_container_width=True,
+            disabled=number not in visible_numbers,
+            help=(
+                f"{element['name']} | "
+                f"{element['category']} | "
+                f"Atomic mass: {element['mass']}"
+            )
+        ):
+
+            st.session_state.pt_selected = number
+            st.rerun()
+
+
+# =========================================================
+# MAIN PERIODIC TABLE
+# =========================================================
+
+for period in range(1, 8):
 
     columns = st.columns(18, gap="small")
 
@@ -404,250 +749,125 @@ def render_period_row(period, positions):
 
         with columns[group - 1]:
 
-            number = positions.get(group)
+            number = MAIN_TABLE[period].get(group)
 
             if number is None:
-                st.markdown(
-                    "<div style='height:83px;'></div>",
-                    unsafe_allow_html=True
-                )
-                continue
+                render_empty_cell()
 
-            element = ELEMENTS[number - 1]
-
-            if number not in visible_numbers:
-                st.markdown(
-                    "<div style='height:83px;'></div>",
-                    unsafe_allow_html=True
-                )
-                continue
-
-            color = get_cell_color(element)
-
-            selected = (
-                st.session_state.pt_selected_element == number
-            )
-
-            label = (
-                f"{number}\n"
-                f"{element['symbol']}\n"
-                f"{element['name'][:9]}"
-            )
-
-            st.markdown(
-                f"""
-                <style>
-                div[data-testid="stVerticalBlock"]:has(
-                    button[key="pt_{number}"]
-                ) {{
-                    border-radius: 8px;
-                }}
-                </style>
-                """,
-                unsafe_allow_html=True
-            )
-
-            st.markdown(
-                f"""
-                <style>
-                div.element-{number} + div button {{
-                    background: {color} !important;
-                    border: {"2px solid white" if selected else "1px solid rgba(255,255,255,.3)"} !important;
-                    color: white !important;
-                    border-radius: 7px !important;
-                    min-height: 83px !important;
-                    height: 83px !important;
-                    font-size: 11px !important;
-                    font-weight: 700 !important;
-                    white-space: pre-line !important;
-                    padding: 2px !important;
-                }}
-                </style>
-                <div class="element-{number}"></div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            if st.button(
-                label,
-                key=f"pt_{number}",
-                use_container_width=True,
-                help=f"{element['name']} — {element['category']}"
-            ):
-                st.session_state.pt_selected_element = number
-                st.rerun()
-
-
-for period in range(1, 8):
-    render_period_row(period, TABLE_ROWS[period])
+            else:
+                render_element(number)
 
 
 # =========================================================
-# LANTHANIDES AND ACTINIDES
+# LANTHANIDES
 # =========================================================
 
 st.markdown(
-    '<div class="pt-section">LANTHANIDES</div>',
+    '<div class="pt-section-title">LANTHANIDES</div>',
     unsafe_allow_html=True
 )
 
 lanthanide_columns = st.columns(18, gap="small")
 
-for index in range(18):
-    with lanthanide_columns[index]:
+for column in range(1, 19):
 
-        if index == 0:
-            st.markdown(
-                "<div style='height:83px;'></div>",
-                unsafe_allow_html=True
-            )
-        elif index == 1:
-            st.markdown(
-                "<div style='height:83px;'></div>",
-                unsafe_allow_html=True
-            )
-        elif index == 2:
-            st.markdown(
-                "<div style='height:83px;'></div>",
-                unsafe_allow_html=True
-            )
-        elif index >= 3 and index <= 16:
+    with lanthanide_columns[column - 1]:
 
-            number = 58 + (index - 3)
-            element = ELEMENTS[number - 1]
+        if 4 <= column <= 17:
 
-            if number in visible_numbers:
-
-                color = get_cell_color(element)
-
-                st.markdown(
-                    f"""
-                    <style>
-                    div.element-f-{number} + div button {{
-                        background: {color} !important;
-                        color: white !important;
-                        border: 1px solid rgba(255,255,255,.3) !important;
-                        border-radius: 7px !important;
-                        min-height: 83px !important;
-                        height: 83px !important;
-                        font-size: 11px !important;
-                        font-weight: 700 !important;
-                        white-space: pre-line !important;
-                    }}
-                    </style>
-                    <div class="element-f-{number}"></div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-                if st.button(
-                    f"{number}\n{element['symbol']}\n{element['name'][:9]}",
-                    key=f"pt_{number}",
-                    use_container_width=True
-                ):
-                    st.session_state.pt_selected_element = number
-                    st.rerun()
-            else:
-                st.markdown(
-                    "<div style='height:83px;'></div>",
-                    unsafe_allow_html=True
-                )
+            number = 58 + column - 4
+            render_element(number)
 
         else:
-            st.markdown(
-                "<div style='height:83px;'></div>",
-                unsafe_allow_html=True
-            )
+            render_empty_cell()
 
+
+# =========================================================
+# ACTINIDES
+# =========================================================
 
 st.markdown(
-    '<div class="pt-section">ACTINIDES</div>',
+    '<div class="pt-section-title">ACTINIDES</div>',
     unsafe_allow_html=True
 )
 
 actinide_columns = st.columns(18, gap="small")
 
-for index in range(18):
-    with actinide_columns[index]:
+for column in range(1, 19):
 
-        if index < 3 or index > 16:
-            st.markdown(
-                "<div style='height:83px;'></div>",
-                unsafe_allow_html=True
-            )
+    with actinide_columns[column - 1]:
+
+        if 4 <= column <= 17:
+
+            number = 90 + column - 4
+            render_element(number)
 
         else:
-            number = 90 + (index - 3)
-            element = ELEMENTS[number - 1]
-
-            if number in visible_numbers:
-
-                color = get_cell_color(element)
-
-                st.markdown(
-                    f"""
-                    <style>
-                    div.element-a-{number} + div button {{
-                        background: {color} !important;
-                        color: white !important;
-                        border: 1px solid rgba(255,255,255,.3) !important;
-                        border-radius: 7px !important;
-                        min-height: 83px !important;
-                        height: 83px !important;
-                        font-size: 11px !important;
-                        font-weight: 700 !important;
-                        white-space: pre-line !important;
-                    }}
-                    </style>
-                    <div class="element-a-{number}"></div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-                if st.button(
-                    f"{number}\n{element['symbol']}\n{element['name'][:9]}",
-                    key=f"pt_{number}",
-                    use_container_width=True
-                ):
-                    st.session_state.pt_selected_element = number
-                    st.rerun()
-            else:
-                st.markdown(
-                    "<div style='height:83px;'></div>",
-                    unsafe_allow_html=True
-                )
+            render_empty_cell()
 
 
 # =========================================================
-# LEGEND
+# VIEW MODE
 # =========================================================
 
 st.markdown("---")
-st.markdown("### Element Classification")
+
+st.markdown(
+    '<div class="pt-section-title">TABLE DISPLAY OPTIONS</div>',
+    unsafe_allow_html=True
+)
+
+view_mode = st.radio(
+    "Choose element display mode",
+    [
+        "Classification",
+        "Block",
+        "Physical State",
+        "Atomic Number",
+    ],
+    horizontal=True,
+    key="pt_view_mode",
+    label_visibility="collapsed"
+)
+
+# The selected mode controls cell colors on the next rerun.
+# Refresh when changing the display mode.
+
+
+# =========================================================
+# CLASSIFICATION LEGEND
+# =========================================================
+
+st.markdown("---")
+
+st.markdown(
+    '<div class="pt-section-title">CLASSIFICATION LEGEND</div>',
+    unsafe_allow_html=True
+)
+
+legend_columns = st.columns(4)
 
 legend_items = list(CATEGORY_COLORS.items())
 
-legend_columns = st.columns(5)
-
 for index, (category, color) in enumerate(legend_items):
 
-    with legend_columns[index % 5]:
+    with legend_columns[index % 4]:
+
         st.markdown(
             f"""
             <div style="
                 display:flex;
                 align-items:center;
                 gap:8px;
-                margin:6px 0;
-                color:#cbd5e1;
-                font-size:12px;
+                margin:7px 0;
+                font-size:11px;
+                color:#CBD5E1;
             ">
                 <span style="
                     width:12px;
                     height:12px;
                     border-radius:3px;
                     background:{color};
-                    display:inline-block;
                 "></span>
                 {category}
             </div>
@@ -661,50 +881,71 @@ for index, (category, color) in enumerate(legend_items):
 # =========================================================
 
 st.markdown("---")
-st.markdown("## Element Explorer")
 
-selected = find_element(
-    st.session_state.pt_selected_element
+st.markdown(
+    '<div class="pt-section-title">ELEMENT INFORMATION</div>',
+    unsafe_allow_html=True
 )
 
-if selected:
 
-    color = CATEGORY_COLORS[selected["category"]]
+selected_element = find_element(
+    st.session_state.pt_selected
+)
 
-    detail_left, detail_right = st.columns([1, 2])
 
-    with detail_left:
+if selected_element:
+
+    element = selected_element
+
+    color = element["color"]
+
+    left, right = st.columns([1, 2])
+
+    # =====================================
+    # ELEMENT CARD
+    # =====================================
+
+    with left:
 
         st.markdown(
             f"""
-            <div class="element-detail"
-                 style="text-align:center; border-top:5px solid {color};">
+            <div class="pt-detail"
+                 style="border-top:5px solid {color};">
 
-                <div class="element-number">
-                    ATOMIC NUMBER {selected['number']}
+                <div class="pt-detail-number">
+                    ATOMIC NUMBER {element['number']}
                 </div>
 
-                <div class="element-symbol" style="color:{color};">
-                    {selected['symbol']}
+                <div class="pt-detail-symbol"
+                     style="color:{color};">
+                    {element['symbol']}
                 </div>
 
-                <div class="element-name">
-                    {selected['name']}
+                <div class="pt-detail-name">
+                    {element['name']}
                 </div>
 
-                <div class="element-category"
+                <div class="pt-detail-category"
                      style="background:{color};">
-                    {selected['category']}
+                    {element['category']}
                 </div>
 
-                <hr style="border-color:#334155;">
+                <hr style="border-color:#34465b;">
 
-                <div style="font-size:13px;color:#94a3b8;">
-                    Relative Atomic Mass
+                <div style="
+                    color:#94a3b8;
+                    font-size:11px;
+                ">
+                    RELATIVE ATOMIC MASS
                 </div>
 
-                <div style="font-size:25px;color:white;font-weight:800;">
-                    {selected['mass']}
+                <div style="
+                    color:white;
+                    font-size:25px;
+                    font-weight:800;
+                    margin-top:5px;
+                ">
+                    {element['mass']}
                 </div>
 
             </div>
@@ -712,104 +953,93 @@ if selected:
             unsafe_allow_html=True
         )
 
-        st.markdown(
-            f"[View official RSC element page](https://periodic-table.rsc.org/element/{selected['number']})"
-        )
-
-    with detail_right:
-
-        st.markdown("### Atomic Information")
-
-        info1, info2, info3 = st.columns(3)
-
-        with info1:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Atomic Number</div>
-                    <div class="pt-stat-value">{selected['number']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with info2:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Period</div>
-                    <div class="pt-stat-value">{selected['period']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with info3:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Group</div>
-                    <div class="pt-stat-value">
-                        {selected['group'] if selected['group'] else '—'}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        info4, info5, info6 = st.columns(3)
-
-        with info4:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Block</div>
-                    <div class="pt-stat-value">{selected['block'].upper()}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with info5:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Physical State</div>
-                    <div class="pt-stat-value">{selected['state']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with info6:
-            st.markdown(
-                f"""
-                <div class="pt-stat">
-                    <div class="pt-stat-label">Atomic Mass</div>
-                    <div class="pt-stat-value" style="font-size:16px;">
-                        {selected['mass']}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        st.markdown("### Element Classification")
-
-        st.write(selected["category"])
-
-        st.markdown("### Electron Configuration")
-
-        st.caption(
-            "For detailed electron configuration, melting point, "
-            "boiling point, density, isotopes, history, and uses, "
-            "visit the official RSC element reference."
-        )
+        st.write("")
 
         st.link_button(
-            "Explore Full Element Properties ↗",
-            f"https://periodic-table.rsc.org/element/{selected['number']}",
+            "Official RSC Element Page ↗",
+            f"https://periodic-table.rsc.org/element/{element['number']}",
             use_container_width=True
+        )
+
+    # =====================================
+    # ELEMENT PROPERTIES
+    # =====================================
+
+    with right:
+
+        st.markdown("#### Atomic Properties")
+
+        properties = [
+            ("Atomic Number", element["number"]),
+            ("Symbol", element["symbol"]),
+            ("Atomic Mass", element["mass"]),
+            ("Group", element["group"]),
+            ("Period", element["period"]),
+            ("Block", element["block"].upper()),
+            ("Classification", element["category"]),
+            ("Physical State", element["state"]),
+        ]
+
+        for start in range(0, len(properties), 4):
+
+            property_columns = st.columns(4)
+
+            for index, (label, value) in enumerate(
+                properties[start:start + 4]
+            ):
+
+                with property_columns[index]:
+
+                    st.markdown(
+                        f"""
+                        <div class="pt-property">
+                            <div class="pt-property-label">
+                                {label}
+                            </div>
+
+                            <div class="pt-property-value">
+                                {value}
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+
+        st.write("")
+
+        st.markdown("#### Element Classification")
+
+        st.markdown(
+            f"""
+            <div style="
+                background:#17283a;
+                border:1px solid #34465b;
+                border-radius:9px;
+                padding:13px;
+                color:#d5e2ef;
+                font-size:13px;
+            ">
+                <span style="
+                    display:inline-block;
+                    width:10px;
+                    height:10px;
+                    background:{color};
+                    border-radius:3px;
+                    margin-right:8px;
+                "></span>
+
+                {element['category']}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        st.write("")
+
+        st.caption(
+            "The local database currently contains the basic "
+            "element information. For detailed scientific "
+            "properties, use the official RSC reference."
         )
 
 
@@ -823,12 +1053,19 @@ st.markdown(
     """
     <div style="
         text-align:center;
-        color:#64748b;
+        padding:15px;
+        color:#718096;
         font-size:11px;
-        padding:12px;
     ">
-        THE ENGINEER'S HUB · PERIODIC TABLE OF ELEMENTS<br>
-        118 Chemical Elements · Interactive Element Explorer
+        ⚛️ THE ENGINEER'S HUB
+
+        <br>
+
+        PERIODIC TABLE OF ELEMENTS
+
+        <br>
+
+        118 ELEMENTS · INTERACTIVE CHEMISTRY REFERENCE
     </div>
     """,
     unsafe_allow_html=True
