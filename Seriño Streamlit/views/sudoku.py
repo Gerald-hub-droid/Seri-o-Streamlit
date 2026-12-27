@@ -42,47 +42,67 @@ html, body {
 }
 
 :root {
-    --page: #141a32;
-    --card-border: #343b5c;
-    --panel: #202a49;
-    --cell: #1a2442;
-    --given: #303c60;
-    --given-text: #f5f6ff;
-    --line: #414d70;
-    --box-line: #7180a9;
-    --text: #f4f5ff;
-    --muted: #c1cbe0;
-    --accent: #535d8b;
-    --related: #263253;
-    --same-number: #39456c;
-    --selected-outline: #aab6ed;
-    --notes: #bfcaf0;
-    --overlay: rgba(12, 17, 39, 0.96);
-    --countdown: #a5b4fc;
-    --countdown-glow: rgba(129, 140, 248, 0.7);
-    --mistake-dot: #4b5879;
-    --number-button: #18223f;
-    --number-button-border: #293657;
-    --number-count: #9eabc9;
-    --action-button: #2a3556;
-    --action-border: #303c60;
-    --action-hover: #3a4770;
-    --active-border: #8795c7;
-    --primary-button: #535d8b;
-    --primary-border: #7886b6;
-    --primary-hover: #6470a2;
-    --count-label: #c4cde4;
-    --instruction-border: #343d5c;
-    --instruction-title: #dce4fa;
-    --instruction-text: #bac6e1;
-    --keyboard-hint: #8795b5;
-    --control-bg: #18223f;
-    --control-border: #414d70;
-    --error: #f06c78;
-    --success: #63c9a5;
-    --error-text: #ffabb2;
-    --success-text: #8ee0bd;
-    --info-text: #d1dcff;
+    --page: #f1e4c6;
+    --card-border: #9a7040;
+    --panel: #fbf2dc;
+    --cell: #fff8e7;
+    --given: #f4e6bf;
+    --given-text: #392716;
+    --line: #d5c29b;
+    --box-line: #5a3c25;
+    --text: #392716;
+    --muted: #755f44;
+    --accent: #e9bd49;
+    --related: #f8edcf;
+    --same-number: #cbf58c;
+    --selected-outline: #fff2ad;
+    --notes: #8a714e;
+    --overlay: rgba(241, 228, 198, .96);
+    --countdown: #57391e;
+    --countdown-glow: rgba(142, 100, 44, .45);
+    --mistake-dot: #c8b691;
+    --number-button: #f7edd7;
+    --number-button-border: #d8c59e;
+    --number-count: #80694a;
+    --action-button: #eee0c1;
+    --action-border: #d2bd91;
+    --action-hover: #e6d2aa;
+    --active-border: #b88d43;
+    --primary-button: #bd8b3e;
+    --primary-border: #a77731;
+    --primary-hover: #aa7832;
+    --count-label: #705a3d;
+    --instruction-border: #d2bd91;
+    --instruction-title: #51391f;
+    --instruction-text: #705a3d;
+    --keyboard-hint: #806b4e;
+    --control-bg: #fff8e8;
+    --control-border: #cdb98f;
+    --error: #c7494b;
+    --success: #398a53;
+    --error-text: #962f37;
+    --success-text: #286a3e;
+    --info-text: #4c5b72;
+    --frame-dark: #422511;
+    --frame-mid: #6b401e;
+    --frame-light: #a16b34;
+}
+
+:root[data-theme="midnight"] {
+    --page: #141a32; --card-border: #343b5c; --panel: #202a49; --cell: #1a2442;
+    --given: #303c60; --given-text: #f5f6ff; --line: #414d70; --box-line: #7180a9;
+    --text: #f4f5ff; --muted: #c1cbe0; --accent: #535d8b; --related: #263253;
+    --same-number: #39456c; --selected-outline: #aab6ed; --notes: #bfcaf0;
+    --overlay: rgba(12, 17, 39, .96); --countdown: #a5b4fc; --countdown-glow: rgba(129, 140, 248, .7);
+    --mistake-dot: #4b5879; --number-button: #18223f; --number-button-border: #293657;
+    --number-count: #9eabc9; --action-button: #2a3556; --action-border: #303c60;
+    --action-hover: #3a4770; --active-border: #8795c7; --primary-button: #535d8b;
+    --primary-border: #7886b6; --primary-hover: #6470a2; --count-label: #c4cde4;
+    --instruction-border: #343d5c; --instruction-title: #dce4fa; --instruction-text: #bac6e1;
+    --keyboard-hint: #8795b5; --control-bg: #18223f; --control-border: #414d70;
+    --error: #f06c78; --success: #63c9a5; --error-text: #ffabb2;
+    --success-text: #8ee0bd; --info-text: #d1dcff;
+    --frame-dark: #272b38; --frame-mid: #444b5f; --frame-light: #67718a;
 }
 
 :root[data-theme="ocean"] {
@@ -97,6 +117,7 @@ html, body {
     --primary-border: #56b3b7; --primary-hover: #1996a0; --count-label: #c3e1e3;
     --instruction-border: #2b525d; --instruction-title: #e4f7f7; --instruction-text: #bdd6d8;
     --keyboard-hint: #91b7bc; --control-bg: #153541; --control-border: #35606a;
+    --frame-dark: #123640; --frame-mid: #1d5863; --frame-light: #33808a;
 }
 
 :root[data-theme="forest"] {
@@ -111,6 +132,7 @@ html, body {
     --primary-border: #8caf70; --primary-hover: #71945c; --count-label: #d0dec4;
     --instruction-border: #3e5c45; --instruction-title: #eef5e8; --instruction-text: #cbd8c1;
     --keyboard-hint: #9db196; --control-bg: #1c3325; --control-border: #49664e;
+    --frame-dark: #203828; --frame-mid: #3b6041; --frame-light: #64834e;
 }
 
 :root[data-theme="sunset"] {
@@ -125,6 +147,7 @@ html, body {
     --primary-border: #d18173; --primary-hover: #b96066; --count-label: #ead0c4;
     --instruction-border: #68464d; --instruction-title: #fff0e7; --instruction-text: #dfc5b8;
     --keyboard-hint: #bd9c91; --control-bg: #37232d; --control-border: #704b52;
+    --frame-dark: #3a2026; --frame-mid: #70404a; --frame-light: #a75d55;
 }
 
 :root[data-theme="paper"] {
@@ -141,6 +164,7 @@ html, body {
     --keyboard-hint: #657565; --control-bg: #f8faf6; --control-border: #c3d0c0;
     --error: #bd454e; --success: #287a4f; --error-text: #8f2834;
     --success-text: #21613d; --info-text: #37556d;
+    --frame-dark: #6a7161; --frame-mid: #9ba28e; --frame-light: #c0c4b5;
 }
 
 .game-card {
@@ -256,9 +280,21 @@ html, body {
 }
 
 .board-wrap {
+    position: relative;
     width: 100%;
     max-width: 510px;
     margin: 0 auto;
+    padding: 9px;
+    border: 3px solid var(--frame-dark);
+    border-radius: 10px;
+    background: repeating-linear-gradient(
+        0deg,
+        var(--frame-dark) 0 3px,
+        var(--frame-mid) 3px 13px,
+        var(--frame-light) 13px 17px,
+        var(--frame-mid) 17px 25px
+    );
+    box-shadow: 0 7px 16px rgba(53, 34, 14, .24), inset 0 0 0 1px var(--frame-light);
 }
 
 .board {
@@ -283,8 +319,9 @@ html, body {
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
     font-size: clamp(15px, 2.5vw, 25px);
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     padding: 0;
     transition: background .12s ease;
@@ -315,7 +352,7 @@ html, body {
 
 .cell.selected {
     background: var(--accent) !important;
-    color: white !important;
+    color: var(--text) !important;
     outline: 2px solid var(--selected-outline);
     outline-offset: -2px;
     z-index: 2;
@@ -639,6 +676,7 @@ html, body {
         <div class="theme-control">
             <label for="themeSelect">Color scheme</label>
             <select class="game-select" id="themeSelect">
+                <option value="timber">Timber Classic</option>
                 <option value="midnight">Midnight</option>
                 <option value="ocean">Ocean</option>
                 <option value="forest">Forest</option>
