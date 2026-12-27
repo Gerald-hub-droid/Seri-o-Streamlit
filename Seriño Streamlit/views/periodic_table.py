@@ -14,12 +14,11 @@ from core.element_data import ELEMENTS, CATEGORY_COLORS, GROUP_FAMILIES
 
 setup_page(
     "periodic_table",
-    "Periodic Table",
+    "Periodic Table of Elements",
     "Explore all 118 chemical elements and their properties.",
     "⚛️",
     header=False,
 )
-
 
 # =========================================================
 # ELEMENT DATA
