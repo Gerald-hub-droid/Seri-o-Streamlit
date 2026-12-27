@@ -1,11 +1,11 @@
 
+import json
+
 import streamlit as st
 import streamlit.components.v1 as components
-import json
-import html
 
 from core.ui import setup_page
-from core.element_data import ELEMENTS, CATEGORY_COLORS
+from core.element_data import ELEMENTS, CATEGORY_COLORS, GROUP_FAMILIES
 
 
 # =========================================================
@@ -14,237 +14,24 @@ from core.element_data import ELEMENTS, CATEGORY_COLORS
 
 setup_page(
     "periodic_table",
-    "Periodic Table of Elements",
+    "Periodic Table",
     "Explore all 118 chemical elements and their properties.",
     "⚛️",
+    header=False,
 )
 
 
 # =========================================================
-# ELEMENT DATA NORMALIZATION
+# ELEMENT DATA
 # =========================================================
 
-def get_value(element, *keys, default=None):
-    """Read a property from either a dictionary or an object."""
-    if isinstance(element, dict):
-        for key in keys:
-            if key in element and element[key] is not None:
-                return element[key]
-
-    for key in keys:
-        if hasattr(element, key):
-            value = getattr(element, key)
-            if value is not None:
-                return value
-
-    return default
-
-
-def normalize_element(element):
-    """Normalize element data into a consistent format."""
-
-    if isinstance(element, (tuple, list)):
-        values = list(element)
-
-        atomic_number = values[0] if len(values) > 0 else 0
-        symbol = values[1] if len(values) > 1 else ""
-        name = values[2] if len(values) > 2 else ""
-        atomic_mass = values[3] if len(values) > 3 else ""
-
-        category = "Unknown"
-        period = None
-        group = None
-
-    else:
-        atomic_number = get_value(
-            element, "atomic_number", "number", "atomicNumber", "Z", default=0
-        )
-        symbol = get_value(element, "symbol", default="")
-        name = get_value(element, "name", default="")
-        atomic_mass = get_value(
-            element, "atomic_mass", "atomicMass", "mass", "atomic_weight",
-            default=""
-        )
-
-        category = get_value(
-            element, "category", "element_category", "family",
-            default="Unknown"
-        )
-
-        period = get_value(
-            element, "period", "row", default=None
-        )
-
-        group = get_value(
-            element, "group", "column", default=None
-        )
-
-    try:
-        atomic_number = int(atomic_number)
-    except (ValueError, TypeError):
-        atomic_number = 0
-
-    try:
-        period = int(period) if period is not None else None
-    except (ValueError, TypeError):
-        period = None
-
-    try:
-        group = int(group) if group is not None else None
-    except (ValueError, TypeError):
-        group = None
-
-    return {
-        "number": atomic_number,
-        "symbol": str(symbol),
-        "name": str(name),
-        "mass": str(atomic_mass),
-        "category": str(category),
-        "period": period,
-        "group": group,
-    }
-
-
-ELEMENT_LIST = [
-    normalize_element(element)
-    for element in ELEMENTS
-]
-
-ELEMENT_LIST = [
-    element for element in ELEMENT_LIST
-    if element["number"] > 0
-]
-
-ELEMENT_LIST.sort(key=lambda element: element["number"])
-
-ELEMENT_BY_NUMBER = {
-    element["number"]: element
-    for element in ELEMENT_LIST
-}
+DATA_JSON = json.dumps(ELEMENTS, ensure_ascii=False).replace("</", "<\\/")
+COLORS_JSON = json.dumps(CATEGORY_COLORS)
+GROUPS_JSON = json.dumps(GROUP_FAMILIES)
 
 
 # =========================================================
-# PERIODIC TABLE POSITIONS
-# =========================================================
-
-# Standard positions for the 18-column periodic table.
-# Lanthanides and actinides are rendered separately.
-
-PERIOD_GROUPS = {
-    1: {
-        1: 1,
-        2: 18,
-    },
-    2: {
-        3: 1, 4: 2,
-        5: 13, 6: 14, 7: 15, 8: 16, 9: 17, 10: 18,
-    },
-    3: {
-        11: 1, 12: 2,
-        13: 13, 14: 14, 15: 15, 16: 16, 17: 17, 18: 18,
-    },
-    4: {
-        19: 1, 20: 2, 21: 3, 22: 4, 23: 5, 24: 6,
-        25: 7, 26: 8, 27: 9, 28: 10, 29: 11, 30: 12,
-        31: 13, 32: 14, 33: 15, 34: 16, 35: 17, 36: 18,
-    },
-    5: {
-        37: 1, 38: 2, 39: 3, 40: 4, 41: 5, 42: 6,
-        43: 7, 44: 8, 45: 9, 46: 10, 47: 11, 48: 12,
-        49: 13, 50: 14, 51: 15, 52: 16, 53: 17, 54: 18,
-    },
-    6: {
-        55: 1, 56: 2,
-        72: 4, 73: 5, 74: 6, 75: 7, 76: 8, 77: 9,
-        78: 10, 79: 11, 80: 12, 81: 13, 82: 14,
-        83: 15, 84: 16, 85: 17, 86: 18,
-    },
-    7: {
-        87: 1, 88: 2,
-        104: 4, 105: 5, 106: 6, 107: 7, 108: 8,
-        109: 9, 110: 10, 111: 11, 112: 12,
-        113: 13, 114: 14, 115: 15, 116: 16,
-        117: 17, 118: 18,
-    },
-}
-
-
-# Derive positions from the standard layout.
-POSITION_BY_NUMBER = {}
-
-for period, elements in PERIOD_GROUPS.items():
-    for number, group in elements.items():
-        POSITION_BY_NUMBER[number] = (period, group)
-
-
-# =========================================================
-# CATEGORY COLORS
-# =========================================================
-
-DEFAULT_COLORS = {
-    "Alkali metal": "#e76f51",
-    "Alkaline earth metal": "#e9a23b",
-    "Transition metal": "#d6b84c",
-    "Post-transition metal": "#6da9d8",
-    "Metalloid": "#5bb89a",
-    "Nonmetal": "#58a6a6",
-    "Halogen": "#8c83d8",
-    "Noble gas": "#bd83d8",
-    "Lanthanide": "#d982a6",
-    "Actinide": "#bd7795",
-    "Unknown": "#64748b",
-}
-
-
-def category_color(category):
-    """Find a category color while supporting different category names."""
-
-    if category in CATEGORY_COLORS:
-        return CATEGORY_COLORS[category]
-
-    category_lower = category.lower().replace("_", " ").strip()
-
-    for name, color in DEFAULT_COLORS.items():
-        if name.lower() == category_lower:
-            return color
-
-    for name, color in DEFAULT_COLORS.items():
-        if name.lower() in category_lower or category_lower in name.lower():
-            return color
-
-    return DEFAULT_COLORS["Unknown"]
-
-
-# =========================================================
-# PREPARE ELEMENTS FOR HTML
-# =========================================================
-
-for element in ELEMENT_LIST:
-    number = element["number"]
-
-    if number in (57, 89):
-        element["period"] = 6 if number == 57 else 7
-        element["group"] = 3
-
-    elif number in POSITION_BY_NUMBER:
-        element["period"], element["group"] = POSITION_BY_NUMBER[number]
-
-    elif 58 <= number <= 71:
-        element["period"] = 6
-        element["group"] = None
-
-    elif 90 <= number <= 103:
-        element["period"] = 7
-        element["group"] = None
-
-    element["color"] = category_color(element["category"])
-
-
-ELEMENT_JSON = json.dumps(ELEMENT_LIST, ensure_ascii=False)
-
-
-# =========================================================
-# HTML
+# HTML APPLICATION
 # =========================================================
 
 HTML = r"""
@@ -255,381 +42,354 @@ HTML = r"""
 
 <style>
 
+:root {
+    color-scheme: dark;
+
+    --background: #0b1220;
+    --panel: #111d2e;
+    --border: #27384d;
+    --muted: #9aabc0;
+    --text: #eef4fb;
+    --accent: #63b3ed;
+}
+
 * {
     box-sizing: border-box;
 }
 
-html, body {
+body {
     margin: 0;
-    padding: 0;
-    width: 100%;
     background: transparent;
-    color: #eaf2ff;
-    font-family: Arial, Helvetica, sans-serif;
-    overflow-x: hidden;
+    color: var(--text);
+    font-family: Inter, Arial, sans-serif;
 }
 
-:root {
-    --background: #071426;
-    --panel: #0d1d33;
-    --border: rgba(148, 163, 184, 0.16);
-    --muted: #91a4bd;
-    --text: #edf5ff;
-    --accent: #38bdf8;
+.shell {
+    width: 100%;
+    padding: 5px 2px 20px;
 }
 
 /* =====================================================
-   MAIN CONTAINER
+   HEADER
 ===================================================== */
 
-.periodic-container {
-    width: 100%;
-    padding: 8px 4px 18px;
+.topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.kicker {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #86a9c9;
+    font-weight: 800;
+}
+
+.headline {
+    font-size: 23px;
+    font-weight: 850;
+    margin-top: 4px;
+}
+
+.subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pill {
+    border: 1px solid #30445c;
+    border-radius: 99px;
+    padding: 6px 10px;
+    color: #b8c9dc;
+    font-size: 10px;
 }
 
 /* =====================================================
-   CONTROLS
+   DROPDOWN FILTERS
 ===================================================== */
 
 .controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.filter {
+    background: #101b2b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.filter summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px;
+    font-size: 12px;
+    font-weight: 750;
+    color: #dce9f6;
+
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 18px;
+    justify-content: space-between;
 }
 
-.search-box {
-    flex: 1;
-    min-width: 210px;
+.filter summary::-webkit-details-marker {
+    display: none;
 }
 
-.search-box input,
-.controls select {
+.filter summary::after {
+    content: "+";
+    color: #7fa6cb;
+    font-size: 17px;
+}
+
+.filter[open] summary::after {
+    content: "−";
+}
+
+.filterbody {
+    padding: 0 12px 12px;
+    border-top: 1px solid #26384d;
+}
+
+.field {
+    margin-top: 11px;
+}
+
+.field label {
+    display: block;
+    font-size: 10px;
+    color: #9eb2c8;
+    margin-bottom: 6px;
+}
+
+select,
+input[type="search"] {
     width: 100%;
-    height: 42px;
-    padding: 0 13px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: #0d1d33;
-    color: white;
+    background: #0b1523;
+    border: 1px solid #34465d;
+    color: #e8f1fa;
+    border-radius: 7px;
+    padding: 9px;
+    font-size: 11px;
     outline: none;
-    font-size: 13px;
 }
 
-.search-box input:focus,
-.controls select:focus {
-    border-color: #38bdf8;
+select:focus,
+input:focus {
+    border-color: #63b3ed;
 }
 
-.controls select {
-    width: 180px;
+select[multiple] {
+    height: 145px;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: #64b5e8;
+}
+
+.range-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #aabbd0;
+    margin-top: 4px;
+}
+
+.checkgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 9px;
+}
+
+.check {
+    font-size: 10px;
+    color: #c1d0df;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.check input {
+    accent-color: #68b7e8;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 11px;
+}
+
+.smallbtn {
+    background: #1b3048;
+    color: #dbeafa;
+    border: 1px solid #3b5875;
+    border-radius: 7px;
+    padding: 8px 11px;
+    font-size: 10px;
     cursor: pointer;
 }
 
-.controls option {
-    background: #0d1d33;
-    color: white;
+.smallbtn:hover {
+    background: #294866;
 }
 
 /* =====================================================
-   TABLE SCROLL AREA
+   PERIODIC TABLE
 ===================================================== */
 
-.table-scroll {
-    width: 100%;
+.tablewrap {
     overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: 8px;
-    scrollbar-width: thin;
-    scrollbar-color: #29435f transparent;
+    padding: 12px 7px 15px;
+    border: 1px solid #26394e;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #101b2a, #0b1421);
 }
 
-.table-scroll::-webkit-scrollbar {
-    height: 6px;
-}
-
-.table-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.table-scroll::-webkit-scrollbar-thumb {
-    background: #29435f;
-    border-radius: 20px;
-}
-
-/* =====================================================
-   PERIODIC GRID
-===================================================== */
-
-.periodic-grid {
+.tablegrid {
     display: grid;
-    grid-template-columns: repeat(18, minmax(0, 1fr));
+    grid-template-columns: 32px repeat(18, minmax(45px, 1fr));
     gap: 5px;
-    width: 100%;
-    min-width: 1050px;
+    min-width: 900px;
 }
 
-/* =====================================================
-   GROUP LABELS
-===================================================== */
-
-#group-labels {
-    margin-bottom: 7px;
+.groupnum,
+.periodnum {
+    font-size: 9px;
+    color: #829ab3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.group-label {
-    text-align: center;
-    color: #7f95af;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 5px 0;
+.groupnum {
+    padding: 3px 0 6px;
 }
-
-/* =====================================================
-   ELEMENT TILES
-===================================================== */
 
 .element {
     position: relative;
-    min-width: 0;
-    min-height: 88px;
-    padding: 7px 5px 6px;
-    border: 1px solid rgba(255,255,255,0.12);
+    min-height: 76px;
+
     border-radius: 7px;
-    background: #152943;
-    color: white;
-    cursor: pointer;
+    border: 1px solid var(--c);
+
+    background: color-mix(in srgb, var(--c) 18%, #101b2b);
+    color: #f3f7fb;
+
+    padding: 5px 4px;
     text-align: left;
+    cursor: pointer;
+
+    transition: 0.14s;
     overflow: hidden;
-    transition: transform 0.15s ease,
-                border-color 0.15s ease,
-                filter 0.15s ease,
-                opacity 0.15s ease;
 }
 
 .element:hover {
-    transform: translateY(-3px);
-    border-color: rgba(255,255,255,0.8);
-    filter: brightness(1.13);
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--c) 35%, #101b2b);
+    border-color: #ffffff;
     z-index: 2;
 }
 
 .element.selected {
     outline: 2px solid #ffffff;
-    outline-offset: 1px;
-    z-index: 3;
+    box-shadow: 0 0 0 3px var(--c), 0 0 16px #ffffff25;
 }
 
-.element.dimmed {
-    opacity: 0.13;
-    filter: grayscale(0.8);
+.element.dim {
+    opacity: 0.17;
+    filter: grayscale(0.6);
 }
 
-.atomic-number {
-    display: block;
-    font-size: 10px;
-    line-height: 1.2;
-    color: rgba(255,255,255,0.82);
-}
-
-.symbol {
-    display: block;
-    font-size: clamp(19px, 1.7vw, 25px);
-    font-weight: 800;
-    line-height: 1.2;
-    margin: 5px 0 3px;
-    letter-spacing: -0.5px;
-}
-
-.element-name {
-    display: block;
+.num {
     font-size: 9px;
-    line-height: 1.2;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    color: rgba(255,255,255,0.9);
+    color: #d4deea;
 }
 
-.atomic-mass {
-    display: block;
+.sym {
+    font-size: 22px;
+    font-weight: 850;
+    line-height: 1.15;
+    margin: 2px 0;
+}
+
+.ename {
+    font-size: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mass {
     font-size: 8px;
-    color: rgba(255,255,255,0.7);
+    color: #b8c7d8;
     margin-top: 3px;
 }
 
-/* =====================================================
-   PLACEHOLDERS FOR F-BLOCK
-===================================================== */
-
-.series-placeholder {
-    min-height: 88px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border: 1px dashed #7693b5;
-    border-radius: 7px;
-    background: rgba(56,189,248,0.08);
-    color: #c4e9ff;
-    text-align: center;
-    cursor: pointer;
-    padding: 4px;
-    transition: background 0.2s ease;
-}
-
-.series-placeholder:hover {
-    background: rgba(56,189,248,0.18);
-}
-
-.series-range {
-    font-size: 15px;
-    font-weight: 800;
-}
-
-.series-arrow {
-    font-size: 19px;
-    line-height: 1.1;
-    margin: 1px 0;
-}
-
-.series-name {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-}
-
-/* =====================================================
-   F-BLOCK
-===================================================== */
-
-.f-block {
-    margin-top: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    min-width: 1050px;
-}
-
-.f-row {
-    display: grid;
-    grid-template-columns: repeat(18, minmax(0, 1fr));
-    gap: 5px;
-}
-
-.series-label {
-    grid-column: 1 / 4;
-    display: flex;
-    align-items: center;
-    padding-left: 7px;
-    color: #a9bfd8;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.f-element {
+.placeholder {
     min-height: 76px;
-}
+    border: 1px dashed #40536a;
+    border-radius: 7px;
 
-/* =====================================================
-   ELEMENT DETAILS
-===================================================== */
+    color: #a9bed4;
+    background: #142235;
 
-.details-panel {
-    margin-top: 22px;
-    padding: 20px;
-    background: linear-gradient(135deg, #10243d, #0b192c);
-    border: 1px solid var(--border);
-    border-radius: 13px;
-    min-height: 160px;
-}
-
-.details-empty {
-    min-height: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    color: #8fa5c0;
-    font-size: 13px;
-}
-
-.details-content {
-    display: none;
-}
-
-.details-top {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
-}
-
-.details-symbol {
-    width: 100px;
-    height: 100px;
-    border-radius: 12px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    color: white;
-    flex-shrink: 0;
+
+    text-align: center;
+    font-size: 9px;
+    padding: 3px;
 }
 
-.details-symbol strong {
-    font-size: 39px;
-    line-height: 1;
+.placeholder b {
+    font-size: 12px;
+    color: #dce9f6;
 }
 
-.details-symbol span {
+/* =====================================================
+   LANTHANIDES AND ACTINIDES
+===================================================== */
+
+.series {
+    margin-top: 13px;
+}
+
+.series-title {
     font-size: 11px;
-    margin-top: 6px;
+    color: #a9bed4;
+    font-weight: 800;
+    margin: 0 0 7px 2px;
+    letter-spacing: 0.5px;
 }
 
-.details-heading {
-    flex: 1;
-    min-width: 180px;
-}
-
-.details-heading h2 {
-    font-size: 25px;
-    margin: 0 0 6px;
-    color: white;
-}
-
-.details-heading p {
-    color: #a5b8ce;
-    margin: 0;
-    font-size: 13px;
-}
-
-.details-grid {
+.seriesgrid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    gap: 9px;
-    margin-top: 19px;
+    grid-template-columns: repeat(15, minmax(45px, 1fr));
+    gap: 5px;
+    min-width: 750px;
 }
 
-.detail-item {
-    padding: 12px;
-    background: rgba(255,255,255,0.035);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 8px;
-}
-
-.detail-label {
-    color: #91a4bd;
+.table-note {
     font-size: 10px;
-    margin-bottom: 6px;
-}
-
-.detail-value {
-    color: #f1f7ff;
-    font-size: 14px;
-    font-weight: 700;
+    color: #8297ae;
+    margin: 10px 3px 0;
 }
 
 /* =====================================================
@@ -637,56 +397,212 @@ html, body {
 ===================================================== */
 
 .legend {
-    margin-top: 20px;
-    padding: 15px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: rgba(13,29,51,0.65);
-}
-
-.legend-title {
-    color: #dbeafe;
-    font-size: 12px;
-    font-weight: 800;
-    margin-bottom: 12px;
-}
-
-.legend-items {
     display: flex;
     flex-wrap: wrap;
-    gap: 11px 17px;
+    gap: 9px 13px;
+    margin: 12px 2px 0;
 }
 
 .legend-item {
     display: flex;
     align-items: center;
-    gap: 7px;
-    font-size: 10px;
-    color: #b5c5d9;
+    gap: 5px;
+    font-size: 9px;
+    color: #aebfd1;
 }
 
-.legend-color {
-    width: 11px;
-    height: 11px;
+.swatch {
+    width: 10px;
+    height: 10px;
     border-radius: 3px;
+}
+
+/* =====================================================
+   SELECTED ELEMENT PANEL
+===================================================== */
+
+.detail {
+    margin-top: 17px;
+    border: 1px solid #30465e;
+    border-radius: 13px;
+    overflow: hidden;
+    background: #101b2b;
+}
+
+.detailhead {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+
+    padding: 17px;
+
+    background: linear-gradient(110deg, #172a40, #101b2b);
+    border-bottom: 1px solid #2b4057;
+}
+
+.big-symbol {
+    width: 100px;
+    min-width: 100px;
+    height: 100px;
+
+    border-radius: 12px;
+    border: 1px solid var(--c);
+    background: color-mix(in srgb, var(--c) 22%, #0b1421);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.big-symbol strong {
+    font-size: 43px;
+    line-height: 1.05;
+}
+
+.big-symbol span {
+    font-size: 10px;
+    color: #c6d5e5;
+}
+
+.detail-title {
+    font-size: 24px;
+    font-weight: 850;
+}
+
+.detail-meta {
+    font-size: 11px;
+    color: #a9bbcf;
+    margin-top: 5px;
+}
+
+.tags {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 9px;
+}
+
+.tag {
+    font-size: 9px;
+    border: 1px solid #40556e;
+    color: #c8d7e6;
+    padding: 4px 7px;
+    border-radius: 99px;
+}
+
+.detailbody {
+    padding: 15px;
+}
+
+.sectiontitle {
+    font-size: 12px;
+    font-weight: 850;
+    color: #dbe9f7;
+    margin: 14px 0 8px;
+}
+
+.sectiontitle:first-child {
+    margin-top: 0;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.info {
+    background: #0b1523;
+    border: 1px solid #263b52;
+    border-radius: 8px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.info .label {
+    font-size: 9px;
+    color: #91a8c0;
+}
+
+.info .value {
+    font-size: 12px;
+    color: #edf5fc;
+    font-weight: 750;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.textcard {
+    background: #0b1523;
+    border: 1px solid #263b52;
+    border-radius: 8px;
+    padding: 11px;
+
+    font-size: 11px;
+    line-height: 1.55;
+    color: #c7d5e4;
+}
+
+.muted {
+    color: #8398af;
+    font-size: 10px;
+}
+
+.empty {
+    padding: 24px;
+    text-align: center;
+    color: #9db0c4;
+
+    border: 1px dashed #354a62;
+    border-radius: 10px;
+    margin-top: 14px;
 }
 
 /* =====================================================
    RESPONSIVE
 ===================================================== */
 
-@media (max-width: 650px) {
-    .periodic-container {
-        padding: 5px 0;
+@media (max-width: 850px) {
+    .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .controls select {
-        flex: 1;
-        min-width: 135px;
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .details-panel {
-        padding: 13px;
+    .topline {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 520px) {
+    .controls {
+        grid-template-columns: 1fr;
+    }
+
+    .detailhead {
+        align-items: flex-start;
+    }
+
+    .big-symbol {
+        width: 78px;
+        min-width: 78px;
+        height: 88px;
+    }
+
+    .big-symbol strong {
+        font-size: 34px;
+    }
+
+    .detail-title {
+        font-size: 20px;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -695,236 +611,362 @@ html, body {
 
 <body>
 
-<div class="periodic-container">
+<div class="shell">
 
-    <!-- CONTROLS -->
+    <!-- HEADER -->
+
+    <div class="topline">
+
+        <div>
+            <div class="kicker">
+                THE ENGINEER'S HUB · CHEMISTRY REFERENCE
+            </div>
+
+            <div class="headline">
+                Periodic Table of Elements
+            </div>
+
+            <div class="subtitle">
+                Explore the elements, compare classifications, and inspect scientific data.
+            </div>
+        </div>
+
+        <div class="pills">
+            <span class="pill">118 elements</span>
+            <span class="pill">18 groups</span>
+            <span class="pill">7 periods</span>
+        </div>
+
+    </div>
+
+
+    <!-- COLLAPSIBLE FILTERS -->
 
     <div class="controls">
 
-        <div class="search-box">
-            <input
-                id="searchInput"
-                type="text"
-                placeholder="Search by element name, symbol, or atomic number..."
-                autocomplete="off"
-            >
-        </div>
+        <!-- SEARCH AND TEMPERATURE -->
 
-        <select id="categoryFilter">
-            <option value="all">All Categories</option>
-        </select>
+        <details class="filter">
 
-        <select id="blockFilter">
-            <option value="all">All Blocks</option>
-            <option value="s">S-block</option>
-            <option value="p">P-block</option>
-            <option value="d">D-block</option>
-            <option value="f">F-block</option>
-        </select>
+            <summary>Search & Temperature</summary>
 
-        <select id="stateFilter">
-            <option value="all">All States</option>
-            <option value="Solid">Solid</option>
-            <option value="Liquid">Liquid</option>
-            <option value="Gas">Gas</option>
-            <option value="Unknown">Unknown</option>
-        </select>
+            <div class="filterbody">
 
-    </div>
-
-
-    <!-- PERIODIC TABLE -->
-
-    <div class="table-scroll">
-
-        <div id="group-labels"
-             class="periodic-grid"></div>
-
-        <div id="main-table"
-             class="periodic-grid"></div>
-
-        <div class="f-block">
-
-            <div class="series-label">LANTHANIDES</div>
-
-            <div id="lanthanides"
-                 class="periodic-grid"></div>
-
-            <div class="series-label">ACTINIDES</div>
-
-            <div id="actinides"
-                 class="periodic-grid"></div>
-
-        </div>
-
-    </div>
-
-
-    <!-- ELEMENT DETAILS -->
-
-    <div class="details-panel">
-
-        <div class="details-empty" id="detailsEmpty">
-            Select an element to explore its properties.
-        </div>
-
-        <div class="details-content" id="detailsContent">
-
-            <div class="details-top">
-
-                <div class="details-symbol" id="detailsSymbol">
-                    <strong id="detailsSymbolText"></strong>
-                    <span id="detailsNumber"></span>
+                <div class="field">
+                    <label>Find an element</label>
+                    <input
+                        id="search"
+                        type="search"
+                        placeholder="Name, symbol or atomic number"
+                    >
                 </div>
 
-                <div class="details-heading">
-                    <h2 id="detailsName"></h2>
-                    <p id="detailsCategory"></p>
+                <div class="field">
+
+                    <label>Temperature</label>
+
+                    <input
+                        id="temp"
+                        type="range"
+                        min="0"
+                        max="6000"
+                        step="1"
+                        value="298"
+                    >
+
+                    <div class="range-line">
+                        <span>0 K</span>
+                        <b id="tempout">298 K · 25 °C</b>
+                        <span>6000 K</span>
+                    </div>
+
+                </div>
+
+                <div class="muted">
+                    Phase changes update where melting and boiling data
+                    are available. Other elements retain standard-state
+                    information or show an uncertainty note.
                 </div>
 
             </div>
 
-            <div class="details-grid">
+        </details>
 
-                <div class="detail-item">
-                    <div class="detail-label">Atomic Number</div>
-                    <div class="detail-value" id="detailAtomicNumber"></div>
+
+        <!-- CLASSIFICATIONS -->
+
+        <details class="filter">
+
+            <summary>Classifications</summary>
+
+            <div class="filterbody">
+
+                <div class="field">
+
+                    <label>Primary chemical classification</label>
+
+                    <select id="primary">
+                        <option value="">All classifications</option>
+                        <option value="Metal">Metal</option>
+                        <option value="Nonmetal">Nonmetal</option>
+                        <option value="Metalloid">Metalloid</option>
+                        <option value="Unknown">Unknown</option>
+                    </select>
+
                 </div>
 
-                <div class="detail-item">
-                    <div class="detail-label">Atomic Mass</div>
-                    <div class="detail-value" id="detailMass"></div>
+                <div class="field">
+
+                    <label>
+                        Element families and additional classifications
+                    </label>
+
+                    <select id="families" multiple></select>
+
                 </div>
 
-                <div class="detail-item">
-                    <div class="detail-label">Period</div>
-                    <div class="detail-value" id="detailPeriod"></div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Group</div>
-                    <div class="detail-value" id="detailGroup"></div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Block</div>
-                    <div class="detail-value" id="detailBlock"></div>
-                </div>
-
-                <div class="detail-item">
-                    <div class="detail-label">Element Category</div>
-                    <div class="detail-value" id="detailCategory"></div>
+                <div class="muted">
+                    Multiple selected classifications use OR matching:
+                    an element is highlighted when it matches at least one.
                 </div>
 
             </div>
 
+        </details>
+
+
+        <!-- GROUPS, BLOCKS AND PERIODS -->
+
+        <details class="filter">
+
+            <summary>Groups, Blocks & Periods</summary>
+
+            <div class="filterbody">
+
+                <div class="field">
+                    <label>Periodic group</label>
+                    <select id="group">
+                        <option value="">All groups</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Block</label>
+                    <select id="block">
+                        <option value="">All blocks</option>
+                        <option value="s">S-block</option>
+                        <option value="p">P-block</option>
+                        <option value="d">D-block</option>
+                        <option value="f">F-block</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Period</label>
+                    <select id="period">
+                        <option value="">All periods</option>
+                    </select>
+                </div>
+
+            </div>
+
+        </details>
+
+
+        <!-- PHYSICAL STATE -->
+
+        <details class="filter">
+
+            <summary>Physical State</summary>
+
+            <div class="filterbody">
+
+                <div class="field">
+
+                    <label>State at selected temperature</label>
+
+                    <select id="state">
+                        <option value="">All states</option>
+                        <option>Solid</option>
+                        <option>Liquid</option>
+                        <option>Gas</option>
+                        <option>Unknown</option>
+                        <option>Not established for this temperature</option>
+                    </select>
+
+                </div>
+
+                <div class="muted">
+                    State information depends on available phase data.
+                </div>
+
+            </div>
+
+        </details>
+
+
+        <!-- DISPLAY AND RESET -->
+
+        <details class="filter">
+
+            <summary>Display & Reset</summary>
+
+            <div class="filterbody">
+
+                <div class="field">
+
+                    <label>Element tile colors</label>
+
+                    <select id="colorMode">
+                        <option value="family">Element family colors</option>
+                        <option value="block">Block colors</option>
+                    </select>
+
+                </div>
+
+                <div class="actions">
+                    <button class="smallbtn" id="clear">
+                        Clear all filters
+                    </button>
+
+                    <button class="smallbtn" id="closeFilters">
+                        Close dropdowns
+                    </button>
+                </div>
+
+            </div>
+
+        </details>
+
+
+        <!-- CLASSIFICATION LEGEND -->
+
+        <details class="filter">
+
+            <summary>Classification Color Key</summary>
+
+            <div class="filterbody">
+
+                <div class="legend" id="legend"></div>
+
+                <div class="muted">
+                    Colors show the primary displayed element family.
+                    Additional classifications can overlap.
+                </div>
+
+            </div>
+
+        </details>
+
+    </div>
+
+
+    <!-- MAIN PERIODIC TABLE -->
+
+    <div class="tablewrap">
+
+        <div class="tablegrid" id="main"></div>
+
+
+        <!-- LANTHANIDES -->
+
+        <div class="series">
+
+            <div class="series-title">
+                LANTHANIDES · 57–71
+            </div>
+
+            <div class="seriesgrid" id="lanth"></div>
+
+        </div>
+
+
+        <!-- ACTINIDES -->
+
+        <div class="series">
+
+            <div class="series-title">
+                ACTINIDES · 89–103
+            </div>
+
+            <div class="seriesgrid" id="act"></div>
+
+        </div>
+
+
+        <div class="table-note">
+            The two placeholders in groups 3 of periods 6 and 7
+            indicate the separate Lanthanide and Actinide rows.
         </div>
 
     </div>
 
 
-    <!-- LEGEND -->
+    <!-- SELECTED ELEMENT DETAILS -->
 
-    <div class="legend">
-
-        <div class="legend-title">ELEMENT CATEGORIES</div>
-
-        <div class="legend-items" id="legendItems"></div>
-
-    </div>
+    <div id="detail"></div>
 
 </div>
 
 
 <script>
 
-const elements = __ELEMENT_DATA__;
+const DATA = __DATA__;
+const COLORS = __COLORS__;
+const GROUPS = __GROUPS__;
 
-const categoryColors = __CATEGORY_COLORS__;
+const byNum = new Map(DATA.map(e => [e.number, e]));
 
-const mainTable = document.getElementById("main-table");
-const groupLabels = document.getElementById("group-labels");
+const families = document.getElementById("families");
+const groupSelect = document.getElementById("group");
+const periodSelect = document.getElementById("period");
 
-const lanthanidesContainer = document.getElementById("lanthanides");
-const actinidesContainer = document.getElementById("actinides");
-
-const searchInput = document.getElementById("searchInput");
-const categoryFilter = document.getElementById("categoryFilter");
-const blockFilter = document.getElementById("blockFilter");
-const stateFilter = document.getElementById("stateFilter");
-
-let selectedElement = null;
+let selected = null;
 
 
 /* =====================================================
-   ELEMENT HELPERS
+   POPULATE FILTER DROPDOWNS
 ===================================================== */
 
-function getElement(number) {
-    return elements.find(element => element.number === number);
+const allTags = [
+    ...new Set(
+        DATA.flatMap(e => e.classifications || [])
+    )
+].sort((a, b) => a.localeCompare(b));
+
+allTags.forEach(tag => {
+
+    const option = document.createElement("option");
+
+    option.value = tag;
+    option.textContent = tag;
+
+    families.appendChild(option);
+
+});
+
+
+for (let i = 1; i <= 18; i++) {
+
+    const option = document.createElement("option");
+
+    option.value = i;
+    option.textContent = `Group ${i} · ${GROUPS[i] || ""}`;
+
+    groupSelect.appendChild(option);
+
 }
 
 
-function getBlock(element) {
+for (let i = 1; i <= 7; i++) {
 
-    const number = element.number;
+    const option = document.createElement("option");
 
-    if ((number >= 57 && number <= 71) ||
-        (number >= 89 && number <= 103)) {
-        return "f";
-    }
+    option.value = i;
+    option.textContent = `Period ${i}`;
 
-    if ([2, 10, 18, 36, 54, 86, 118].includes(number)) {
-        return "p";
-    }
+    periodSelect.appendChild(option);
 
-    if (number <= 4 || number === 11 || number === 12 ||
-        number === 19 || number === 20 ||
-        number === 37 || number === 38 ||
-        number === 55 || number === 56 ||
-        number === 87 || number === 88) {
-        return "s";
-    }
-
-    if (number >= 21 && number <= 30 ||
-        number >= 39 && number <= 48 ||
-        number >= 72 && number <= 80 ||
-        number >= 104 && number <= 112) {
-        return "d";
-    }
-
-    return "p";
-}
-
-
-function getState(element) {
-
-    const number = element.number;
-
-    if ([1, 2, 7, 8, 9, 10, 17, 18, 36, 54, 86, 118].includes(number)) {
-        return "Gas";
-    }
-
-    if ([35, 80].includes(number)) {
-        return "Liquid";
-    }
-
-    if (number >= 1 && number <= 118) {
-        return "Solid";
-    }
-
-    return "Unknown";
-}
-
-
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
 }
 
 
@@ -932,389 +974,818 @@ function escapeHTML(value) {
    CREATE ELEMENT TILE
 ===================================================== */
 
-function createElementTile(element, extraClass = "") {
+function makeTile(element) {
 
     const button = document.createElement("button");
 
-    button.type = "button";
-    button.className = "element " + extraClass;
+    button.className = "element";
+    button.dataset.n = element.number;
 
-    button.dataset.number = element.number;
-    button.dataset.category = element.category;
-    button.dataset.block = getBlock(element);
-    button.dataset.state = getState(element);
-
-    button.style.background =
-        "linear-gradient(145deg, " + element.color + ", " +
-        adjustColor(element.color, -35) + ")";
+    button.style.setProperty("--c", element.color || "#64748b");
 
     button.innerHTML = `
-        <span class="atomic-number">${element.number}</span>
-        <span class="symbol">${escapeHTML(element.symbol)}</span>
-        <span class="element-name">${escapeHTML(element.name)}</span>
-        <span class="atomic-mass">${escapeHTML(element.mass)}</span>
+        <div class="num">${element.number}</div>
+        <div class="sym">${element.symbol}</div>
+        <div class="ename">${element.name}</div>
+        <div class="mass">${element.mass}</div>
     `;
 
+    button.title =
+        `${element.name} · ${element.symbol} · Atomic number ${element.number}`;
+
     button.addEventListener("click", () => {
-        selectElement(element);
+
+        selected = element.number;
+
+        render();
+        renderDetail();
+
     });
 
     return button;
-}
-
-
-function adjustColor(hex, amount) {
-
-    let color = hex.replace("#", "");
-
-    if (color.length !== 6) return hex;
-
-    let number = parseInt(color, 16);
-
-    let red = Math.max(0, Math.min(255, (number >> 16) + amount));
-    let green = Math.max(0, Math.min(255, ((number >> 8) & 255) + amount));
-    let blue = Math.max(0, Math.min(255, (number & 255) + amount));
-
-    return "#" +
-        (red << 16 | green << 8 | blue)
-        .toString(16)
-        .padStart(6, "0");
-}
-
-
-/* =====================================================
-   GROUP LABELS
-===================================================== */
-
-for (let group = 1; group <= 18; group++) {
-
-    const label = document.createElement("div");
-
-    label.className = "group-label";
-    label.textContent = group;
-
-    groupLabels.appendChild(label);
-}
-
-
-/* =====================================================
-   MAIN TABLE
-===================================================== */
-
-function renderMainTable() {
-
-    mainTable.innerHTML = "";
-
-    for (let period = 1; period <= 7; period++) {
-
-        for (let group = 1; group <= 18; group++) {
-
-            /*
-             * Lanthanide placeholder:
-             * Period 6, Group 3.
-             */
-
-            if (period === 6 && group === 3) {
-
-                const placeholder = document.createElement("div");
-
-                placeholder.className = "series-placeholder";
-
-                placeholder.innerHTML = `
-                    <span class="series-range">57–71</span>
-                    <span class="series-arrow">↓</span>
-                    <span class="series-name">LANTHANIDES</span>
-                `;
-
-                placeholder.addEventListener("click", () => {
-                    lanthanidesContainer.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center"
-                    });
-                });
-
-                mainTable.appendChild(placeholder);
-                continue;
-            }
-
-
-            /*
-             * Actinide placeholder:
-             * Period 7, Group 3.
-             */
-
-            if (period === 7 && group === 3) {
-
-                const placeholder = document.createElement("div");
-
-                placeholder.className = "series-placeholder";
-
-                placeholder.innerHTML = `
-                    <span class="series-range">89–103</span>
-                    <span class="series-arrow">↓</span>
-                    <span class="series-name">ACTINIDES</span>
-                `;
-
-                placeholder.addEventListener("click", () => {
-                    actinidesContainer.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center"
-                    });
-                });
-
-                mainTable.appendChild(placeholder);
-                continue;
-            }
-
-
-            const element = elements.find(item =>
-                item.period === period &&
-                item.group === group &&
-                item.number !== 57 &&
-                item.number !== 89
-            );
-
-            if (element) {
-                mainTable.appendChild(createElementTile(element));
-            } else {
-                const empty = document.createElement("div");
-                mainTable.appendChild(empty);
-            }
-
-        }
-
-    }
 
 }
 
 
 /* =====================================================
-   LANTHANIDES AND ACTINIDES
+   BUILD MAIN TABLE
 ===================================================== */
 
-function renderFBlock() {
+const main = document.getElementById("main");
 
-    lanthanidesContainer.innerHTML = "";
-    actinidesContainer.innerHTML = "";
 
-    for (let number = 57; number <= 71; number++) {
+// First row: group numbers.
+const emptyHeader = document.createElement("div");
+main.appendChild(emptyHeader);
 
-        const element = getElement(number);
+for (let g = 1; g <= 18; g++) {
 
-        if (element) {
-            lanthanidesContainer.appendChild(
-                createElementTile(element, "f-element")
-            );
-        } else {
-            lanthanidesContainer.appendChild(document.createElement("div"));
-        }
+    const header = document.createElement("div");
 
-    }
+    header.className = "groupnum";
+    header.textContent = g;
 
-    for (let number = 89; number <= 103; number++) {
-
-        const element = getElement(number);
-
-        if (element) {
-            actinidesContainer.appendChild(
-                createElementTile(element, "f-element")
-            );
-        } else {
-            actinidesContainer.appendChild(document.createElement("div"));
-        }
-
-    }
+    main.appendChild(header);
 
 }
 
 
-/* =====================================================
-   ELEMENT SELECTION
-===================================================== */
+// Seven periods.
+for (let p = 1; p <= 7; p++) {
 
-function selectElement(element) {
+    const periodNumber = document.createElement("div");
 
-    selectedElement = element;
+    periodNumber.className = "periodnum";
+    periodNumber.textContent = p;
 
-    document.querySelectorAll(".element").forEach(tile => {
-        tile.classList.remove("selected");
-    });
+    main.appendChild(periodNumber);
 
-    document.querySelectorAll(
-        '.element[data-number="' + element.number + '"]'
-    ).forEach(tile => {
-        tile.classList.add("selected");
-    });
 
-    document.getElementById("detailsEmpty").style.display = "none";
+    for (let g = 1; g <= 18; g++) {
 
-    const details = document.getElementById("detailsContent");
-
-    details.style.display = "block";
-
-    document.getElementById("detailsSymbol").style.background =
-        "linear-gradient(145deg, " + element.color + ", " +
-        adjustColor(element.color, -35) + ")";
-
-    document.getElementById("detailsSymbolText").textContent =
-        element.symbol;
-
-    document.getElementById("detailsNumber").textContent =
-        "Atomic number " + element.number;
-
-    document.getElementById("detailsName").textContent =
-        element.name;
-
-    document.getElementById("detailsCategory").textContent =
-        element.category;
-
-    document.getElementById("detailAtomicNumber").textContent =
-        element.number;
-
-    document.getElementById("detailMass").textContent =
-        element.mass || "Unknown";
-
-    document.getElementById("detailPeriod").textContent =
-        element.period || "Unknown";
-
-    document.getElementById("detailGroup").textContent =
-        element.group || (
-            getBlock(element) === "f" ? "F-block" : "Unknown"
+        let element = DATA.find(e =>
+            e.period === p &&
+            e.group === g &&
+            !(e.number >= 58 && e.number <= 71) &&
+            !(e.number >= 90 && e.number <= 103)
         );
 
-    document.getElementById("detailBlock").textContent =
-        getBlock(element).toUpperCase() + "-block";
 
-    document.getElementById("detailCategory").textContent =
-        element.category;
+        // Reserve the f-block insertion positions.
+        if (p === 6 && g === 3) {
+            element = null;
+        }
+
+        if (p === 7 && g === 3) {
+            element = null;
+        }
+
+
+        if (element) {
+
+            main.appendChild(makeTile(element));
+
+        } else if (
+            (p === 6 && g === 3) ||
+            (p === 7 && g === 3)
+        ) {
+
+            const placeholder = document.createElement("div");
+
+            placeholder.className = "placeholder";
+
+            placeholder.innerHTML =
+                p === 6
+                ? "<b>57–71 ↓</b> LANTHANIDES"
+                : "<b>89–103 ↓</b> ACTINIDES";
+
+            main.appendChild(placeholder);
+
+        } else {
+
+            const spacer = document.createElement("div");
+
+            main.appendChild(spacer);
+
+        }
+
+    }
 
 }
 
 
 /* =====================================================
-   FILTER OPTIONS
+   BUILD F-BLOCK ROWS
 ===================================================== */
 
-function populateCategoryFilter() {
+const lanth = document.getElementById("lanth");
+const act = document.getElementById("act");
 
-    const categories = [...new Set(
-        elements.map(element => element.category)
-    )].sort();
 
-    categories.forEach(category => {
+DATA
+    .filter(e => e.number >= 57 && e.number <= 71)
+    .forEach(e => lanth.appendChild(makeTile(e)));
 
-        const option = document.createElement("option");
 
-        option.value = category;
-        option.textContent = category;
+DATA
+    .filter(e => e.number >= 89 && e.number <= 103)
+    .forEach(e => act.appendChild(makeTile(e)));
 
-        categoryFilter.appendChild(option);
 
-    });
+/* =====================================================
+   COLOR LEGEND
+===================================================== */
+
+const legend = document.getElementById("legend");
+
+Object.entries(COLORS).forEach(([name, color]) => {
+
+    const item = document.createElement("div");
+
+    item.className = "legend-item";
+
+    item.innerHTML = `
+        <span class="swatch" style="background:${color}"></span>
+        ${name}
+    `;
+
+    legend.appendChild(item);
+
+});
+
+
+/* =====================================================
+   PHYSICAL STATE AT TEMPERATURE
+===================================================== */
+
+function stateAt(element, temperature) {
+
+    const melting = element.melting_k;
+    const boiling = element.boiling_k;
+
+    if (
+        melting !== null &&
+        melting !== undefined &&
+        boiling !== null &&
+        boiling !== undefined
+    ) {
+
+        if (temperature < melting) {
+            return "Solid";
+        }
+
+        if (temperature < boiling) {
+            return "Liquid";
+        }
+
+        return "Gas";
+
+    }
+
+
+    if (Math.abs(temperature - 298.15) < 1) {
+
+        return element.state || "Unknown";
+
+    }
+
+
+    if (element.state === "Unknown") {
+        return "Unknown";
+    }
+
+    return "Not established for this temperature";
 
 }
 
 
 /* =====================================================
-   FILTERING
+   GET ACTIVE FILTERS
 ===================================================== */
 
-function applyFilters() {
+function filters() {
 
-    const search = searchInput.value.toLowerCase().trim();
-    const category = categoryFilter.value;
-    const block = blockFilter.value;
-    const state = stateFilter.value;
+    return {
 
-    document.querySelectorAll(".element").forEach(tile => {
+        q: document
+            .getElementById("search")
+            .value
+            .trim()
+            .toLowerCase(),
 
-        const number = tile.dataset.number;
-        const element = getElement(Number(number));
+        primary: document
+            .getElementById("primary")
+            .value,
 
-        if (!element) return;
+        families: [
+            ...families.selectedOptions
+        ].map(option => option.value),
 
-        const matchesSearch =
-            !search ||
-            element.name.toLowerCase().includes(search) ||
-            element.symbol.toLowerCase().includes(search) ||
-            String(element.number).includes(search);
+        group: groupSelect.value,
 
-        const matchesCategory =
-            category === "all" ||
-            element.category === category;
+        block: document
+            .getElementById("block")
+            .value,
 
-        const matchesBlock =
-            block === "all" ||
-            getBlock(element) === block;
+        period: periodSelect.value,
 
-        const matchesState =
-            state === "all" ||
-            getState(element) === state;
+        state: document
+            .getElementById("state")
+            .value,
 
-        const matches =
-            matchesSearch &&
-            matchesCategory &&
-            matchesBlock &&
-            matchesState;
+        temperature: Number(
+            document.getElementById("temp").value
+        )
 
-        tile.classList.toggle("dimmed", !matches);
-
-    });
+    };
 
 }
-
-
-searchInput.addEventListener("input", applyFilters);
-categoryFilter.addEventListener("change", applyFilters);
-blockFilter.addEventListener("change", applyFilters);
-stateFilter.addEventListener("change", applyFilters);
 
 
 /* =====================================================
-   CATEGORY LEGEND
+   CHECK ELEMENT FILTER MATCH
 ===================================================== */
 
-function renderLegend() {
+function matches(element, filter) {
 
-    const legend = document.getElementById("legendItems");
+    if (
+        filter.q &&
+        !(
+            `${element.name} ${element.symbol} ${element.number}`
+            .toLowerCase()
+            .includes(filter.q)
+        )
+    ) {
+        return false;
+    }
 
-    const categories = [...new Set(
-        elements.map(element => element.category)
-    )].sort();
 
-    legend.innerHTML = "";
+    if (
+        filter.primary &&
+        element.primary_classification !== filter.primary
+    ) {
+        return false;
+    }
 
-    categories.forEach(category => {
 
-        const item = document.createElement("div");
+    if (
+        filter.families.length &&
+        !filter.families.some(tag =>
+            (element.classifications || []).includes(tag)
+        )
+    ) {
+        return false;
+    }
 
-        item.className = "legend-item";
 
-        const color = categoryColors[category] ||
-            elements.find(element => element.category === category)?.color ||
-            "#64748b";
+    if (
+        filter.group &&
+        String(element.group) !== filter.group
+    ) {
+        return false;
+    }
 
-        item.innerHTML = `
-            <span class="legend-color"
-                  style="background:${color}"></span>
-            <span>${escapeHTML(category)}</span>
-        `;
 
-        legend.appendChild(item);
+    if (
+        filter.block &&
+        element.block !== filter.block
+    ) {
+        return false;
+    }
+
+
+    if (
+        filter.period &&
+        String(element.period) !== filter.period
+    ) {
+        return false;
+    }
+
+
+    if (
+        filter.state &&
+        stateAt(element, filter.temperature) !== filter.state
+    ) {
+        return false;
+    }
+
+
+    return true;
+
+}
+
+
+/* =====================================================
+   UPDATE TABLE HIGHLIGHTS
+===================================================== */
+
+function applyHighlights() {
+
+    const filter = filters();
+
+    const hasFilter = Boolean(
+        filter.q ||
+        filter.primary ||
+        filter.families.length ||
+        filter.group ||
+        filter.block ||
+        filter.period ||
+        filter.state
+    );
+
+
+    document.querySelectorAll(".element").forEach(button => {
+
+        const element = byNum.get(
+            Number(button.dataset.n)
+        );
+
+        button.classList.toggle(
+            "dim",
+            hasFilter && !matches(element, filter)
+        );
+
+        button.classList.toggle(
+            "selected",
+            selected === element.number
+        );
 
     });
 
+
+    const celsius = (
+        filter.temperature - 273.15
+    ).toFixed(1);
+
+    document.getElementById("tempout").textContent =
+        `${filter.temperature} K · ${celsius} °C`;
+
 }
+
+
+/* =====================================================
+   FORMAT MISSING VALUES
+===================================================== */
+
+function fmt(value, unit = "") {
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        return "Not available";
+    }
+
+    return `${value}${unit}`;
+
+}
+
+
+/* =====================================================
+   ELEMENT INFORMATION PANEL
+===================================================== */
+
+function renderDetail() {
+
+    const root = document.getElementById("detail");
+
+
+    // No selected element: keep the panel hidden.
+    if (selected === null) {
+
+        root.innerHTML = "";
+
+        return;
+
+    }
+
+
+    const element = byNum.get(selected);
+
+    const temperature = Number(
+        document.getElementById("temp").value
+    );
+
+    const state = stateAt(element, temperature);
+
+
+    const tags = (
+        element.classifications || []
+    ).map(tag => `
+        <span class="tag">${tag}</span>
+    `).join("");
+
+
+    const density = element.density === null
+        ? null
+        : `${element.density} ${element.density_unit || "g/cm³"}`;
+
+
+    const ionisation = element.ionisation_energy === null
+        ? null
+        : `${element.ionisation_energy} kJ/mol`;
+
+
+    const melting = element.melting_k === null
+        ? null
+        : `${element.melting_k} K`;
+
+
+    const boiling = element.boiling_k === null
+        ? null
+        : `${element.boiling_k} K`;
+
+
+    root.innerHTML = `
+
+        <div class="detail" style="--c:${element.color}">
+
+            <div class="detailhead">
+
+                <div class="big-symbol">
+
+                    <span>${element.number}</span>
+
+                    <strong>${element.symbol}</strong>
+
+                    <span>${element.mass} u</span>
+
+                </div>
+
+
+                <div>
+
+                    <div class="detail-title">
+                        ${element.name}
+                    </div>
+
+                    <div class="detail-meta">
+                        Atomic number ${element.number}
+                        · Group ${element.group}
+                        · Period ${element.period}
+                        · ${element.block.toUpperCase()}-block
+                    </div>
+
+                    <div class="tags">
+                        ${tags}
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="detailbody">
+
+
+                <!-- GENERAL PROPERTIES -->
+
+                <div class="sectiontitle">
+                    General Properties
+                </div>
+
+                <div class="cards">
+
+                    <div class="info">
+                        <div class="label">Atomic mass</div>
+                        <div class="value">
+                            ${element.mass} u
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">
+                            Physical state · ${temperature} K
+                        </div>
+                        <div class="value">
+                            ${state}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Element family</div>
+                        <div class="value">
+                            ${element.category}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Group family</div>
+                        <div class="value">
+                            ${element.group_family}
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- SCIENTIFIC PROPERTIES -->
+
+                <div class="sectiontitle">
+                    Scientific Properties
+                </div>
+
+                <div class="cards">
+
+                    <div class="info">
+                        <div class="label">
+                            Electron configuration
+                        </div>
+                        <div class="value">
+                            ${fmt(element.electron_configuration)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Density</div>
+                        <div class="value">
+                            ${fmt(density)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">
+                            First ionisation energy
+                        </div>
+                        <div class="value">
+                            ${fmt(ionisation)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Key isotopes</div>
+                        <div class="value">
+                            ${fmt(element.isotopes)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Melting point</div>
+                        <div class="value">
+                            ${fmt(melting)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Boiling point</div>
+                        <div class="value">
+                            ${fmt(boiling)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Supply risk</div>
+                        <div class="value">
+                            ${fmt(element.supply_risk)}
+                        </div>
+                    </div>
+
+                    <div class="info">
+                        <div class="label">Radioactivity</div>
+                        <div class="value">
+                            ${
+                                element.radioactive
+                                ? "No stable isotopes"
+                                : "At least one stable isotope"
+                            }
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- USES -->
+
+                <div class="sectiontitle">
+                    Uses & Applications
+                </div>
+
+                <div class="textcard">
+                    ${fmt(element.uses)}
+                </div>
+
+
+                <!-- DISCOVERY -->
+
+                <div class="sectiontitle">
+                    Discovery & History
+                </div>
+
+                <div class="textcard">
+                    ${
+                        element.discovery
+                        ? element.discovery
+                        : "Not available in the current local reference dataset."
+                    }
+                </div>
+
+
+                <!-- CLASSIFICATION NOTES -->
+
+                <div class="sectiontitle">
+                    Classification Notes
+                </div>
+
+                <div class="textcard">
+                    Element classifications can overlap.
+                    Some labels, including metalloid boundaries,
+                    group 3 membership and rare-earth definitions,
+                    depend on the convention used.
+
+                    "Synthetic or predominantly synthetic" is a broad
+                    occurrence label and does not mean that every atom
+                    of the element has only been made artificially.
+                </div>
+
+
+                <div class="muted" style="margin-top:10px">
+                    Missing measurements are shown as "Not available".
+                    Density units depend on the reference data.
+                    Ionisation energy is expressed in kJ/mol.
+                </div>
+
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   TILE COLOR MODES
+===================================================== */
+
+const BLOCK_COLORS = {
+    s: "#d69b67",
+    p: "#65aaa7",
+    d: "#719dcc",
+    f: "#c184a6"
+};
+
+
+document.getElementById("colorMode").addEventListener(
+    "change",
+    () => {
+
+        const mode = document.getElementById("colorMode").value;
+
+        document.querySelectorAll(".element").forEach(button => {
+
+            const element = byNum.get(
+                Number(button.dataset.n)
+            );
+
+            button.style.setProperty(
+                "--c",
+                mode === "block"
+                    ? BLOCK_COLORS[element.block]
+                    : element.color
+            );
+
+        });
+
+        if (selected !== null) {
+            renderDetail();
+        }
+
+    }
+);
+
+
+/* =====================================================
+   FILTER EVENTS
+===================================================== */
+
+[
+    "search",
+    "primary",
+    "group",
+    "block",
+    "period",
+    "state",
+    "families",
+    "temp"
+].forEach(id => {
+
+    document.getElementById(id).addEventListener(
+        "input",
+        () => {
+
+            applyHighlights();
+
+            if (selected !== null) {
+                renderDetail();
+            }
+
+        }
+    );
+
+});
+
+
+/* =====================================================
+   CLEAR FILTERS
+===================================================== */
+
+document.getElementById("clear").addEventListener(
+    "click",
+    () => {
+
+        [
+            "search",
+            "primary",
+            "group",
+            "block",
+            "period",
+            "state"
+        ].forEach(id => {
+
+            document.getElementById(id).value = "";
+
+        });
+
+
+        [...families.options].forEach(option => {
+            option.selected = false;
+        });
+
+
+        document.getElementById("temp").value = 298;
+
+        document.getElementById("colorMode").value = "family";
+
+
+        document.querySelectorAll(".element").forEach(button => {
+
+            const element = byNum.get(
+                Number(button.dataset.n)
+            );
+
+            button.style.setProperty("--c", element.color);
+
+        });
+
+
+        applyHighlights();
+
+        if (selected !== null) {
+            renderDetail();
+        }
+
+    }
+);
+
+
+/* =====================================================
+   CLOSE ALL FILTER DROPDOWNS
+===================================================== */
+
+document.getElementById("closeFilters").addEventListener(
+    "click",
+    () => {
+
+        document.querySelectorAll(".filter").forEach(item => {
+            item.open = false;
+        });
+
+    }
+);
 
 
 /* =====================================================
    INITIALIZE
 ===================================================== */
 
-populateCategoryFilter();
-renderMainTable();
-renderFBlock();
-renderLegend();
+function render() {
+    applyHighlights();
+}
+
+render();
+renderDetail();
 
 </script>
 
@@ -1324,17 +1795,14 @@ renderLegend();
 
 
 # =========================================================
-# INJECT DATA
+# INSERT DATA
 # =========================================================
 
-HTML = HTML.replace(
-    "__ELEMENT_DATA__",
-    ELEMENT_JSON
-)
-
-HTML = HTML.replace(
-    "__CATEGORY_COLORS__",
-    json.dumps(dict(CATEGORY_COLORS), ensure_ascii=False)
+HTML = (
+    HTML
+    .replace("__DATA__", DATA_JSON)
+    .replace("__COLORS__", COLORS_JSON)
+    .replace("__GROUPS__", GROUPS_JSON)
 )
 
 
@@ -1344,6 +1812,6 @@ HTML = HTML.replace(
 
 components.html(
     HTML,
-    height=1450,
+    height=1850,
     scrolling=False
 )
