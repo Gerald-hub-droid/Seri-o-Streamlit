@@ -31,6 +31,7 @@ inside the app (``core.element_data``), when Streamlit runs it directly, or on i
 from __future__ import annotations
 
 import csv
+import html as _html
 import importlib
 import io
 import math
@@ -447,8 +448,17 @@ def popup_facts(element: Dict[str, Any], mode: str, kelvin: float) -> Dict[str, 
     }
 
 
-def grid_payload(picks: Dict[str, Any]) -> Dict[str, Any]:
-    """JSON-safe description of the grid, handed to the component's JavaScript."""
+def grid_cells(picks: Dict[str, Any]) -> Dict[str, Any]:
+    """The grid as data: one entry per RSC layout row, in the site's DOM order.
+
+    >>> cells = grid_cells({"selected": 26, "temperature": 298.0})
+    >>> len(cells["rows"]), len(cells["rows"][0]["cells"]), len(cells["heads"])
+    (9, 18, 18)
+    >>> [c["z"] for c in cells["rows"][7]["cells"] if c][:1]
+    [58]
+    >>> [row["gap"] for row in cells["rows"]]
+    [False, False, False, False, False, False, False, True, False]
+    """
     mode = colour_mode(picks)
     kelvin = float(picks.get("temperature", 298.0))
     bright = filter_targets(picks)
@@ -483,46 +493,151 @@ def grid_payload(picks: Dict[str, Any]) -> Dict[str, Any]:
         "rows": rows,
         "heads": [{"n": head["n"], "tip": head["tip"]} for head in GROUP_HEADS],
         "selected": selected,
+    }
+
+
+def grid_html(cells: Dict[str, Any], interactive: bool = True) -> str:
+    """The grid as markup, in the site's exact table shape.
+
+    ``interactive`` adds the attributes the component's JavaScript clicks on; the static
+    fallback renders the same string without them (and with browser tooltips instead).
+
+    >>> cells = grid_cells({"selected": 26, "temperature": 298.0})
+    >>> page = grid_html(cells)
+    >>> (page.count("<div class='ptx-row'>"), page.count("class='ptx-cell tile"),
+    ...  page.count("class='ptx-blank'"), page.count("ptx-gnum"))
+    (9, 118, 44, 18)
+    >>> "data-z='26'" in page, "data-z" in grid_html(cells, interactive=False)
+    (True, False)
+    >>> grid_html(grid_cells({"selected": 92, "temperature": 298.0})).count("ptx-cell tile sel")
+    1
+    >>> "class='ptx-card'" in grid_html(cells), "class='ptx-card'" in grid_html(cells, False)
+    (True, False)
+    """
+    out = ["<div class='ptx-wrap'>"]
+    out.append(
+        "<div class='ptx-head'>"
+        + "".join(
+            "<div class='ptx-gnum' title='{}'>{}</div>".format(
+                _attr(head["tip"]), head["n"]
+            )
+            for head in cells["heads"]
+        )
+        + "</div>"
+    )
+
+    for row in cells["rows"]:
+        if row["gap"]:
+            out.append("<div class='ptx-gap'></div>")
+        cells_html = []
+        for cell in row["cells"]:
+            if cell is None:
+                cells_html.append("<div class='ptx-blank'></div>")
+                continue
+            name = "ptx-cell tile"
+            if cell["dim"]:
+                name += " dim"
+            if cell["sel"]:
+                name += " sel"
+            handle = " data-z='{}' tabindex='0' role='button'".format(cell["z"]) if interactive else ""
+            cells_html.append(
+                "<div class='{name}'{handle} title='{tip}'>".format(
+                    name=name, handle=handle, tip=_attr(cell["tip"])
+                )
+                + "<span class='ptx-sym'>{}</span>".format(_attr(cell["sym"]))
+                + "<span class='ptx-no'>{}</span>".format(cell["z"])
+                + "</div>"
+            )
+        out.append("<div class='ptx-row'>" + "".join(cells_html) + "</div>")
+
+    out.append("<div class='ptx-hint'></div>")
+
+    if interactive:
+        out.append(
+            "<div class='ptx-card'>"
+            "<div class='ptx-card-head'>"
+            "<div class='ptx-card-tile'><b></b><i></i></div>"
+            "<div class='ptx-card-words'><b></b><em></em></div>"
+            "<span class='ptx-x' title='Close'>&#215;</span>"
+            "</div>"
+            "<div class='ptx-card-body'>"
+            "<table class='ptx-card-facts'><tbody></tbody></table>"
+            "<div class='ptx-card-meta'></div>"
+            "</div>"
+            "<div class='ptx-risk'></div>"
+            "</div>"
+        )
+    out.append("</div>")
+    return "".join(out)
+
+
+def grid_payload(picks: Dict[str, Any]) -> Dict[str, Any]:
+    """Everything one grid render needs: the markup plus the popup's data.
+
+    >>> payload = grid_payload({"selected": 26, "temperature": 298.0})
+    >>> payload["selected"], len(payload["facts"])
+    (26, 118)
+    >>> payload["html"].count("class='ptx-cell tile")
+    118
+    >>> fact = payload["facts"]["26"]
+    >>> fact["name"], fact["c"], round(fact["risk"], 1)
+    ('Iron', '#5BC2E7', 5.2)
+    >>> [row["label"] for row in fact["rows"]]
+    ['Key isotopes', 'Electron configuration', 'Density (g cm⁻³)', '1st ionisation energy']
+    """
+    mode = colour_mode(picks)
+    kelvin = float(picks.get("temperature", 298.0))
+    cells = grid_cells(picks)
+    return {
+        "html": grid_html(cells, interactive=True),
+        "selected": cells["selected"],
+        "risk_max": 12,
         "facts": {
             str(element["number"]): popup_facts(element, mode, kelvin)
             for element in ed.ELEMENTS
         },
-        "risk_max": 12,
     }
 
-
-# -----------------------------------------------------------------------------------------
-# CSS + the interactive grid component
-# -----------------------------------------------------------------------------------------
 def _resolve(text: str) -> str:
+    """Fill the ``@@TOKEN@@`` placeholders in a CSS block with this app's theme."""
     values = theme()
     for key, value in values.items():
         text = text.replace("@@" + key.upper() + "@@", value)
     return text.replace("@@FONTS@@", FONTS)
 
 
+def _attr(text: Any) -> str:
+    """Escape a value going into an HTML attribute or text node.
+
+    >>> _attr("Iron <b> & 'quote'")
+    'Iron &lt;b&gt; &amp; &#x27;quote&#x27;'
+    """
+    return _html.escape("" if text is None else str(text), quote=True)
+
+
 _GRID_CSS = """
+.ptx-root { display: block; }
 .ptx-wrap { position: relative; font-family: @@FONTS@@; color: @@TEXT@@; }
 .ptx-head, .ptx-row { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; }
-.ptx-head { margin-bottom: 3px; }
-.ptx-row + .ptx-row { margin-top: 3px; }
-.ptx-gap { height: 14px; }
-.ptx-gnum { text-align: center; font-size: clamp(8px, 0.62vw, 12px); color: @@MUTED@@; }
+.ptx-head { margin-bottom: 4px; }
+.ptx-gap { height: 13px; }
+.ptx-blank { aspect-ratio: 50 / 48; }
+.ptx-gnum { text-align: center; font-size: clamp(8px, 0.62vw, 11.5px); color: @@MUTED@@;
+  letter-spacing: .02em; padding-bottom: 1px; }
 .ptx-cell { aspect-ratio: 50 / 48; border-radius: 3px; position: relative; }
-.ptx-cell.blank { background: transparent; }
-.ptx-cell.tile { cursor: pointer; border: 1px solid rgba(8, 14, 26, .55); user-select: none;
+.ptx-cell.tile { cursor: pointer; border: 1px solid rgba(6, 12, 24, .5); user-select: none;
   background: linear-gradient(178deg, var(--lt) 0%, var(--c) 13%, var(--c) 76%, var(--dk) 88%, var(--dk) 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-  transition: opacity .14s ease, transform .14s ease, box-shadow .14s ease; }
-.ptx-cell.tile:hover { transform: translateY(-2px); z-index: 8;
-  box-shadow: 0 6px 16px rgba(2, 6, 23, .55), 0 0 0 1px @@ACCENT@@; }
+  transition: opacity .14s ease, transform .14s ease, box-shadow .14s ease, filter .14s ease; }
+.ptx-cell.tile:hover { transform: translateY(-2px); z-index: 8; filter: brightness(1.06);
+  box-shadow: 0 6px 16px rgba(2, 6, 23, .6), 0 0 0 1px @@ACCENT@@; }
 .ptx-cell.tile:focus-visible { outline: 2px solid @@ACCENT@@; outline-offset: 1px; z-index: 8; }
 .ptx-cell.tile.sel { box-shadow: 0 0 0 2px @@ACCENT2@@, 0 0 16px rgba(125, 211, 252, .45); z-index: 7; }
 .ptx-sym { font-size: clamp(11px, 1.28vw, 22px); font-weight: 700; line-height: 1;
   margin-top: clamp(4px, 0.55vw, 12px); color: #06101e; }
 .ptx-no { font-size: clamp(7.5px, 0.72vw, 13px); line-height: 1; color: #ffffff; margin-top: auto;
   margin-bottom: clamp(2px, 0.3vw, 5px); font-weight: 500; text-shadow: 0 1px 1px rgba(2, 6, 23, .4); }
-.ptx-cell.tile.dim { opacity: .16; filter: grayscale(.7); }
+.ptx-cell.tile.dim { opacity: .15; filter: grayscale(.72); }
 .ptx-cell.tile.dim:hover, .ptx-cell.tile.dim.sel { opacity: 1; filter: none; }
 
 .ptx-hint { position: fixed; z-index: 95; pointer-events: none; opacity: 0; transition: opacity .1s ease;
@@ -531,113 +646,103 @@ _GRID_CSS = """
 .ptx-hint.on { opacity: 1; }
 .ptx-hint b { color: @@ACCENT2@@; }
 
-/* the site's in-table popup, drawn where the tile was clicked */
-.ptx-card { position: absolute; z-index: 40; display: none; width: 500px; max-width: 92%;
-  border-radius: 10px; overflow: hidden; border: 1px solid @@LINE@@; background: @@PANEL@@;
-  box-shadow: 0 18px 44px rgba(2, 6, 23, .72); font-size: 12px; }
+/* the site's popup, drawn inside the table where the tile was clicked */
+.ptx-card { position: absolute; z-index: 40; display: none; width: 486px; max-width: 94%;
+  border-radius: 11px; overflow: hidden; border: 1px solid @@LINE@@; background: @@PANEL@@;
+  box-shadow: 0 18px 44px rgba(2, 6, 23, .74); font-size: 12px; }
 .ptx-card.on { display: block; }
-.ptx-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 10px 6px 14px; color: #ffffff; }
-.ptx-card-head b { font-size: clamp(17px, 1.5vw, 26px); font-weight: 700; line-height: 1.15;
-  text-shadow: 0 1px 2px rgba(2, 6, 23, .45); }
-.ptx-card-head em { font-style: normal; font-size: 11px; opacity: .92; }
-.ptx-x { border: 1px solid rgba(255, 255, 255, .55); background: rgba(2, 6, 23, .22); color: #fff;
-  width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%;
+.ptx-card-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 13px;
+  color: #ffffff; }
+.ptx-card-words { display: grid; min-width: 0; line-height: 1.25; }
+.ptx-card-words b { font-size: clamp(17px, 1.5vw, 25px); font-weight: 700; letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, .4); }
+.ptx-card-words em { font-style: normal; font-size: 11px; opacity: .93; }
+.ptx-x { margin-left: auto; border: 1px solid rgba(255, 255, 255, .5); background: rgba(2, 6, 23, .2);
+  color: #fff; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%;
   cursor: pointer; font-size: 12px; flex: 0 0 auto; }
 .ptx-x:hover { background: rgba(2, 6, 23, .45); }
-.ptx-card-body { display: flex; gap: 10px; padding: 8px 10px 6px; align-items: flex-start; }
-.ptx-card-tile { flex: 0 0 62px; aspect-ratio: 50 / 48; border-radius: 4px; text-align: center;
-  border: 1px solid rgba(8, 14, 26, .5);
+.ptx-card-body { display: flex; gap: 12px; padding: 10px 12px 6px; align-items: flex-start; }
+.ptx-card-tile { flex: 0 0 58px; aspect-ratio: 50 / 48; border-radius: 4px; text-align: center;
+  border: 1px solid rgba(6, 12, 24, .5);
   background: linear-gradient(178deg, var(--lt) 0%, var(--c) 13%, var(--c) 76%, var(--dk) 88%, var(--dk) 100%); }
-.ptx-card-tile b { display: block; font-size: 19px; color: #06101e; line-height: 1.1; padding-top: 5px; }
-.ptx-card-tile i { display: block; font-style: normal; font-size: 11px; color: #fff; padding-top: 2px; }
+.ptx-card-tile b { display: block; font-size: 18px; color: #06101e; line-height: 1.1; padding-top: 5px; }
+.ptx-card-tile i { display: block; font-style: normal; font-size: 10.5px; color: #fff; padding-top: 2px; }
 .ptx-card-facts { flex: 1 1 auto; min-width: 0; border-collapse: collapse; }
-.ptx-card-facts td { padding: 3px 4px; border-bottom: 1px solid rgba(148, 163, 184, .14);
+.ptx-card-facts td { padding: 3px 4px; border-bottom: 1px solid rgba(148, 163, 184, .13);
   vertical-align: top; }
-.ptx-card-facts td.k { color: @@MUTED@@; width: 47%; }
+.ptx-card-facts td.k { color: @@MUTED@@; width: 46%; font-size: 11.5px; }
 .ptx-card-facts td.v { color: @@TEXT@@; }
 .ptx-card-facts tr:last-child td { border-bottom: none; }
-.ptx-card-meta { flex: 0 0 96px; text-align: right; color: @@MUTED@@; font-size: 11px; line-height: 1.5; }
-.ptx-card-meta b { display: block; color: @@TEXT@@; font-size: 12.5px; }
-.ptx-risk { padding: 0 10px 9px; }
-.ptx-risk-row { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: @@MUTED@@; }
-.ptx-risk-track { flex: 1 1 auto; height: 7px; border-radius: 5px; overflow: hidden;
+.ptx-card-meta { flex: 0 0 84px; text-align: right; color: @@MUTED@@; font-size: 10.5px; line-height: 1.5; }
+.ptx-card-meta b { display: block; color: @@TEXT@@; font-size: 12px; font-weight: 600; }
+.ptx-risk { padding: 0 12px 10px; }
+.ptx-risk-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px;
+  border-top: 1px solid rgba(148, 163, 184, .13); padding-top: 7px; }
+.ptx-risk-row .k { color: @@MUTED@@; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.ptx-risk-row .val { color: @@TEXT@@; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ptx-risk-track { flex: 1 1 auto; height: 6px; border-radius: 4px; overflow: hidden;
   background: linear-gradient(90deg, #4FB477, #E0A32E 55%, #E05252); }
-.ptx-risk-mark { width: 2px; height: 11px; background: @@TEXT@@; border-radius: 1px; }
+.ptx-risk-mark { width: 2px; height: 10px; background: @@TEXT@@; border-radius: 1px; }
 """
 
 _GRID_JS = """
 export default function (component) {
   const { data, setTriggerValue, parentElement } = component;
 
-  // Streamlit re-runs this effect inside the SAME host element on every re-run, so any grid
-  // drawn by a previous run has to be removed first or the table stacks up tile-for-tile.
-  parentElement.querySelectorAll('[data-ptx-grid]').forEach((stale) => stale.remove());
+  /* One grid, always.
+     Streamlit re-runs this effect on every rerun (a tile click is a rerun), and the host
+     element survives, so the grid is drawn into a single child node whose contents are
+     REPLACED rather than appended. Two guards, either of which is enough:
+       1. reuse the first child of the host, never add a second one;
+       2. assign innerHTML, which throws away whatever the previous run drew. */
+  let root = parentElement.firstElementChild;
+  if (!root) {
+    root = document.createElement('div');
+    root.className = 'ptx-root';
+    parentElement.appendChild(root);
+  }
+  root.innerHTML = data.html;
 
-  const wrap = document.createElement('div');
-  wrap.className = 'ptx-wrap';
-  wrap.setAttribute('data-ptx-grid', '');
+  // Belt and braces: if an earlier run left a grid in some other host node (a re-keyed or
+  // duplicated element), take it out, so the page can only ever show one table.
+  document.querySelectorAll('.ptx-wrap').forEach((stray) => {
+    if (!root.contains(stray)) { stray.remove(); }
+  });
 
-  const hint = document.createElement('div');
-  hint.className = 'ptx-hint';
-  wrap.appendChild(hint);
+  const wrap = root.querySelector('.ptx-wrap');
+  if (!wrap) { return () => { root.innerHTML = ''; }; }
+  const card = root.querySelector('.ptx-card');
+  const hint = root.querySelector('.ptx-hint');
 
-  /* ---------- the popup card ---------- */
-  const card = document.createElement('div');
-  card.className = 'ptx-card';
-  const head = document.createElement('div');
-  head.className = 'ptx-card-head';
-  const headText = document.createElement('div');
-  const headName = document.createElement('b');
-  const headSub = document.createElement('em');
-  headText.appendChild(headName);
-  headText.appendChild(document.createElement('br'));
-  headText.appendChild(headSub);
-  const close = document.createElement('span');
-  close.className = 'ptx-x';
-  close.textContent = '\\u00d7';
-  close.title = 'Close';
-  head.appendChild(headText);
-  head.appendChild(close);
-  card.appendChild(head);
-
-  const body = document.createElement('div');
-  body.className = 'ptx-card-body';
-  const tile = document.createElement('div');
-  tile.className = 'ptx-card-tile';
-  const tileSym = document.createElement('b');
-  const tileNo = document.createElement('i');
-  tile.appendChild(tileSym);
-  tile.appendChild(tileNo);
-  const facts = document.createElement('table');
-  facts.className = 'ptx-card-facts';
-  const factsBody = document.createElement('tbody');
-  facts.appendChild(factsBody);
-  const meta = document.createElement('div');
-  meta.className = 'ptx-card-meta';
-  body.appendChild(tile);
-  body.appendChild(facts);
-  body.appendChild(meta);
-  card.appendChild(body);
-
-  const riskBox = document.createElement('div');
-  riskBox.className = 'ptx-risk';
-  card.appendChild(riskBox);
-  wrap.appendChild(card);
+  /* ---------- the popup card, filled from the payload ---------- */
+  const tile = card.querySelector('.ptx-card-tile');
+  const tileSym = tile.querySelector('b');
+  const tileNo = tile.querySelector('i');
+  const words = card.querySelector('.ptx-card-words');
+  const cardName = words.querySelector('b');
+  const cardSub = words.querySelector('em');
+  const close = card.querySelector('.ptx-x');
+  const factsBody = card.querySelector('.ptx-card-facts').querySelector('tbody');
+  const metaBox = card.querySelector('.ptx-card-meta');
+  const riskBox = card.querySelector('.ptx-risk');
 
   const hideCard = () => { card.classList.remove('on'); };
+
   const showCard = (f, node) => {
-    if (!f) { return; }
-    head.style.background = 'linear-gradient(120deg, ' + f.dk + ', ' + f.c + ')';
-    headName.textContent = f.name;
-    headSub.textContent = 'atomic number ' + f.z + '  ·  ' + f.cat;
-    tile.style.setProperty('--c', f.c);
-    tile.style.setProperty('--lt', f.lt);
-    tile.style.setProperty('--dk', f.dk);
+    if (!f) { hideCard(); return; }
+    const style = tile.style;
+    style.setProperty('--c', f.c);
+    style.setProperty('--lt', f.lt);
+    style.setProperty('--dk', f.dk);
+    card.querySelector('.ptx-card-head').style.background =
+      'linear-gradient(115deg, ' + f.dk + ', ' + f.c + ')';
     tileSym.textContent = f.sym;
     tileNo.textContent = f.z;
+    cardName.textContent = f.name;
+    cardSub.textContent = 'atomic number ' + f.z + '  ·  ' + f.cat;
+
     factsBody.textContent = '';
-    f.rows.forEach((row) => {
+    (f.rows || []).forEach((row) => {
       const tr = document.createElement('tr');
       const k = document.createElement('td');
       k.className = 'k';
@@ -649,49 +754,49 @@ export default function (component) {
       tr.appendChild(v);
       factsBody.appendChild(tr);
     });
-    meta.textContent = '';
-    [['Mass', f.mass + ' u'], ['State', f.phase], ['Class', f.cat]].forEach((pair) => {
-      const span = document.createElement('div');
+
+    metaBox.textContent = '';
+    [['Mass', f.mass + ' u'], ['State', f.phase]].forEach((pair) => {
+      const line = document.createElement('div');
+      line.appendChild(document.createTextNode(pair[0]));
+      line.appendChild(document.createElement('br'));
       const strong = document.createElement('b');
       strong.textContent = pair[1];
-      span.appendChild(document.createTextNode(pair[0]));
-      span.appendChild(document.createElement('br'));
-      span.appendChild(strong);
-      meta.appendChild(span);
+      line.appendChild(strong);
+      metaBox.appendChild(line);
     });
+
     riskBox.textContent = '';
     if (f.risk !== null && f.risk !== undefined) {
-      const line = document.createElement('div');
-      line.className = 'ptx-risk-row';
-      const low = document.createElement('span');
-      low.textContent = 'low';
+      const row = document.createElement('div');
+      row.className = 'ptx-risk-row';
+      const key = document.createElement('span');
+      key.className = 'k';
+      key.textContent = 'Supply risk';
       const track = document.createElement('div');
       track.className = 'ptx-risk-track';
       track.style.position = 'relative';
       const mark = document.createElement('div');
       mark.className = 'ptx-risk-mark';
       mark.style.position = 'absolute';
-      mark.style.left = Math.max(0, Math.min(100, (f.risk / (data.risk_max || 12)) * 100)) + '%';
       mark.style.top = '-2px';
+      mark.style.left = Math.max(0, Math.min(100, (f.risk / (data.risk_max || 12)) * 100)) + '%';
       track.appendChild(mark);
-      const hi = document.createElement('span');
-      hi.textContent = 'high';
-      const label = document.createElement('span');
-      label.textContent = 'supply risk ' + f.risk;
-      label.style.color = '@@TEXT@@';
-      line.appendChild(low);
-      line.appendChild(track);
-      line.appendChild(hi);
-      line.appendChild(label);
-      riskBox.appendChild(line);
+      const val = document.createElement('span');
+      val.className = 'val';
+      val.textContent = f.risk + ' / ' + (data.risk_max || 12);
+      row.appendChild(key);
+      row.appendChild(track);
+      row.appendChild(val);
+      riskBox.appendChild(row);
     }
-    card.classList.add('on');
 
-    const gridW = wrap.clientWidth;
-    const cardW = Math.min(card.offsetWidth || 500, gridW);
+    card.classList.add('on');
+    const gridWidth = wrap.clientWidth || wrap.getBoundingClientRect().width;
+    const cardWidth = Math.min(card.offsetWidth || 486, gridWidth);
     let left = node.offsetLeft + node.offsetWidth + 10;
-    if (left + cardW > gridW - 4) { left = node.offsetLeft - cardW - 10; }
-    if (left < 4) { left = Math.max(4, (gridW - cardW) / 2); }
+    if (left + cardWidth > gridWidth - 4) { left = node.offsetLeft - cardWidth - 10; }
+    if (left < 4) { left = Math.max(4, (gridWidth - cardWidth) / 2); }
     let top = node.offsetTop - 6;
     const maxTop = Math.max(4, wrap.scrollHeight - card.offsetHeight - 6);
     if (top > maxTop) { top = maxTop; }
@@ -699,93 +804,49 @@ export default function (component) {
     card.style.top = top + 'px';
   };
 
-  close.addEventListener('click', (event) => { event.stopPropagation(); hideCard(); });
-
-  /* ---------- the grid ---------- */
-  const header = document.createElement('div');
-  header.className = 'ptx-head';
-  (data.heads || []).forEach((item) => {
-    const cell = document.createElement('div');
-    cell.className = 'ptx-gnum';
-    cell.textContent = item.n;
-    cell.title = item.tip;
-    header.appendChild(cell);
-  });
-  wrap.appendChild(header);
-
-  const byZ = {};
-  const pick = (node, z) => {
-    wrap.querySelectorAll('.ptx-cell.sel').forEach((old) => old.classList.remove('sel'));
-    node.classList.add('sel');
-    showCard(data.facts[String(z)], node);
-    setTriggerValue('picked', String(z));
+  const positionHint = (node) => {
+    const box = node.getBoundingClientRect();
+    hint.style.left = Math.max(4, box.left + box.width / 2 - 70) + 'px';
+    hint.style.top = (box.bottom + 6) + 'px';
   };
 
-  (data.rows || []).forEach((row) => {
-    if (row.gap) {
-      const spacer = document.createElement('div');
-      spacer.className = 'ptx-gap';
-      wrap.appendChild(spacer);
-    }
-    const line = document.createElement('div');
-    line.className = 'ptx-row';
-    row.cells.forEach((cell) => {
-      const node = document.createElement('div');
-      if (!cell) {
-        node.className = 'ptx-cell blank';
-        line.appendChild(node);
-        return;
-      }
-      node.className = 'ptx-cell tile' + (cell.dim ? ' dim' : '') + (cell.sel ? ' sel' : '');
-      node.setAttribute('tabindex', '0');
-      node.setAttribute('role', 'button');
-      node.setAttribute('aria-label', cell.tip);
-      node.style.setProperty('--c', cell.c);
-      node.style.setProperty('--lt', cell.lt);
-      node.style.setProperty('--dk', cell.dk);
-      const sym = document.createElement('span');
-      sym.className = 'ptx-sym';
-      sym.textContent = cell.sym;
-      const num = document.createElement('span');
-      num.className = 'ptx-no';
-      num.textContent = cell.z;
-      node.appendChild(sym);
-      node.appendChild(num);
-      byZ[cell.z] = node;
-      node.addEventListener('click', () => pick(node, cell.z));
-      node.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(node, cell.z); }
-        if (event.key === 'Escape') { hideCard(); }
-      });
-      node.addEventListener('mouseenter', () => {
-        const parts = String(cell.tip).split(' \\u00b7 ');
-        hint.textContent = '';
-        const strong = document.createElement('b');
-        strong.textContent = parts[0];
-        hint.appendChild(strong);
-        hint.appendChild(document.createTextNode('  ' + parts.slice(1).join(' · ')));
-        const box = node.getBoundingClientRect();
-        hint.style.left = Math.max(4, box.left + box.width / 2 - 70) + 'px';
-        hint.style.top = (box.bottom + 6) + 'px';
-        hint.classList.add('on');
-      });
-      node.addEventListener('mouseleave', () => hint.classList.remove('on'));
-      line.appendChild(node);
+  /* ---------- wiring: the markup already exists, so this only attaches behaviour ---------- */
+  const tiles = root.querySelectorAll('.ptx-cell.tile');
+  const pick = (node) => {
+    tiles.forEach((other) => other.classList.remove('sel'));
+    node.classList.add('sel');
+    showCard(data.facts[node.getAttribute('data-z')], node);
+    setTriggerValue('picked', node.getAttribute('data-z'));
+  };
+
+  tiles.forEach((node) => {
+    node.addEventListener('click', () => pick(node));
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(node); }
     });
-    wrap.appendChild(line);
+    node.addEventListener('mouseenter', () => {
+      hint.textContent = node.getAttribute('title') || '';
+      positionHint(node);
+      hint.classList.add('on');
+    });
+    node.addEventListener('mouseleave', () => hint.classList.remove('on'));
   });
 
-  parentElement.appendChild(wrap);
+  close.addEventListener('click', (event) => { event.stopPropagation(); hideCard(); });
+  close.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); hideCard(); }
+  });
+  const onKey = (event) => { if (event.key === 'Escape') { hideCard(); hint.classList.remove('on'); } };
+  document.addEventListener('keydown', onKey);
 
-  // keep the popup open across re-runs (filters, colour mode, temperature)
-  const remembered = byZ[data.selected];
-  if (remembered) { showCard(data.facts[String(data.selected)], remembered); }
-  else { hideCard(); }
+  // re-open the popup for the selected element: it survives filters, colour mode, temperature
+  const chosen = root.querySelector("[data-z='" + data.selected + "']");
+  if (chosen) { showCard(data.facts[String(data.selected)], chosen); } else { hideCard(); }
 
-  // unmount: take the whole grid with it, so a later run can never leave a second copy behind
   return () => {
+    document.removeEventListener('keydown', onKey);
     hint.classList.remove('on');
-    wrap.remove();
+    root.innerHTML = '';
   };
 }
 """
@@ -803,10 +864,12 @@ _PAGE_CSS = """
 .ptx .ptx-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .ptx .ptx-badge { font-size: .68rem; padding: 3px 9px; border: 1px solid @@LINE@@; border-radius: 999px;
   color: @@TEXT@@; background: linear-gradient(120deg, @@CARD@@, @@CARD2@@); }
-.ptx .ptx-src { color: @@MUTED@@; font-size: .7rem; }
-.ptx .ptx-legend { display: flex; flex-wrap: wrap; gap: 4px 13px; }
-.ptx .ptx-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; color: @@TEXT@@; }
-.ptx .ptx-legend i { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .32); }
+.ptx .ptx-src { color: @@MUTED@@; font-size: .71rem; line-height: 1.45; max-width: 62ch; }
+.ptx .ptx-src b { color: @@TEXT@@; font-weight: 600; }
+.ptx .ptx-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: center; }
+.ptx .ptx-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: .68rem;
+  color: @@TEXT@@; white-space: nowrap; }
+.ptx .ptx-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .3); }
 .ptx .ptx-line { color: @@MUTED@@; font-size: .74rem; margin: .12rem 0; }
 .ptx .ptx-facts { font-size: .74rem; border-collapse: collapse; width: 100%; }
 .ptx .ptx-facts th, .ptx .ptx-facts td { text-align: left; padding: .18rem .5rem;
@@ -837,7 +900,12 @@ _PAGE_CSS = """
 .ptx blockquote { font-size: .78rem; }
 .ptx small { font-size: .7rem; }
 
+.ptx .ptx-flabel { font-size: .69rem; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: @@MUTED@@; margin: 0 0 .06rem; line-height: 1.15; }
+
 /* ---- the app's widgets on this page only ---- */
+.st-key-pt_shell [data-testid="stVerticalBlock"] { gap: .62rem; }
+.st-key-pt_bar > div { gap: .5rem !important; }
 .st-key-pt_bar label p, .st-key-pt_jump label p { font-size: .69rem !important; font-weight: 600;
   letter-spacing: .05em; text-transform: uppercase; color: @@MUTED@@; margin-bottom: .06rem; }
 .st-key-pt_bar div[data-baseweb="select"] > div, .st-key-pt_jump div[data-baseweb="select"] > div {
@@ -846,14 +914,17 @@ _PAGE_CSS = """
 .st-key-pt_bar div[data-baseweb="input"] > div { background: rgba(2, 6, 23, .55); border-color: @@LINE@@;
   border-radius: 9px; min-height: 32px; }
 .st-key-pt_bar .stSlider { padding-top: 0; }
-.st-key-pt_bar > div { gap: .55rem !important; }
+
 .st-key-pt_bar [data-testid="stVerticalBlockBorderWrapper"] > div { padding: .55rem .85rem .15rem; }
 .st-key-pt_card [data-testid="stVerticalBlockBorderWrapper"] > div { padding: .6rem .9rem; }
 .st-key-pt_card [data-testid="stTabs"] button { padding: .3rem .66rem; font-size: .75rem; min-height: 0; }
 .st-key-pt_card [data-testid="stTabs"] [data-baseweb="tab-highlight"] { background-color: @@ACCENT@@; }
 .st-key-pt_tab [data-testid="stTabs"] button { padding: .28rem .64rem; font-size: .75rem; min-height: 0; }
 .st-key-pt_tab [data-testid="stTabs"] [data-baseweb="tab-highlight"] { background-color: @@ACCENT@@; }
-.st-key-pt_reset button, .st-key-pt_export button { font-size: .74rem; padding: .2rem .65rem; min-height: 0;
+.st-key-pt_reset button { font-size: .74rem; padding: 0 .6rem; min-height: 32px; height: 32px;
+  border-color: @@LINE@@; background: rgba(2, 6, 23, .55); }
+.st-key-pt_reset button:hover { border-color: @@ACCENT@@; color: @@TEXT@@; }
+.st-key-pt_export button { font-size: .74rem; padding: .2rem .65rem; min-height: 0;
   border-color: @@LINE@@; }
 """
 
@@ -897,14 +968,28 @@ def supports_grid_component() -> bool:
 
 @st.cache_resource(show_spinner=False)
 def grid_component():
-    """Register the grid component once per session (re-registering warns)."""
+    """Register the grid component once per session (re-registering warns).
+
+    The component's own HTML is a single empty host div. Streamlit owns that node, so the
+    table can only ever exist inside it — the JavaScript cannot leave a second copy of the
+    grid anywhere else on the page.
+    """
     return st.components.v2.component(
-        "serino_periodic_grid", html="", css=grid_css(), js=grid_js()
+        "serino_periodic_grid",
+        html="<div class='ptx-root'></div>",
+        css=grid_css(),
+        js=grid_js(),
     )
 
 
 def render_grid_component(payload: Dict[str, Any]) -> Optional[int]:
-    """Mount the grid; return the atomic number clicked during this run, else None."""
+    """Mount the grid; return the atomic number clicked during this run, else None.
+
+    Guarded so that a run which somehow reaches this twice still draws exactly one table.
+    """
+    if st.session_state.get("_ptx_mounted"):
+        return None
+    st.session_state["_ptx_mounted"] = True
     mounted = grid_component()(
         data=payload,
         key="pt_grid",
@@ -919,51 +1004,25 @@ def render_grid_component(payload: Dict[str, Any]) -> Optional[int]:
         return None
 
 
-def render_grid_static(payload: Dict[str, Any]) -> None:
-    """Fallback grid when the Streamlit build has no inline components.
+def render_grid_static(picks: Dict[str, Any]) -> None:
+    """Fallback grid for Streamlit builds without inline components.
 
-    Same geometry and colours, the same in-table card (rendered by Streamlit below the grid
-    instead of pinned inside it), and no links — so still nothing that reloads the app.
+    The exact same markup as the live grid, minus the click attributes, so the geometry and
+    colours are identical; the browser supplies the tooltips and the element card is drawn by
+    Streamlit underneath. Still no links, so nothing reloads.
     """
-    head = "".join(
-        f"<div style='font-size:11px;color:#94a3b8;text-align:center'>{item['n']}</div>"
-        for item in payload["heads"]
-    )
-    rows = []
-    for row in payload["rows"]:
-        cells = []
-        for cell in row["cells"]:
-            if cell is None:
-                cells.append("<div></div>")
-                continue
-            ring = "box-shadow:0 0 0 2px #7dd3fc;" if cell["sel"] else ""
-            cells.append(
-                "<div title='" + str(cell["tip"]).replace("'", "") + "'"
-                " style='aspect-ratio:50/48;border-radius:3px;border:1px solid rgba(8,14,26,.55);"
-                "display:flex;flex-direction:column;align-items:center;justify-content:flex-start;"
-                "opacity:" + ("1" if not cell["dim"] else "0.16") + ";font-weight:700;color:#06101e;"
-                "background:linear-gradient(178deg," + cell["lt"] + " 0%," + cell["c"] + " 13%,"
-                + cell["c"] + " 76%," + cell["dk"] + " 88%," + cell["dk"] + " 100%);" + ring + "'>"
-                + f"<span style='font-size:15px;margin-top:5px'>{cell['sym']}</span>"
-                + f"<span style='margin-top:auto;margin-bottom:4px;font-size:10px;color:#fff;"
-                f"font-weight:500'>{cell['z']}</span></div>"
-            )
-        gap = "margin-top:14px;" if row["gap"] else ""
-        rows.append(
-            "<div style='display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;"
-            + gap + "'>" + "".join(cells) + "</div>"
-        )
     st.markdown(
-        "<div class='ptx'><div style='display:grid;gap:3px'>" + head + "".join(rows) + "</div>"
-        "<div class='ptx-line'>No inline components in this Streamlit build, so the tiles are "
-        "not clickable — use “Jump to element”. Nothing here navigates, so the app never "
-        "reloads.</div></div>",
+        "<div class='ptx'>" + grid_html(grid_cells(picks), interactive=False) + "</div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<div class='ptx'><div class='ptx-line'>This Streamlit build has no inline components, so "
+        "the tiles are not clickable — use “Jump to element” instead. The card below is the same "
+        "information.</div></div>",
         unsafe_allow_html=True,
     )
 
 
-# -----------------------------------------------------------------------------------------
-# small HTML builders
 # -----------------------------------------------------------------------------------------
 def _cell(value: Any) -> str:
     text = "" if value is None else str(value)
@@ -1597,10 +1656,11 @@ def render_periodic_table(
     picks.setdefault("colour", scheme)
     picks.setdefault("selected", selected)
     picks.setdefault("temperature", kelvin)
+    st.session_state.pop("_ptx_mounted", None)  # one grid per script run
     payload = grid_payload(picks)
     clicked = render_grid_component(payload) if supports_grid_component() else None
     if not supports_grid_component():
-        render_grid_static(payload)
+        render_grid_static(picks)
     st.markdown(_legend_html(colour_mode(picks)), unsafe_allow_html=True)
     _highlight_line(picks)
     return clicked
@@ -1608,6 +1668,7 @@ def render_periodic_table(
 
 def main() -> None:
     """Draw the periodic-table page."""
+    st.session_state.pop("_ptx_mounted", None)  # one grid per script run
     st.markdown(periodic_table_css(), unsafe_allow_html=True)
 
     with st.container(key="pt_shell"):
@@ -1617,15 +1678,14 @@ def main() -> None:
         with note:
             st.markdown(
                 "<div class='ptx'><div class='ptx-strip' style='justify-content:flex-end'>"
-                "<span class='ptx-badge'>118 elements</span>"
-                "<span class='ptx-badge'>65 fields each</span>"
-                "<span class='ptx-badge'>RSC layout &amp; colours</span>"
-                "<span class='ptx-src'>data: periodic-table.rsc.org</span></div></div>",
+                "<span class='ptx-src'>Layout, class colours, tiles and popup of "
+                "<b>periodic-table.rsc.org</b> — 118 elements, 65 fields each. Click a tile: "
+                "its card opens inside the table, the page never reloads.</span></div></div>",
                 unsafe_allow_html=True,
             )
 
         with st.container(border=True, key="pt_bar"):
-            bar = st.columns([1.6, 1.45, 1.1, 0.85, 0.75, 1.0, 0.95, 1.25])
+            bar = st.columns([1.45, 1.35, 1.05, 0.8, 0.68, 0.9, 0.88, 1.15, 0.72])
             picks: Dict[str, Any] = {}
             picks["search"] = bar[0].text_input(
                 "Search", key="pt_search", placeholder="name, symbol, number or property…"
@@ -1654,8 +1714,10 @@ def main() -> None:
                 key="pt_kelvin",
                 help="Drives the phase colour mode, the card's state line and the popup.",
             )
-            reset_col, _spacer = st.columns([0.18, 0.82])
-            reset_col.button("Reset filters", key="pt_reset", on_click=_reset_filters)
+            # the reset control shares the bar row; the label keeps its top edge in line with
+            # the dropdowns above it
+            bar[8].markdown("<div class='ptx-flabel'>Clear</div>", unsafe_allow_html=True)
+            bar[8].button("Reset filters", key="pt_reset", on_click=_reset_filters)
 
         picks["temperature"] = float(picks["temperature"])
         picks["selected"] = int(st.session_state.get("pt_element", 26))
@@ -1665,7 +1727,7 @@ def main() -> None:
         if supports_grid_component():
             clicked = render_grid_component(payload)
         else:
-            render_grid_static(payload)
+            render_grid_static(picks)
         if clicked:
             # a tile click: no navigation, just an in-place re-run. The popup is already open
             # client-side; mirror the choice into state and onto the jump dropdown.
@@ -1713,3 +1775,4 @@ def main() -> None:
 
 if __name__ in ("__main__", "__builtin__"):
     main()
+
