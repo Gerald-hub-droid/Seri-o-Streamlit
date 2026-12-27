@@ -315,10 +315,10 @@ const detailRoot = document.getElementById("detail");
 let selected = null;
 const BLOCK_COLORS = { s: "#d69b67", p: "#65aaa7", d: "#719dcc", f: "#c184a6" };
 const PHASE_COLORS = {
-    Solid: "#bce7f4",
-    Liquid: "#3d9bd2",
-    Gas: "#a4d94f",
-    Unknown: "#b7b7b7"
+    Solid: "#88bfd4",
+    Liquid: "#3f8db8",
+    Gas: "#81b43c",
+    Unknown: "#9199a3"
 };
 
 function addOption(select, value, label) {
