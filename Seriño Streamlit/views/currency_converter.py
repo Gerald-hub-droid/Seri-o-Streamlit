@@ -10,8 +10,14 @@ def swap_currencies():
     st.session_state.cc_from, st.session_state.cc_to = st.session_state.cc_to, st.session_state.cc_from
 
 
-setup_page('currency', 'Currency Converter', 'Convert between 15 major currencies using reference exchange rates.', '💱',
-           pills=['15 currencies', 'Hourly cached rates', 'Swap'])
+setup_page(
+    'currency',
+    'Currency Converter',
+    'Convert between 15 major currencies using reference exchange rates.',
+    '💱',
+    header=False,
+    pills=['15 currencies', 'Hourly cached rates', 'Swap'],
+)
 
 names = list(CURRENCIES)
 st.session_state.setdefault('cc_from', names[0])
