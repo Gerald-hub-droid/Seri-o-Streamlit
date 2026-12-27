@@ -8,7 +8,7 @@ import streamlit as st
 
 from core.assistant import open_assistant
 from core.chess_data import GLOSSARY, OPENING_GROUPS
-from core.ui import greeting, setup_page
+from core.ui import PAGE_STORIES, greeting, setup_page
 
 
 setup_page(
@@ -160,6 +160,16 @@ HOME_CSS = """
     max-width: 640px;
 }
 
+.home-story {
+    max-width: 660px;
+    margin: 0 0 20px;
+    padding-left: 12px;
+    border-left: 2px solid #67e8f9;
+    color: #e0f2fe;
+    font-size: .92rem;
+    line-height: 1.55;
+}
+
 .band-label {
     font-size: .8rem;
     font-weight: 700;
@@ -309,7 +319,8 @@ with st.container(key="band_hero"):
         '<h1 class="home-title">Welcome to The Engineer\'s Hub</h1>'
         f'<p class="home-sub">{greeting()}! Engineering tools, '
         'scientific references, a chess corner, a Pokédex, '
-        'and a helpful assistant, all in one place.</p>',
+        'and a helpful assistant, all in one place.</p>'
+        f'<p class="home-story">{PAGE_STORIES["home"][1]}</p>',
         unsafe_allow_html=True,
     )
 
