@@ -17,9 +17,55 @@ THEMES = {
     'unit': ('#06b6d4', '#3b82f6'),
     'currency': ('#22c55e', '#06b6d4'),
     'bmi': ('#f97316', '#ef4444'),
+    'periodic_table': ('#a78bfa', '#22d3ee'),
+    'flags': ('#f43f5e', '#f59e0b'),
     'chess': ('#f59e0b', '#b45309'),
     'pokemon': ('#ef4444', '#f59e0b'),
+    'sudoku': ('#8b7cf6', '#40c9a2'),
     'profile': ('#10b981', '#3b82f6'),
+}
+
+PAGE_STORIES = {
+    'home': (
+        'THE ENGINEER\'S HUB',
+        'A curious mind needs room to roam: discover practical tools, new ideas, and fresh ways to learn.',
+    ),
+    'unit': (
+        'THE MEASUREMENT LAB',
+        'Every great design begins with a number that makes sense.',
+    ),
+    'currency': (
+        'THE GLOBAL EXCHANGE',
+        'Follow value across borders, one clear conversion at a time.',
+    ),
+    'bmi': (
+        'YOUR WELLNESS SNAPSHOT',
+        'Put the numbers in context, then use them as a starting point.',
+    ),
+    'periodic_table': (
+        'THE ELEMENTAL ATLAS',
+        'Meet the building blocks of matter and uncover what makes each one unique.',
+    ),
+    'flags': (
+        'A WORLD OF STORIES',
+        'Travel from country to country through the colors and symbols on every flag.',
+    ),
+    'chess': (
+        'THE STRATEGY ROOM',
+        'From the first opening move to the final checkmate, every choice tells a story.',
+    ),
+    'pokemon': (
+        'THE FIELD RESEARCH JOURNAL',
+        'Step into the tall grass and discover the remarkable worlds behind every species.',
+    ),
+    'sudoku': (
+        'THE LOGIC LAB',
+        'A quiet grid, nine numbers, and a satisfying story hidden in every deduction.',
+    ),
+    'profile': (
+        'THE PERSON BEHIND THE PROJECT',
+        'Every tool starts with curiosity. Here is a little of the journey behind this one.',
+    ),
 }
 
 
@@ -53,25 +99,31 @@ html, body, .stApp {
 }
 
 .hero-band {
+    position: relative;
     margin-left: calc(50% - 50vw);
     width: 100vw;
     margin-top: -24px;
     margin-bottom: var(--space-lg);
-    padding: 24px 0 54px;
+    padding: 24px 0 58px;
     background:
-        linear-gradient(120deg, rgba(var(--accent-rgb), 0.62), rgba(var(--accent2-rgb), 0.26)),
+        radial-gradient(circle at 84% 18%, rgba(var(--accent2-rgb), 0.4), transparent 27%),
+        linear-gradient(120deg, rgba(var(--accent-rgb), 0.7), rgba(var(--accent2-rgb), 0.24)),
         #0f172a;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%);
 }
 
 .hb-inner {
     max-width: 1180px;
-    min-height: 148px;
+    min-height: 174px;
     margin: 0 auto;
-    padding: 22px 24px 12px;
+    padding: 22px 24px 20px;
     display: flex;
     align-items: center;
     gap: 18px;
+}
+
+.hb-copy {
+    min-width: 0;
 }
 
 .hb-icon {
@@ -91,16 +143,34 @@ html, body, .stApp {
 .hb-inner h1 {
     margin: 0;
     padding: 0;
-    font-size: 2rem;
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
     font-weight: 800;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.035em;
     color: #fff;
 }
 
-.hb-inner p {
+.hb-kicker {
+    margin-bottom: 5px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+.hb-inner .hb-subtitle {
     margin: 4px 0 0;
     color: #dbe7ff;
     font-size: 1rem;
+}
+
+.hb-story {
+    max-width: 760px;
+    margin-top: 11px;
+    padding-left: 11px;
+    border-left: 2px solid var(--accent2);
+    color: #f1f5f9;
+    font-size: 0.88rem;
+    line-height: 1.5;
 }
 
 .hb-inner .pills {
@@ -117,6 +187,31 @@ html, body, .stApp {
     color: #e2e8f0;
     background: rgba(2, 6, 23, 0.32);
     border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+div[data-testid="stMarkdown"] div[style*="#263d83"] {
+    background: linear-gradient(120deg, var(--accent), var(--accent2)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 14px 36px rgba(var(--accent-rgb), 0.2);
+}
+
+div[data-testid="stMarkdown"] div[style*="#263d83"]::before {
+    content: "THE LOGIC LAB  ·  9 × 9";
+    display: block;
+    margin-bottom: 10px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+div[data-testid="stMarkdown"] div[style*="#263d83"]::after {
+    content: "A quiet grid, nine numbers, and a satisfying story hidden in every deduction.";
+    display: block;
+    margin-top: 12px;
+    color: #e8e6ff;
+    font-size: 0.9rem;
+    line-height: 1.55;
 }
 
 [data-testid="stMetric"] {
@@ -451,18 +546,25 @@ def setup_page(
         f"--accent-rgb:{_rgb(accent)};--accent2-rgb:{_rgb(accent2)};}}</style>"
     )
 
-    if not header:
+    if not header or theme == 'sudoku':
         return
 
     pill_html = ''.join(
         f'<span class="pill">{html.escape(p)}</span>'
         for p in pills
     )
+    kicker, story = PAGE_STORIES.get(
+        theme,
+        ('THE ENGINEER\'S HUB', subtitle),
+    )
 
     st.markdown(
         '<div class="hero-band"><div class="hb-inner">'
         f'<div class="hb-icon">{html.escape(icon)}</div>'
-        f'<div><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}</p>'
+        f'<div class="hb-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
+        f'<h1>{html.escape(title)}</h1>'
+        f'<p class="hb-subtitle">{html.escape(subtitle)}</p>'
+        f'<div class="hb-story">{html.escape(story)}</div>'
         f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}'
         '</div></div></div>',
         unsafe_allow_html=True,
