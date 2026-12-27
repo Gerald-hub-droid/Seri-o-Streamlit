@@ -593,5 +593,4 @@ HTML = (
     .replace("__GROUPS__", GROUPS_JSON)
 )
 
-st.space(100)
-components.html(HTML, height=2050, scrolling=True)
+components.html(HTML, height=1850, scrolling=True)
