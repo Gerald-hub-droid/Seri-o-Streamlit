@@ -1,5 +1,5 @@
 
-"""Home: a scrolling overview made of full-width angled bands."""
+"""Home: a welcoming dashboard for the Engineer's Hub."""
 
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -82,108 +82,83 @@ INTERESTS = [
 # ============================================================
 
 HOME_CSS = """
-/* Full-width stacked angled bands */
+/* A calm, connected dashboard in the app's navy and violet palette. */
 
 [class*="st-key-band_"] {
-    margin-left: calc(50% - 50vw);
-    width: 100vw !important;
-    max-width: none !important;
     position: relative;
-    padding-left: max(24px, calc(50vw - 590px + 24px)) !important;
-    padding-right: max(24px, calc(50vw - 590px + 24px)) !important;
+    margin: 0 0 18px;
+    padding: 26px !important;
+    border: 1px solid #263657;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #111c33, #0f172a);
+    box-shadow: 0 12px 30px rgba(2, 6, 23, .22);
 }
 
 .st-key-band_hero {
-    margin-top: 0;
-    z-index: 5;
-    padding-top: 44px !important;
-    padding-bottom: 96px !important;
+    padding: 30px !important;
+    border-color: rgba(103, 232, 249, .22);
     background:
-        radial-gradient(circle at 85% 40%, transparent 0 50px, rgba(103,232,249,.2) 51px 52px, transparent 53px 72px, rgba(103,232,249,.12) 73px 74px, transparent 75px),
-        linear-gradient(120deg, #1e40af 0%, #0e7490 100%);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), 0 100%);
+        radial-gradient(ellipse at 85% 10%, rgba(34, 211, 238, .13), transparent 38%),
+        radial-gradient(ellipse at 5% 100%, rgba(167, 139, 250, .15), transparent 46%),
+        linear-gradient(135deg, #111c33, #172747);
 }
 
-.st-key-band_tools {
-    margin-top: calc(-32px - 1rem);
-    z-index: 4;
-    padding-top: 64px !important;
-    padding-bottom: 96px !important;
-    background: linear-gradient(120deg, #0b3b33 0%, #0f5132 100%);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 32px));
-}
-
-.st-key-band_reference {
-    margin-top: calc(-32px - 1rem);
-    z-index: 3;
-    padding-top: 64px !important;
-    padding-bottom: 96px !important;
-    background: linear-gradient(120deg, #31245f 0%, #263b75 100%);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), 0 100%);
-}
-
-.st-key-band_interests {
-    margin-top: calc(-32px - 1rem);
-    z-index: 2;
-    padding-top: 64px !important;
-    padding-bottom: 96px !important;
-    background: linear-gradient(120deg, #4a2f0b 0%, #5b1f1f 100%);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 32px));
-}
-
-.st-key-band_help {
-    margin-top: calc(-32px - 1rem);
-    z-index: 1;
-    padding-top: 64px !important;
-    padding-bottom: 80px !important;
-    background: #131d36;
-}
-
-.site-footer {
-    margin-top: -50px !important;
-}
-
-/* Typography */
+.st-key-band_tools { border-color: rgba(34, 211, 238, .18); }
+.st-key-band_reference { border-color: rgba(167, 139, 250, .24); }
+.st-key-band_interests { border-color: rgba(245, 158, 11, .18); }
+.st-key-band_help { background: linear-gradient(145deg, #111c33, #151d38); }
 
 .home-sub {
-    margin: 8px 0 18px;
-    color: #dbe7ff;
-    font-size: 1.08rem;
-    max-width: 640px;
+    margin: 8px 0 22px;
+    color: #cbd5e1;
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 680px;
 }
 
 .band-label {
-    font-size: .8rem;
+    color: #a5b4fc;
+    font-size: .72rem;
     font-weight: 700;
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: rgba(255,255,255,.7);
-    margin: 0;
+    margin: 0 0 5px;
 }
 
 .band-title {
-    margin: 2px 0 14px;
-    font-size: 1.7rem;
+    margin: 0 0 17px;
+    font-size: 1.45rem;
     font-weight: 800;
     color: #fff;
+    letter-spacing: -.025em;
 }
 
 /* Cards and tiles */
 
 [class*="st-key-card_"] {
-    background: rgba(2, 6, 23, 0.5) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    border-radius: 16px;
+    background: rgba(8, 15, 30, .48) !important;
+    border: 1px solid rgba(148, 163, 184, .2) !important;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, .14);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+[class*="st-key-card_"]:hover {
+    transform: translateY(-3px);
+    border-color: rgba(103, 232, 249, .4) !important;
+    box-shadow: 0 14px 28px rgba(2, 6, 23, .28);
 }
 
 [class*="st-key-band_"] [data-testid="stMetric"] {
-    background: rgba(2, 6, 23, 0.45);
-    border: 1px solid rgba(255,255,255,.2);
-    border-left: 4px solid #38bdf8;
+    height: 100%;
+    padding: 12px 14px;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 12px;
+    background: rgba(8, 15, 30, .42);
 }
 
 .st-key-clock [data-testid="stMetricValue"] {
-    font-size: 1.45rem;
+    font-size: 1.3rem;
     white-space: nowrap;
 }
 
@@ -194,39 +169,45 @@ HOME_CSS = """
     width: 42px;
     background: var(--c);
     border-radius: 10px;
-    margin-bottom: 15px;
+    margin-bottom: 13px;
 }
 
 .hub-card-icon {
-    font-size: 2rem;
-    margin-bottom: 8px;
+    font-size: 1.8rem;
+    margin-bottom: 6px;
 }
 
 .hub-card-title {
     color: #fff;
-    font-size: 1.12rem;
+    font-size: 1.04rem;
     font-weight: 800;
     margin-bottom: 7px;
 }
 
 .hub-card-text {
-    color: rgba(255,255,255,.76);
+    color: #b8c4d8;
     font-size: .9rem;
     line-height: 1.55;
-    min-height: 66px;
+    min-height: 72px;
 }
 
 /* Reference card */
 
 .st-key-card_reference_0 {
-    border: 1px solid rgba(196,181,253,.45) !important;
-    background: rgba(15, 23, 42, .48) !important;
+    border-color: rgba(196, 181, 253, .38) !important;
+    background: linear-gradient(135deg, rgba(36, 28, 73, .5), rgba(8, 15, 30, .5)) !important;
 }
 
 @media (max-width: 700px) {
+    [class*="st-key-band_"] { padding: 20px !important; }
+    .st-key-band_hero { padding: 23px !important; }
     .band-title {
-        font-size: 1.45rem;
+        font-size: 1.25rem;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [class*="st-key-card_"] { transition: none; }
 }
 """
 
@@ -294,9 +275,9 @@ def card_grid(items, columns, prefix):
 with st.container(key="band_hero"):
     st.markdown(
         '<div class="band-label">Hub at a glance</div>'
-        f'<p class="home-sub">{greeting()}! Engineering tools, '
-        'scientific references, a chess corner, a Pokédex, '
-        'and a helpful assistant, all in one place.</p>',
+        f'<p class="home-sub">{greeting()}! Your workspace for '
+        'practical tools, science, strategy, and discovery. '
+        'Pick a starting point and explore.</p>',
         unsafe_allow_html=True,
     )
 
@@ -338,7 +319,7 @@ with st.container(key="band_tools"):
 with st.container(key="band_reference"):
     st.markdown(
         '<div class="band-label">Science & Reference</div>'
-        '<div class="band-title">Explore the elements</div>',
+        '<div class="band-title">A closer look at science</div>',
         unsafe_allow_html=True,
     )
 
