@@ -18,31 +18,6 @@ setup_page(
 
 
 # =========================================================
-# PAGE HEADER
-# =========================================================
-
-st.markdown(
-    """
-    <div style="
-        background: linear-gradient(120deg, #263d83, #174f77);
-        padding: 25px 28px;
-        border-radius: 18px;
-        margin-bottom: 22px;
-        color: white;
-    ">
-        <h2 style="margin:0 0 8px 0; color:white;">
-            🔢 Sudoku Corner
-        </h2>
-        <p style="margin:0; color:#d6e5fa;">
-            Train your concentration, reasoning, and problem-solving skills.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-
-# =========================================================
 # SUDOKU WIDGET
 # =========================================================
 
