@@ -570,8 +570,13 @@ _GRID_JS = """
 export default function (component) {
   const { data, setTriggerValue, parentElement } = component;
 
+  // Streamlit re-runs this effect inside the SAME host element on every re-run, so any grid
+  // drawn by a previous run has to be removed first or the table stacks up tile-for-tile.
+  parentElement.querySelectorAll('[data-ptx-grid]').forEach((stale) => stale.remove());
+
   const wrap = document.createElement('div');
   wrap.className = 'ptx-wrap';
+  wrap.setAttribute('data-ptx-grid', '');
 
   const hint = document.createElement('div');
   hint.className = 'ptx-hint';
@@ -777,7 +782,11 @@ export default function (component) {
   if (remembered) { showCard(data.facts[String(data.selected)], remembered); }
   else { hideCard(); }
 
-  return () => { hint.classList.remove('on'); };
+  // unmount: take the whole grid with it, so a later run can never leave a second copy behind
+  return () => {
+    hint.classList.remove('on');
+    wrap.remove();
+  };
 }
 """
 
@@ -850,12 +859,18 @@ _PAGE_CSS = """
 
 
 def periodic_table_css() -> str:
-    """The page CSS with this app's theme resolved in.
+    """The page CSS, theme-resolved and wrapped in a ``<style>`` block.
 
-    >>> '.ptx-hero' in periodic_table_css() and '@@' not in periodic_table_css()
+    The wrapper matters: ``st.markdown`` shows bare CSS as literal text, which is how the
+    stylesheet ends up printed across the top of the page.
+
+    >>> css = periodic_table_css()
+    >>> css.startswith('<style>') and css.endswith('</style>')
+    True
+    >>> '.ptx-hero' in css and '@@' not in css
     True
     """
-    return _resolve(_PAGE_CSS)
+    return "<style>" + _resolve(_PAGE_CSS) + "</style>"
 
 
 def grid_css() -> str:
