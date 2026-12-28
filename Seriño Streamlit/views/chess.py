@@ -84,6 +84,123 @@ def render_cards(items, columns=2):
                     st.write(text)
 
 
+def render_chess_hero():
+    """Show a chess-study-room hero with a decorative starting-position board."""
+    black_back = '♜♞♝♛♚♝♞♜'
+    white_back = '♖♘♗♕♔♗♘♖'
+    board_rows = [
+        (black_back, False),
+        ('♟' * 8, False),
+        ('', False),
+        ('', False),
+        ('', False),
+        ('', False),
+        ('♙' * 8, True),
+        (white_back, True),
+    ]
+    squares = []
+    for rank, (pieces, is_white) in enumerate(board_rows):
+        for file_index in range(8):
+            piece = pieces[file_index] if pieces else ''
+            shade = 'light' if (rank + file_index) % 2 == 0 else 'dark'
+            side = 'white-piece' if is_white else 'black-piece'
+            squares.append(
+                f'<span class="chess-square {shade} {side}">{piece}</span>'
+            )
+
+    openings_count = sum(len(group[2]) for group in OPENING_GROUPS)
+    tactics_count = sum(len(group) for group in TACTICS.values())
+    glossary_count = sum(len(terms) for terms in GLOSSARY.values())
+    st.html(f"""
+    <style>
+        .chess-hero {{
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(240px, .85fr);
+            align-items: center;
+            gap: clamp(20px, 5vw, 64px);
+            position: relative;
+            overflow: hidden;
+            padding: clamp(22px, 4vw, 44px);
+            margin: 0 0 22px;
+            border: 1px solid rgba(167, 139, 250, .28);
+            border-radius: 22px;
+            background:
+                radial-gradient(ellipse at 80% 50%, rgba(167,139,250,.15), transparent 48%),
+                linear-gradient(135deg, #111c33, #101a30 60%, #171936);
+            box-shadow: 0 18px 42px rgba(2, 6, 23, .28);
+        }}
+        .chess-hero-copy {{ position: relative; z-index: 1; }}
+        .chess-hero-kicker {{
+            color: #c4b5fd; font-size: .72rem; font-weight: 800;
+            letter-spacing: .17em; text-transform: uppercase;
+        }}
+        .chess-hero h1 {{
+            margin: 12px 0 10px; color: #f8fafc;
+            font-size: clamp(2rem, 4.5vw, 3.5rem); font-weight: 850;
+            line-height: 1.03; letter-spacing: -.045em;
+        }}
+        .chess-hero h1 span {{ color: #a78bfa; }}
+        .chess-hero-copy p {{
+            max-width: 510px; margin: 0; color: #b9c6dc;
+            font-size: 1rem; line-height: 1.7;
+        }}
+        .chess-hero-stats {{
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px;
+        }}
+        .chess-hero-stat {{
+            padding: 7px 10px; border: 1px solid #33415f; border-radius: 9px;
+            color: #dbeafe; background: rgba(8, 15, 30, .55);
+            font-size: .75rem; white-space: nowrap;
+        }}
+        .chess-hero-stat strong {{ color: #67e8f9; }}
+        .chess-board-wrap {{
+            justify-self: center; width: min(100%, 310px); padding: 9px;
+            border: 1px solid rgba(226, 232, 240, .25); border-radius: 13px;
+            background: linear-gradient(145deg, #d4aa71, #9c704c);
+            box-shadow: 0 18px 36px rgba(0,0,0,.35), 0 0 45px rgba(167,139,250,.14);
+            transform: rotate(1.5deg);
+        }}
+        .chess-board {{
+            display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+            overflow: hidden; border: 1px solid rgba(31, 41, 55, .5);
+            border-radius: 5px; aspect-ratio: 1;
+        }}
+        .chess-square {{
+            display: flex; align-items: center; justify-content: center;
+            aspect-ratio: 1; font-family: "DejaVu Sans", "Noto Sans Symbols 2", sans-serif;
+            font-size: clamp(17px, 3vw, 31px); line-height: 1;
+        }}
+        .chess-square.light {{ background: #ead9b8; }}
+        .chess-square.dark {{ background: #ad835f; }}
+        .chess-square.white-piece {{ color: #fffdf5; text-shadow: 0 1px 2px #1f2937, 1px 2px 2px #1f2937; }}
+        .chess-square.black-piece {{ color: #172033; text-shadow: 0 1px 1px rgba(255,255,255,.5); }}
+        @media (max-width: 680px) {{
+            .chess-hero {{ grid-template-columns: 1fr; }}
+            .chess-board-wrap {{ width: min(78vw, 280px); }}
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            .chess-board-wrap {{ transform: none; }}
+        }}
+    </style>
+    <section class="chess-hero">
+        <div class="chess-hero-copy">
+            <div class="chess-hero-kicker">The Engineer's Hub · Strategy Room</div>
+            <h1>Think ahead.<br><span>Play with purpose.</span></h1>
+            <p>Learn the language of chess, explore famous openings, and spot the ideas behind decisive tactics—from the first move to checkmate.</p>
+            <div class="chess-hero-stats">
+                <span class="chess-hero-stat"><strong>{openings_count}</strong> openings</span>
+                <span class="chess-hero-stat"><strong>{tactics_count}</strong> tactics</span>
+                <span class="chess-hero-stat"><strong>{len(PLAYERS)}</strong> player profiles</span>
+                <span class="chess-hero-stat"><strong>{glossary_count}</strong> glossary terms</span>
+            </div>
+        </div>
+        <div class="chess-board-wrap" role="img" aria-label="Chess board showing the starting position">
+            <div class="chess-board">{''.join(squares)}</div>
+        </div>
+    </section>
+    """)
+
+
 # ---------------------------------------------------------------------------
 # Tabs
 # ---------------------------------------------------------------------------
@@ -266,19 +383,45 @@ def tab_glossary():
 
 setup_page(
     'chess', 'Chess Corner', 'Explore the history, rules, openings, tactics and legends of chess.', '♟️',
-    pills=['♔ ♕ ♖ ♗ ♘ ♙', '34 openings', '24 tactics', '15 legends', '100+ terms'],
+    header=False,
 )
 
-basics, openings, tactics, players, glossary = st.tabs(
-    ['♟️ Basics', '📖 Openings', '🧠 Tactics', '🏆 Legends', '📚 Glossary']
-)
-with basics:
-    tab_basics()
-with openings:
-    tab_openings()
-with tactics:
-    tab_tactics()
-with players:
-    tab_players()
-with glossary:
-    tab_glossary()
+render_chess_hero()
+st.html("""
+<style>
+    .st-key-chess-study-room [data-testid="stTabs"] [role="tablist"] {
+        gap: 7px; border-bottom: 1px solid #263657;
+    }
+    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"] {
+        min-height: 43px; padding: 0 14px; border: 1px solid transparent;
+        border-radius: 10px 10px 0 0; color: #a8b8d6; font-weight: 700;
+    }
+    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+        border-color: #3b4567; border-bottom-color: #a78bfa;
+        color: #f5f3ff; background: linear-gradient(180deg, #211d3d, #151d35);
+    }
+    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"]:hover {
+        color: #e0e7ff; background: rgba(167, 139, 250, .08);
+    }
+    .st-key-chess-study-room [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: rgba(148, 163, 184, .2);
+        border-radius: 13px;
+        background: rgba(15, 23, 42, .42);
+    }
+</style>
+""")
+
+with st.container(key="chess-study-room"):
+    basics, openings, tactics, players, glossary = st.tabs(
+        ['♟️ Learn', '📖 Openings', '🧠 Tactics', '🏆 Players', '📚 Glossary']
+    )
+    with basics:
+        tab_basics()
+    with openings:
+        tab_openings()
+    with tactics:
+        tab_tactics()
+    with players:
+        tab_players()
+    with glossary:
+        tab_glossary()
