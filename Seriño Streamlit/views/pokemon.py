@@ -40,16 +40,27 @@ def gap(px=GAP_PX):
 
 
 PK_CSS = """
-.pk-bar { display:flex; align-items:center; gap:14px; padding:16px 24px; margin-bottom:var(--space-md); border-radius:18px;
-  background:linear-gradient(180deg,#dc2626,#991b1b); border:1px solid #fca5a5; box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
-.pk-lens { flex:0 0 auto; width:46px; height:46px; border-radius:50%; border:4px solid #f8fafc;
-  background:radial-gradient(circle at 35% 30%,#bae6fd,#0ea5e9 55%,#075985); box-shadow:0 0 14px rgba(56,189,248,.8); }
+.pk-bar {
+  display:flex; align-items:center; gap:14px; padding:16px 20px; margin-bottom:18px;
+  border:1px solid #33415f; border-radius:16px;
+  background:radial-gradient(ellipse at 12% 50%,rgba(239,68,68,.17),transparent 38%),
+    linear-gradient(135deg,#111c33,#0b1222);
+  box-shadow:0 12px 28px rgba(2,6,23,.2);
+}
+.pk-lens { flex:0 0 auto; width:48px; height:48px; border-radius:50%; border:4px solid #e2e8f0;
+  background:radial-gradient(circle at 35% 30%,#bae6fd,#0ea5e9 55%,#075985);
+  box-shadow:0 0 0 4px rgba(239,68,68,.65),0 0 22px rgba(56,189,248,.45); }
 .pk-dots { display:flex; gap:7px; }
-.pk-dots span { width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.4); }
-.pk-title { margin-left:6px; font-weight:800; font-size:1.35rem; letter-spacing:.18em; color:#fff; }
-.pk-count { margin-left:auto; font-weight:700; font-size:.9rem; color:#fee2e2; text-align:right; }
-.pk-search-wrap { margin-bottom: 28px; }
-.pk-search-wrap div[data-baseweb="input"] > div { border-radius:12px; }
+.pk-dots span { width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.4); }
+.pk-title { margin-left:5px; font-weight:850; font-size:1.15rem; letter-spacing:.18em; color:#f8fafc; }
+.pk-count { margin-left:auto; padding:7px 10px; border:1px solid #33415f; border-radius:999px;
+  color:#cbd5e1; background:#0f172a; font-weight:700; font-size:.78rem; text-align:right; }
+.pk-search-wrap { margin-bottom: 13px; }
+.pk-search-wrap div[data-baseweb="input"] > div { border-radius:11px; }
+.pk-favorites-label { margin:4px 2px 7px; color:#94a3b8; font-size:.68rem; font-weight:750;
+  letter-spacing:.13em; text-transform:uppercase; }
+.pk-quick-picks { margin-bottom:20px; }
+.pk-quick-picks button { min-height:36px; border-radius:10px; }
 /* Push the right column panels down so their top borders align lower than the search bar */
 [data-testid="stHorizontalBlock"]:has(.pk-panel) > [data-testid="stColumn"]:last-child {
   margin-top: 28px;
@@ -59,7 +70,8 @@ PK_CSS = """
   padding:28px 22px 20px; margin-bottom:24px;
 }
 .pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
-  background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a; }
+  background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a;
+  box-shadow:0 16px 36px rgba(2,6,23,.2),inset 0 1px 0 rgba(255,255,255,.06); }
 .pk-no { text-align:left; font-weight:800; font-size:1.05rem; letter-spacing:.08em; color:#cbd5e1; }
 .pk-art { display:block; margin:6px auto 2px; width:100%; max-width:320px; aspect-ratio:1/1; object-fit:contain;
   filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
@@ -80,6 +92,8 @@ PK_CSS = """
 .pk-evo { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:4px; }
 .pk-stage { display:flex; flex-direction:column; gap:12px; }
 .pk-evo-card { width:136px; text-align:center; padding:12px 10px; border-radius:14px; background:#111c33; border:1px solid #1f2d4d; }
+.pk-evo-card { transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease; }
+.pk-evo-card:hover { transform:translateY(-3px); border-color:var(--tc); box-shadow:0 8px 20px rgba(2,6,23,.2); }
 .pk-evo-card.now { border-color:var(--tc); box-shadow:0 0 0 1px var(--tc); }
 .pk-evo-card img { width:96px; height:96px; object-fit:contain; margin-bottom:4px; }
 .pk-evo-card .n { font-weight:700; color:#fff; font-size:.92rem; }
@@ -87,6 +101,16 @@ PK_CSS = """
 .pk-evo-card .how { color:var(--tc); font-size:.75rem; font-weight:600; min-height:1.1em; margin-top:4px; }
 .pk-arrow { font-size:1.9rem; color:#64748b; }
 .pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:0; }
+@media (max-width: 650px) {
+  .pk-bar { gap:10px; padding:13px; }
+  .pk-lens { width:38px; height:38px; }
+  .pk-dots { display:none; }
+  .pk-title { font-size:1rem; }
+  .pk-count { font-size:.68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-evo-card { transition:none; }
+}
 """
 
 
@@ -367,10 +391,15 @@ def render_page():
             st.button('🎲 Random', on_click=random_pokemon, args=(len(pokemon_list),), width='stretch')
         st.markdown('</div>', unsafe_allow_html=True)
 
+        st.markdown('<div class="pk-favorites-label">Field picks · jump straight to a species</div>',
+                    unsafe_allow_html=True)
+        st.markdown('<div class="pk-quick-picks">', unsafe_allow_html=True)
+        cols = st.columns(len(QUICK_PICKS))
+        for col, name in zip(cols, QUICK_PICKS):
+            col.button(name, key=f'pk_pick_{name}', on_click=set_query, args=(name.lower(),), width='stretch')
+        st.markdown('</div>', unsafe_allow_html=True)
+
         if not search:
-            cols = st.columns(len(QUICK_PICKS))
-            for col, name in zip(cols, QUICK_PICKS):
-                col.button(name, key=f'pk_pick_{name}', on_click=set_query, args=(name.lower(),), width='stretch')
             st.info('Type a name or number above, tap a quick pick, or roll the dice.')
             return
 
