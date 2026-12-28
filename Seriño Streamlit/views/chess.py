@@ -180,7 +180,19 @@ def tab_tactics():
     st.write('Common and advanced chess tactics, each with an explanation and a practical example.')
     for category, tactics in TACTICS.items():
         st.markdown(f'### {category}')
-        render_cards([(name, None, f'{text}\n\n*Example: {example}*') for name, text, example in tactics])
+        image_folder = DIAGRAMS_DIR / 'tactics' / slug(category)
+        for start in range(0, len(tactics), 2):
+            cols = st.columns(2, gap='medium')
+            for col, (name, text, example) in zip(cols, tactics[start:start + 2]):
+                with col:
+                    with st.container(border=True):
+                        image_name = re.sub(r'^\d+\.\s*', '', name)
+                        image = image_folder / f'{slug(image_name)}.png'
+                        if image.exists():
+                            st.image(str(image), width='stretch')
+                        st.markdown(f'**{name}**')
+                        st.write(text)
+                        st.markdown(f'*Example: {example}*')
 
 
 def tab_players():
