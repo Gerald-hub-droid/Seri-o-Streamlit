@@ -84,8 +84,8 @@ def render_cards(items, columns=2):
                     st.write(text)
 
 
-def render_chess_hero():
-    """Show a chess-study-room hero with a decorative starting-position board."""
+def render_chess_overview():
+    """Show a compact chess-study overview with the starting-position board."""
     black_back = '♜♞♝♛♚♝♞♜'
     white_back = '♖♘♗♕♔♗♘♖'
     board_rows = [
@@ -113,46 +113,46 @@ def render_chess_hero():
     glossary_count = sum(len(terms) for terms in GLOSSARY.values())
     st.html(f"""
     <style>
-        .chess-hero {{
+        .chess-overview {{
             display: grid;
             grid-template-columns: minmax(0, 1.15fr) minmax(240px, .85fr);
             align-items: center;
             gap: clamp(20px, 5vw, 64px);
             position: relative;
             overflow: hidden;
-            padding: clamp(22px, 4vw, 44px);
+            padding: clamp(20px, 3vw, 30px);
             margin: 0 0 22px;
-            border: 1px solid rgba(167, 139, 250, .28);
-            border-radius: 22px;
+            border: 1px solid #263657;
+            border-radius: 16px;
             background:
-                radial-gradient(ellipse at 80% 50%, rgba(167,139,250,.15), transparent 48%),
-                linear-gradient(135deg, #111c33, #101a30 60%, #171936);
-            box-shadow: 0 18px 42px rgba(2, 6, 23, .28);
+                radial-gradient(ellipse at 80% 50%, rgba(167,139,250,.1), transparent 48%),
+                linear-gradient(135deg, #111c33, #101a30 60%, #151b35);
+            box-shadow: 0 10px 26px rgba(2, 6, 23, .2);
         }}
-        .chess-hero-copy {{ position: relative; z-index: 1; }}
-        .chess-hero-kicker {{
-            color: #c4b5fd; font-size: .72rem; font-weight: 800;
-            letter-spacing: .17em; text-transform: uppercase;
+        .chess-overview-copy {{ position: relative; z-index: 1; }}
+        .chess-overview-kicker {{
+            color: #a5b4fc; font-size: .68rem; font-weight: 800;
+            letter-spacing: .14em; text-transform: uppercase;
         }}
-        .chess-hero h1 {{
-            margin: 12px 0 10px; color: #f8fafc;
-            font-size: clamp(2rem, 4.5vw, 3.5rem); font-weight: 850;
-            line-height: 1.03; letter-spacing: -.045em;
+        .chess-overview h2 {{
+            margin: 8px 0; color: #f8fafc;
+            font-size: clamp(1.25rem, 2.5vw, 1.8rem); font-weight: 800;
+            line-height: 1.15; letter-spacing: -.025em;
         }}
-        .chess-hero h1 span {{ color: #a78bfa; }}
-        .chess-hero-copy p {{
+        .chess-overview h2 span {{ color: #a78bfa; }}
+        .chess-overview-copy p {{
             max-width: 510px; margin: 0; color: #b9c6dc;
-            font-size: 1rem; line-height: 1.7;
+            font-size: .9rem; line-height: 1.65;
         }}
-        .chess-hero-stats {{
-            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px;
+        .chess-overview-stats {{
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
         }}
-        .chess-hero-stat {{
+        .chess-overview-stat {{
             padding: 7px 10px; border: 1px solid #33415f; border-radius: 9px;
             color: #dbeafe; background: rgba(8, 15, 30, .55);
             font-size: .75rem; white-space: nowrap;
         }}
-        .chess-hero-stat strong {{ color: #67e8f9; }}
+        .chess-overview-stat strong {{ color: #67e8f9; }}
         .chess-board-wrap {{
             justify-self: center; width: min(100%, 310px); padding: 9px;
             border: 1px solid rgba(226, 232, 240, .25); border-radius: 13px;
@@ -175,23 +175,23 @@ def render_chess_hero():
         .chess-square.white-piece {{ color: #fffdf5; text-shadow: 0 1px 2px #1f2937, 1px 2px 2px #1f2937; }}
         .chess-square.black-piece {{ color: #172033; text-shadow: 0 1px 1px rgba(255,255,255,.5); }}
         @media (max-width: 680px) {{
-            .chess-hero {{ grid-template-columns: 1fr; }}
+            .chess-overview {{ grid-template-columns: 1fr; }}
             .chess-board-wrap {{ width: min(78vw, 280px); }}
         }}
         @media (prefers-reduced-motion: reduce) {{
             .chess-board-wrap {{ transform: none; }}
         }}
     </style>
-    <section class="chess-hero">
-        <div class="chess-hero-copy">
-            <div class="chess-hero-kicker">The Engineer's Hub · Strategy Room</div>
-            <h1>Think ahead.<br><span>Play with purpose.</span></h1>
-            <p>Learn the language of chess, explore famous openings, and spot the ideas behind decisive tactics—from the first move to checkmate.</p>
-            <div class="chess-hero-stats">
-                <span class="chess-hero-stat"><strong>{openings_count}</strong> openings</span>
-                <span class="chess-hero-stat"><strong>{tactics_count}</strong> tactics</span>
-                <span class="chess-hero-stat"><strong>{len(PLAYERS)}</strong> player profiles</span>
-                <span class="chess-hero-stat"><strong>{glossary_count}</strong> glossary terms</span>
+    <section class="chess-overview">
+        <div class="chess-overview-copy">
+            <div class="chess-overview-kicker">Study room · Opening position</div>
+            <h2>Every game starts <span>somewhere.</span></h2>
+            <p>Explore the ideas behind openings, tactics, and the players who shaped the game.</p>
+            <div class="chess-overview-stats">
+                <span class="chess-overview-stat"><strong>{openings_count}</strong> openings</span>
+                <span class="chess-overview-stat"><strong>{tactics_count}</strong> tactics</span>
+                <span class="chess-overview-stat"><strong>{len(PLAYERS)}</strong> player profiles</span>
+                <span class="chess-overview-stat"><strong>{glossary_count}</strong> glossary terms</span>
             </div>
         </div>
         <div class="chess-board-wrap" role="img" aria-label="Chess board showing the starting position">
@@ -383,10 +383,10 @@ def tab_glossary():
 
 setup_page(
     'chess', 'Chess Corner', 'Explore the history, rules, openings, tactics and legends of chess.', '♟️',
-    header=False,
+    pills=['♔ ♕ ♖ ♗ ♘ ♙', '34 openings', '24 tactics', '15 legends', '100+ terms'],
 )
 
-render_chess_hero()
+render_chess_overview()
 st.html("""
 <style>
     .st-key-chess-study-room [data-testid="stTabs"] [role="tablist"] {
