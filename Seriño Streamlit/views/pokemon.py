@@ -1,8 +1,6 @@
 
 import html
 import random
-import re
-
 import requests
 import streamlit as st
 
@@ -14,31 +12,26 @@ from core.ui import setup_page
 # ============================================================
 
 API = "https://pokeapi.co/api/v2"
-SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
-
-QUICK_PICKS = [
-    "Pikachu", "Charizard", "Mewtwo",
-    "Eevee", "Gengar", "Lucario",
-]
+SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
 
 TYPE_COLORS = {
     "normal": "#A8A77A",
     "fire": "#EE8130",
     "water": "#6390F0",
-    "electric": "#D9A90E",
+    "electric": "#F7D02C",
     "grass": "#7AC74C",
-    "ice": "#4FB9B5",
+    "ice": "#96D9D6",
     "fighting": "#C22E28",
     "poison": "#A33EA1",
-    "ground": "#B8923A",
-    "flying": "#8F7CE0",
+    "ground": "#E2BF65",
+    "flying": "#A98FF3",
     "psychic": "#F95587",
     "bug": "#A6B91A",
     "rock": "#B6A136",
     "ghost": "#735797",
     "dragon": "#6F35FC",
     "dark": "#705746",
-    "steel": "#8E8EAA",
+    "steel": "#B7B7CE",
     "fairy": "#D685AD",
 }
 
@@ -46,1742 +39,1168 @@ STAT_LABELS = {
     "hp": "HP",
     "attack": "Attack",
     "defense": "Defense",
-    "special-attack": "Sp. Atk",
-    "special-defense": "Sp. Def",
+    "special-attack": "Sp. Attack",
+    "special-defense": "Sp. Defense",
     "speed": "Speed",
 }
 
-
-# ============================================================
-# DESIGN SYSTEM
-# ============================================================
-
-PK_CSS = r"""
-<style>
-
-/* ---------------------------------------------------------
-   GLOBAL
---------------------------------------------------------- */
-
-:root {
-    --dex-red: #D1452C;
-    --dex-blue: #4C68C3;
-    --dex-ink: #14181E;
-    --dex-muted: #78808D;
-    --dex-bg: #F0F3F9;
-    --dex-white: #FFFFFF;
-    --dex-green: #97AF73;
-    --dex-border: #E5E9F0;
-    --dex-radius: 22px;
-    --dex-type: var(--tc, #D1452C);
-}
-
-.pk-root {
-    color: var(--dex-ink);
-    font-family: inherit;
-}
-
-.pk-root * {
-    box-sizing: border-box;
-}
-
-/* ---------------------------------------------------------
-   INTRODUCTION
---------------------------------------------------------- */
-
-.pk-intro {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 25px;
-    padding: 30px 34px;
-    margin: 8px 0 22px;
-    border-radius: 24px;
-    background: #14181E;
-    color: white;
-    min-height: 190px;
-}
-
-.pk-intro-copy {
-    position: relative;
-    z-index: 2;
-    max-width: 570px;
-}
-
-.pk-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #F28B76;
-    font-size: .7rem;
-    font-weight: 800;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-}
-
-.pk-eyebrow:before {
-    content: "";
-    width: 23px;
-    height: 2px;
-    background: #D1452C;
-}
-
-.pk-intro h2 {
-    margin: 12px 0 8px;
-    color: #FFFFFF;
-    font-size: clamp(1.8rem, 4vw, 2.7rem);
-    font-weight: 850;
-    letter-spacing: -.055em;
-    line-height: 1.08;
-}
-
-.pk-intro h2 span {
-    color: #F16A50;
-}
-
-.pk-intro p {
-    max-width: 490px;
-    color: #AEB6C4;
-    font-size: .88rem;
-    line-height: 1.7;
-    margin: 0;
-}
-
-.pk-intro-art {
-    position: absolute;
-    right: 5%;
-    top: 50%;
-    width: 205px;
-    height: 205px;
-    transform: translateY(-50%);
-    opacity: .14;
-    object-fit: contain;
-    filter: grayscale(1);
-    pointer-events: none;
-}
-
-.pk-intro-count {
-    display: flex;
-    gap: 9px;
-    flex-wrap: wrap;
-    margin-top: 17px;
-}
-
-.pk-intro-count span {
-    color: #DDE3ED;
-    background: rgba(255,255,255,.07);
-    border: 1px solid rgba(255,255,255,.12);
-    padding: 7px 11px;
-    border-radius: 9px;
-    font-size: .72rem;
-}
-
-.pk-intro-count b {
-    color: #F28B76;
-}
-
-/* ---------------------------------------------------------
-   RED SEARCH STATION
---------------------------------------------------------- */
-
-.pk-search-station {
-    padding: 17px 20px 15px;
-    border-radius: 17px;
-    background: linear-gradient(115deg, #B93427, #D1452C 65%, #E45C3F);
-    margin-bottom: 20px;
-    box-shadow: 0 9px 22px rgba(209,69,44,.15);
-}
-
-.pk-search-heading {
-    color: white;
-    font-size: .9rem;
-    font-weight: 850;
-    margin-bottom: 3px;
-}
-
-.pk-search-caption {
-    color: rgba(255,255,255,.76);
-    font-size: .74rem;
-    margin-bottom: 12px;
-}
-
-.st-key-pk-search-box div[data-baseweb="input"] > div {
-    background: white !important;
-    border: 0 !important;
-    border-radius: 11px !important;
-    min-height: 43px;
-}
-
-.st-key-pk-search-box input {
-    color: #14181E !important;
-}
-
-.st-key-pk-search-box label {
-    color: white !important;
-}
-
-.pk-search-station button {
-    border-radius: 10px !important;
-    font-weight: 750 !important;
-}
-
-.pk-favorites-title {
-    margin: 15px 0 7px;
-    color: rgba(255,255,255,.8);
-    font-size: .65rem;
-    letter-spacing: .13em;
-    font-weight: 800;
-    text-transform: uppercase;
-}
-
-/* ---------------------------------------------------------
-   SECTION LABELS
---------------------------------------------------------- */
-
-.pk-section-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 22px 0 12px;
-}
-
-.pk-section-heading h3 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 850;
-    color: #14181E;
-    letter-spacing: -.025em;
-}
-
-.pk-section-heading span {
-    color: #9099A7;
-    font-size: .7rem;
-    font-weight: 700;
-}
-
-/* ---------------------------------------------------------
-   MAIN POKEDEX LAYOUT
---------------------------------------------------------- */
-
-.pk-main {
-    display: grid;
-    grid-template-columns: minmax(250px, .88fr) minmax(0, 1.5fr);
-    gap: 19px;
-    align-items: stretch;
-}
-
-.pk-card {
-    background: white;
-    border: 1px solid #E6EAF0;
-    border-radius: 21px;
-    overflow: hidden;
-    box-shadow: 0 5px 18px rgba(20,24,30,.035);
-}
-
-/* ---------------------------------------------------------
-   LEFT POKEMON DISPLAY
---------------------------------------------------------- */
-
-.pk-showcase {
-    position: relative;
-    overflow: hidden;
-    padding: 20px 20px 18px;
-    background:
-        radial-gradient(circle at 50% 36%, var(--tc-light, #F9E5DF), transparent 56%),
-        #FFFFFF;
-    border: 1px solid #E6EAF0;
-    border-radius: 21px;
-    text-align: center;
-}
-
-.pk-showcase:before {
-    content: "";
-    position: absolute;
-    top: 72px;
-    left: 50%;
-    width: 220px;
-    height: 220px;
-    transform: translateX(-50%);
-    border: 1px solid rgba(20,24,30,.045);
-    border-radius: 50%;
-}
-
-.pk-showcase:after {
-    content: "";
-    position: absolute;
-    top: 90px;
-    left: 50%;
-    width: 175px;
-    height: 175px;
-    transform: translateX(-50%);
-    border: 1px dashed rgba(20,24,30,.07);
-    border-radius: 50%;
-}
-
-.pk-showcase-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: relative;
-    z-index: 2;
-}
-
-.pk-number {
-    color: #858D9B;
-    font-size: .85rem;
-    font-weight: 850;
-    letter-spacing: .06em;
-}
-
-.pk-number strong {
-    color: var(--tc);
-}
-
-.pk-generation {
-    padding: 6px 10px;
-    background: rgba(20,24,30,.055);
-    border-radius: 8px;
-    color: #69717D;
-    font-size: .66rem;
-    font-weight: 800;
-}
-
-.pk-artwork-wrap {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 265px;
-    z-index: 1;
-}
-
-.pk-artwork {
-    display: block;
-    position: relative;
-    width: 100%;
-    max-width: 290px;
-    height: 265px;
-    object-fit: contain;
-    filter: drop-shadow(0 15px 12px rgba(20,24,30,.16));
-    transition: transform .3s ease, filter .3s ease;
-}
-
-.pk-artwork:hover {
-    transform: translateY(-7px) scale(1.045);
-    filter: drop-shadow(0 21px 15px rgba(20,24,30,.2));
-}
-
-.pk-name {
-    position: relative;
-    z-index: 2;
-    color: #14181E;
-    font-size: clamp(1.6rem, 3vw, 2.05rem);
-    font-weight: 900;
-    letter-spacing: -.055em;
-    line-height: 1.1;
-    margin-top: 2px;
-}
-
-.pk-genus {
-    color: #858D9B;
-    font-size: .79rem;
-    margin: 6px 0 13px;
-}
-
-.pk-types {
-    display: flex;
-    justify-content: center;
-    gap: 7px;
-    flex-wrap: wrap;
-}
-
-.pk-type {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 13px;
-    border-radius: 8px;
-    color: white;
-    font-size: .68rem;
-    font-weight: 850;
-    letter-spacing: .035em;
-    text-transform: uppercase;
-}
-
-.pk-vitals {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 21px;
-    position: relative;
-    z-index: 2;
-}
-
-.pk-vital {
-    padding: 11px 5px;
-    background: #F2F4F8;
-    border-radius: 12px;
-}
-
-.pk-vital span {
-    display: block;
-    color: #89919E;
-    font-size: .61rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: .07em;
-}
-
-.pk-vital b {
-    display: block;
-    margin-top: 5px;
-    color: #20252D;
-    font-size: .88rem;
-    font-weight: 850;
-}
-
-/* ---------------------------------------------------------
-   RIGHT INFORMATION PANEL
---------------------------------------------------------- */
-
-.pk-information {
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-    min-width: 0;
-}
-
-.pk-info-panel {
-    background: white;
-    border: 1px solid #E6EAF0;
-    border-radius: 17px;
-    padding: 18px;
-    box-shadow: 0 5px 18px rgba(20,24,30,.025);
-}
-
-.pk-panel-heading {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 13px;
-    color: #171C24;
-    font-size: .88rem;
-    font-weight: 850;
-}
-
-.pk-panel-heading:before {
-    content: "";
-    width: 4px;
-    height: 17px;
-    border-radius: 5px;
-    background: var(--tc);
-}
-
-.pk-entry {
-    color: #626B78;
-    font-size: .83rem;
-    line-height: 1.8;
-    margin: 0;
-}
-
-.pk-detail-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px 20px;
-}
-
-.pk-detail-item {
-    min-width: 0;
-}
-
-.pk-detail-label {
-    color: #9199A6;
-    font-size: .64rem;
-    font-weight: 800;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-}
-
-.pk-detail-value {
-    margin-top: 4px;
-    color: #303640;
-    font-size: .78rem;
-    font-weight: 750;
-    overflow-wrap: anywhere;
-}
-
-/* ---------------------------------------------------------
-   BASE STATS
---------------------------------------------------------- */
-
-.pk-stat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.pk-stat-row {
-    display: grid;
-    grid-template-columns: 76px 31px minmax(0,1fr);
-    align-items: center;
-    gap: 9px;
-}
-
-.pk-stat-name {
-    color: #68717E;
-    font-size: .71rem;
-    font-weight: 750;
-}
-
-.pk-stat-value {
-    color: #252B34;
-    font-size: .73rem;
-    font-weight: 900;
-    text-align: right;
-}
-
-.pk-stat-track {
-    height: 8px;
-    overflow: hidden;
-    border-radius: 20px;
-    background: #EDF0F5;
-}
-
-.pk-stat-fill {
-    height: 100%;
-    border-radius: inherit;
-    transition: width .7s ease;
-}
-
-.pk-stat-total {
-    display: flex;
-    justify-content: space-between;
-    padding-top: 12px;
-    margin-top: 4px;
-    border-top: 1px solid #E9EDF2;
-    color: #6E7785;
-    font-size: .74rem;
-    font-weight: 800;
-}
-
-.pk-stat-total b {
-    color: #14181E;
-}
-
-/* ---------------------------------------------------------
-   TYPE MATCHUPS
---------------------------------------------------------- */
-
-.pk-match-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin: 11px 0;
-}
-
-.pk-match-label {
-    width: 78px;
-    flex-shrink: 0;
-    padding-top: 5px;
-    color: #7C8592;
-    font-size: .7rem;
-    font-weight: 800;
-}
-
-.pk-match-chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.pk-match-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 9px;
-    border-radius: 7px;
-    color: white;
-    font-size: .65rem;
-    font-weight: 850;
-    text-transform: uppercase;
-}
-
-.pk-match-chip small {
-    font-size: .62rem;
-}
-
-/* ---------------------------------------------------------
-   EVOLUTION
---------------------------------------------------------- */
-
-.pk-evolution-panel {
-    margin-top: 21px;
-    padding: 22px;
-    background: white;
-    border: 1px solid #E6EAF0;
-    border-radius: 21px;
-    box-shadow: 0 5px 18px rgba(20,24,30,.03);
-}
-
-.pk-evolution {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 13px;
-    flex-wrap: wrap;
-}
-
-.pk-evo-card {
-    width: 145px;
-    min-height: 180px;
-    padding: 13px 10px;
-    border-radius: 15px;
-    background: #F5F6F9;
-    border: 1px solid #E8EBF0;
-    text-align: center;
-    transition: transform .2s ease, box-shadow .2s ease;
-}
-
-.pk-evo-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 23px rgba(20,24,30,.09);
-}
-
-.pk-evo-card.now {
-    background: #FFF3EF;
-    border: 1px solid var(--tc);
-    box-shadow: 0 0 0 2px rgba(209,69,44,.07);
-}
-
-.pk-evo-card img {
-    width: 100px;
-    height: 100px;
-    object-fit: contain;
-}
-
-.pk-evo-name {
-    color: #242A33;
-    font-size: .8rem;
-    font-weight: 850;
-}
-
-.pk-evo-id {
-    color: #969EAA;
-    font-size: .66rem;
-    margin-top: 3px;
-}
-
-.pk-evo-how {
-    color: var(--tc);
-    font-size: .64rem;
-    font-weight: 800;
-    margin-top: 8px;
-    min-height: 16px;
-}
-
-.pk-evo-arrow {
-    color: #B1B9C4;
-    font-size: 1.6rem;
-    font-weight: 400;
-}
-
-/* ---------------------------------------------------------
-   RESPONSIVE
---------------------------------------------------------- */
-
-@media(max-width: 800px) {
-    .pk-main {
-        grid-template-columns: 1fr;
-    }
-
-    .pk-showcase {
-        max-width: 100%;
-    }
-
-    .pk-artwork-wrap {
-        min-height: 230px;
-    }
-
-    .pk-artwork {
-        height: 230px;
-    }
-}
-
-@media(max-width: 550px) {
-    .pk-intro {
-        padding: 24px 20px;
-    }
-
-    .pk-intro-art {
-        right: -25px;
-        width: 160px;
-        opacity: .1;
-    }
-
-    .pk-info-panel {
-        padding: 15px;
-    }
-
-    .pk-detail-grid {
-        gap: 13px;
-    }
-
-    .pk-evolution {
-        gap: 7px;
-    }
-
-    .pk-evo-card {
-        width: 125px;
-    }
-
-    .pk-stat-row {
-        grid-template-columns: 65px 28px minmax(0,1fr);
-    }
-}
-
-@media(prefers-reduced-motion: reduce) {
-    .pk-artwork,
-    .pk-evo-card,
-    .pk-stat-fill {
-        transition: none;
-    }
-}
-
-</style>
-"""
-
-
-# ============================================================
-# API
-# ============================================================
-
-@st.cache_data(ttl=86400)
-def api_get(path):
-    response = requests.get(f"{API}/{path}", timeout=20)
-    response.raise_for_status()
-    return response.json()
-
-
-@st.cache_data(ttl=86400)
-def get_pokemon_list():
-    return api_get("pokemon-species/?limit=2000")["results"]
-
-
-@st.cache_data(ttl=86400)
-def get_pokemon_species(name):
-    return api_get(f"pokemon-species/{name.lower()}")
-
-
-@st.cache_data(ttl=86400)
-def get_pokemon_details(name):
-    return api_get(f"pokemon/{name.lower()}")
-
-
-@st.cache_data(ttl=86400)
-def get_evolution_chain(url):
-    response = requests.get(url, timeout=20)
-    response.raise_for_status()
-    return response.json()
-
-
-@st.cache_data(ttl=86400)
-def get_type_relations(type_name):
-    relations = api_get(f"type/{type_name}")["damage_relations"]
-    return {
-        key: [item["name"] for item in value]
-        for key, value in relations.items()
-    }
-
-
-# ============================================================
-# HELPERS
-# ============================================================
-
-def pretty(name):
-    return name.replace("-", " ").title()
-
-
-def esc(value):
-    return html.escape(str(value))
-
-
-def species_id(url):
-    match = re.search(r"/(\d+)/?$", url or "")
-    return int(match.group(1)) if match else None
-
-
-def generation_label(species):
-    generation = species.get("generation", {}).get("name", "")
-    return generation.replace("generation-", "Generation ").upper()
-
-
-def artwork_url(pokemon, shiny=False):
-    sprites = pokemon.get("sprites", {})
-    official = sprites.get("other", {}).get("official-artwork", {})
-
-    if shiny:
-        return (
-            official.get("front_shiny")
-            or sprites.get("front_shiny")
-            or official.get("front_default")
-        )
-
-    return (
-        official.get("front_default")
-        or sprites.get("front_default")
-    )
-
-
-def english_entry(species):
-    entries = [
-        re.sub(
-            r"\s+",
-            " ",
-            entry["flavor_text"].replace("\x0c", " ").replace("\n", " ")
-        ).strip()
-        for entry in species.get("flavor_text_entries", [])
-        if entry["language"]["name"] == "en"
-    ]
-
-    return entries[-1] if entries else "No Pokédex entry available."
-
-
-def english_genus(species):
-    for entry in species.get("genera", []):
-        if entry["language"]["name"] == "en":
-            return entry["genus"]
-
-    return "Pokémon"
-
-
-def default_variety(species, fallback):
-    for variety in species.get("varieties", []):
-        if variety.get("is_default"):
-            return variety["pokemon"]["name"]
-
-    return fallback
-
-
-def get_english_names(species):
-    for entry in species.get("names", []):
-        if entry["language"]["name"] == "en":
-            return entry["name"]
-
-    return pretty(species["name"])
-
-
-def badge(type_name):
-    color = TYPE_COLORS.get(type_name, "#64748B")
-
-    return (
-        f'<span class="pk-type" '
-        f'style="background:{color}">'
-        f'{esc(type_name)}</span>'
-    )
-
-
-def get_matchups(types):
-    multipliers = {name: 1.0 for name in TYPE_COLORS}
-
-    for type_name in types:
-        relations = get_type_relations(type_name)
-
-        for attacker in relations["double_damage_from"]:
-            multipliers[attacker] = multipliers.get(attacker, 1) * 2
-
-        for attacker in relations["half_damage_from"]:
-            multipliers[attacker] = multipliers.get(attacker, 1) * .5
-
-        for attacker in relations["no_damage_from"]:
-            multipliers[attacker] = 0
-
-    weak = sorted(
-        [(t, m) for t, m in multipliers.items() if m > 1],
-        key=lambda x: -x[1]
-    )
-
-    resist = sorted(
-        [(t, m) for t, m in multipliers.items() if 0 < m < 1],
-        key=lambda x: x[1]
-    )
-
-    immune = [(t, m) for t, m in multipliers.items() if m == 0]
-
-    return weak, resist, immune
-
-
-def describe_evolution(details):
-    if not details:
-        return "Special evolution"
-
-    descriptions = []
-
-    for detail in details:
-        parts = []
-
-        if detail.get("min_level"):
-            parts.append(f"Level {detail['min_level']}")
-
-        if detail.get("item"):
-            parts.append(pretty(detail["item"]["name"]))
-
-        if detail.get("held_item"):
-            parts.append(f"Holding {pretty(detail['held_item']['name'])}")
-
-        if detail.get("min_happiness"):
-            parts.append("High friendship")
-
-        if detail.get("min_beauty"):
-            parts.append("High beauty")
-
-        if detail.get("known_move"):
-            parts.append(f"Knows {pretty(detail['known_move']['name'])}")
-
-        if detail.get("known_move_type"):
-            parts.append(f"Knows a {pretty(detail['known_move_type']['name'])} move")
-
-        if detail.get("time_of_day"):
-            parts.append(detail["time_of_day"].title())
-
-        if detail.get("location"):
-            parts.append(pretty(detail["location"]["name"]))
-
-        if detail.get("gender") == 1:
-            parts.append("Female")
-
-        if detail.get("gender") == 2:
-            parts.append("Male")
-
-        if detail.get("relative_physical_stats") is not None:
-            value = detail["relative_physical_stats"]
-            parts.append(
-                "Attack > Defense" if value > 0
-                else "Attack < Defense" if value < 0
-                else "Attack = Defense"
-            )
-
-        trigger = (detail.get("trigger") or {}).get("name")
-
-        if not parts and trigger:
-            parts.append(pretty(trigger))
-
-        descriptions.append(" · ".join(parts) if parts else "Special condition")
-
-    return " / ".join(descriptions)
-
-
-def evolution_stages(chain):
-    stages = []
-    current_level = [(chain, "")]
-
-    while current_level:
-        stage = []
-        next_level = []
-
-        for node, condition in current_level:
-            stage.append({
-                "name": node["species"]["name"],
-                "id": species_id(node["species"]["url"]),
-                "how": condition,
-            })
-
-            for child in node.get("evolves_to", []):
-                next_level.append((
-                    child,
-                    describe_evolution(child.get("evolution_details", []))
-                ))
-
-        stages.append(stage)
-        current_level = next_level
-
-    return stages
-
-
-# ============================================================
-# HTML COMPONENTS
-# ============================================================
-
-def intro_html(total):
-    return f"""
-    <div class="pk-root">
-        <section class="pk-intro">
-            <div class="pk-intro-copy">
-                <div class="pk-eyebrow">The Pokémon collection</div>
-
-                <h2>
-                    Discover the world of
-                    <span>Pokémon.</span>
-                </h2>
-
-                <p>
-                    Explore species, uncover their characteristics,
-                    study their strengths, and follow their evolutionary
-                    journeys.
-                </p>
-
-                <div class="pk-intro-count">
-                    <span><b>{total:,}</b> species indexed</span>
-                    <span><b>18</b> elemental types</span>
-                    <span>Powered by PokéAPI</span>
-                </div>
-            </div>
-
-            <img
-                class="pk-intro-art"
-                src="{SPRITES}/other/official-artwork/25.png"
-                alt=""
-            >
-        </section>
-    </div>
-    """
-
-
-def portrait_html(pokemon, species, types, shiny):
-    image = artwork_url(pokemon, shiny)
-
-    if not image:
-        image = ""
-
-    primary = TYPE_COLORS.get(types[0], "#D1452C")
-    generation = generation_label(species)
-
-    if image:
-        artwork = f"""
-        <img
-            class="pk-artwork"
-            src="{esc(image)}"
-            alt="{esc(pretty(species['name']))}"
-        >
-        """
-    else:
-        artwork = """
-        <div style="color:#8A929F">
-            Artwork unavailable
-        </div>
-        """
-
-    return f"""
-    <div class="pk-root">
-        <section class="pk-showcase"
-            style="--tc:{primary};
-                   --tc-light:{primary}20;">
-
-            <div class="pk-showcase-top">
-                <div class="pk-number">
-                    NO. <strong>{species['id']:04d}</strong>
-                    {' ✨' if shiny else ''}
-                </div>
-
-                <div class="pk-generation">
-                    {esc(generation)}
-                </div>
-            </div>
-
-            <div class="pk-artwork-wrap">
-                {artwork}
-            </div>
-
-            <div class="pk-name">
-                {esc(pretty(species['name']))}
-            </div>
-
-            <div class="pk-genus">
-                {esc(english_genus(species))}
-            </div>
-
-            <div class="pk-types">
-                {''.join(badge(t) for t in types)}
-            </div>
-
-            <div class="pk-vitals">
-                <div class="pk-vital">
-                    <span>Height</span>
-                    <b>{pokemon['height'] / 10:g} m</b>
-                </div>
-
-                <div class="pk-vital">
-                    <span>Weight</span>
-                    <b>{pokemon['weight'] / 10:g} kg</b>
-                </div>
-
-                <div class="pk-vital">
-                    <span>Base EXP</span>
-                    <b>{pokemon.get('base_experience') or '—'}</b>
-                </div>
-            </div>
-        </section>
-    </div>
-    """
-
-
-def entry_html(species):
-    return f"""
-    <div class="pk-info-panel">
-        <div class="pk-panel-heading">
-            Pokédex entry
-        </div>
-
-        <p class="pk-entry">
-            {esc(english_entry(species))}
-        </p>
-    </div>
-    """
-
-
-def details_html(pokemon, species):
-    abilities = ", ".join(
-        pretty(item["ability"]["name"])
-        + (" (Hidden)" if item["is_hidden"] else "")
-        for item in pokemon.get("abilities", [])
-    ) or "Unknown"
-
-    rate = species.get("gender_rate", -1)
-
-    if rate == -1:
-        gender = "Genderless"
-    else:
-        female = rate / 8 * 100
-        male = 100 - female
-        gender = f"♂ {male:g}% · ♀ {female:g}%"
-
-    egg_groups = ", ".join(
-        pretty(group["name"])
-        for group in species.get("egg_groups", [])
-    ) or "Unknown"
-
-    habitat = species.get("habitat")
-    color = species.get("color")
-
-    details = [
-        ("Abilities", abilities),
-        ("Gender ratio", gender),
-        ("Egg groups", egg_groups),
-        ("Capture rate", species.get("capture_rate", "Unknown")),
-        ("Growth rate", pretty(species["growth_rate"]["name"])
-         if species.get("growth_rate") else "Unknown"),
-        ("Habitat", pretty(habitat["name"]) if habitat else "Unknown"),
-        ("Pokédex color", pretty(color["name"]) if color else "Unknown"),
-        ("Base happiness", species.get("base_happiness", "Unknown")),
-    ]
-
-    cells = "".join(
-        f"""
-        <div class="pk-detail-item">
-            <div class="pk-detail-label">{esc(label)}</div>
-            <div class="pk-detail-value">{esc(value)}</div>
-        </div>
-        """
-        for label, value in details
-    )
-
-    return f"""
-    <div class="pk-info-panel">
-        <div class="pk-panel-heading">
-            Pokémon characteristics
-        </div>
-
-        <div class="pk-detail-grid">
-            {cells}
-        </div>
-    </div>
-    """
-
-
-def stats_html(stats):
-    rows = []
-    total = 0
-
-    for stat in stats:
-        value = stat["base_stat"]
-        total += value
-
-        label = STAT_LABELS.get(
-            stat["stat"]["name"],
-            pretty(stat["stat"]["name"])
-        )
-
-        color = (
-            "#D1452C" if value < 50
-            else "#E6A23C" if value < 80
-            else "#97AF73" if value < 110
-            else "#4C68C3"
-        )
-
-        rows.append(f"""
-        <div class="pk-stat-row">
-            <div class="pk-stat-name">{esc(label)}</div>
-
-            <div class="pk-stat-value">{value}</div>
-
-            <div class="pk-stat-track">
-                <div class="pk-stat-fill"
-                     style="width:{min(value / 255 * 100, 100):.1f}%;
-                            background:{color}">
-                </div>
-            </div>
-        </div>
-        """)
-
-    return f"""
-    <div class="pk-info-panel">
-        <div class="pk-panel-heading">
-            Base statistics
-        </div>
-
-        <div class="pk-stat-list">
-            {''.join(rows)}
-        </div>
-
-        <div class="pk-stat-total">
-            <span>Total base stats</span>
-            <b>{total} / 720</b>
-        </div>
-    </div>
-    """
-
-
-def matchups_html(types):
-    weak, resist, immune = get_matchups(types)
-
-    def matchup_row(label, entries):
-        if not entries:
-            return ""
-
-        chips = "".join(
-            f"""
-            <span class="pk-match-chip"
-                  style="background:{TYPE_COLORS.get(name, '#64748B')}">
-                {esc(name)}
-                <small>×{multiplier:g}</small>
-            </span>
-            """
-            for name, multiplier in entries
-        )
-
-        return f"""
-        <div class="pk-match-row">
-            <div class="pk-match-label">{label}</div>
-            <div class="pk-match-chips">{chips}</div>
-        </div>
-        """
-
-    return f"""
-    <div class="pk-info-panel">
-        <div class="pk-panel-heading">
-            Type effectiveness
-        </div>
-
-        {matchup_row("Weak to", weak)}
-        {matchup_row("Resists", resist)}
-        {matchup_row("Immune to", immune)}
-
-        <div style="font-size:.66rem;color:#929BA8;margin-top:12px">
-            Multipliers show incoming damage effectiveness.
-        </div>
-    </div>
-    """
-
-
-def evolution_html(stages, current):
-    if not stages:
-        return """
-        <div class="pk-evolution-panel">
-            <div class="pk-panel-heading">Evolution journey</div>
-            <p class="pk-entry">Evolution information unavailable.</p>
-        </div>
-        """
-
-    if len(stages) == 1 and len(stages[0]) == 1:
-        return """
-        <div class="pk-evolution-panel">
-            <div class="pk-panel-heading">Evolution journey</div>
-            <p class="pk-entry">
-                This Pokémon does not evolve.
-            </p>
-        </div>
-        """
-
-    elements = []
-
-    for stage_index, stage in enumerate(stages):
-        for member in stage:
-            pokemon_id = member["id"]
-
-            if pokemon_id is None:
-                continue
-
-            is_current = member["name"] == current
-
-            elements.append(f"""
-            <div class="pk-evo-card {'now' if is_current else ''}">
-                <img
-                    src="{SPRITES}/other/official-artwork/{pokemon_id}.png"
-                    alt="{esc(pretty(member['name']))}"
-                    loading="lazy"
-                >
-
-                <div class="pk-evo-name">
-                    {esc(pretty(member['name']))}
-                </div>
-
-                <div class="pk-evo-id">
-                    #{pokemon_id:04d}
-                </div>
-
-                <div class="pk-evo-how">
-                    {esc(member['how']) if member['how'] else
-                     ('Current selection' if is_current else 'Base form')}
-                </div>
-            </div>
-            """)
-
-        if stage_index < len(stages) - 1:
-            elements.append(
-                '<div class="pk-evo-arrow">→</div>'
-            )
-
-    return f"""
-    <div class="pk-root">
-        <section class="pk-evolution-panel">
-            <div class="pk-section-heading">
-                <h3>Evolution journey</h3>
-                <span>Evolution family</span>
-            </div>
-
-            <div class="pk-evolution">
-                {''.join(elements)}
-            </div>
-        </section>
-    </div>
-    """
-
-
-# ============================================================
-# CALLBACKS
-# ============================================================
-
-def set_query(value):
-    st.session_state.pk_query = str(value)
-
-
-def random_pokemon(count):
-    st.session_state.pk_query = str(random.randint(1, count))
+GENERATIONS = {
+    "All Generations": (1, 1025),
+    "Generation I": (1, 151),
+    "Generation II": (152, 251),
+    "Generation III": (252, 386),
+    "Generation IV": (387, 493),
+    "Generation V": (494, 649),
+    "Generation VI": (650, 721),
+    "Generation VII": (722, 809),
+    "Generation VIII": (810, 905),
+    "Generation IX": (906, 1025),
+}
+
+POKEMON_TYPES = list(TYPE_COLORS.keys())
 
 
 # ============================================================
 # PAGE HEADER
-# KEEP THE ENGINEER'S HUB HEADER INTACT
 # ============================================================
 
 setup_page(
     "pokemon",
     "Pokémon Encyclopedia",
     "A field guide to species, abilities, and evolutionary paths.",
-    "⚡"
+    "⚡",
 )
 
 
 # ============================================================
-# PAGE RENDERER
+# API
 # ============================================================
 
-def render_page():
+@st.cache_data(ttl=3600, show_spinner=False)
+def api_get(endpoint):
+    response = requests.get(
+        f"{API}/{endpoint.strip('/')}/",
+        timeout=20,
+    )
+    response.raise_for_status()
+    return response.json()
 
-    try:
-        pokemon_list = get_pokemon_list()
 
-        # ----------------------------------------------------
-        # DESIGN
-        # ----------------------------------------------------
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_pokemon_list():
+    data = api_get("pokemon?limit=1025")
+    return data["results"]
 
-        st.markdown(PK_CSS, unsafe_allow_html=True)
 
-        st.markdown(
-            intro_html(len(pokemon_list)),
-            unsafe_allow_html=True
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_pokemon_details(identifier):
+    return api_get(f"pokemon/{identifier}")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_species(identifier):
+    return api_get(f"pokemon-species/{identifier}")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_evolution_chain(url):
+    response = requests.get(url, timeout=20)
+    response.raise_for_status()
+    return response.json()
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_type_data(type_name):
+    return api_get(f"type/{type_name}")
+
+
+# ============================================================
+# HELPERS
+# ============================================================
+
+def pretty(value):
+    return str(value).replace("-", " ").title()
+
+
+def safe_text(value):
+    return html.escape(str(value))
+
+
+def artwork_url(pokemon_id, shiny=False):
+    if shiny:
+        return (
+            "https://raw.githubusercontent.com/PokeAPI/"
+            f"sprites/master/sprites/pokemon/other/official-artwork/shiny/{pokemon_id}.png"
         )
 
-        # ----------------------------------------------------
-        # SEARCH STATION
-        # ----------------------------------------------------
+    return (
+        "https://raw.githubusercontent.com/PokeAPI/"
+        f"sprites/master/sprites/pokemon/other/official-artwork/{pokemon_id}.png"
+    )
 
-        st.markdown(
-            """
-            <div class="pk-search-station">
-                <div class="pk-search-heading">
-                    Pokédex Search Station
-                </div>
 
-                <div class="pk-search-caption">
-                    Discover Pokémon by their name or National
-                    Pokédex number.
+def type_badge(type_name):
+    color = TYPE_COLORS.get(type_name, "#64748b")
+
+    return f"""
+    <span style="
+        display:inline-block;
+        background:{color};
+        color:#ffffff;
+        padding:5px 13px;
+        border-radius:30px;
+        font-size:11px;
+        font-weight:800;
+        letter-spacing:1px;
+        text-transform:uppercase;
+        margin:3px 4px 3px 0;
+    ">{safe_text(type_name)}</span>
+    """
+
+
+def get_dex_id(pokemon):
+    return pokemon.get("id", 0)
+
+
+def get_flavor_text(species):
+    entries = species.get("flavor_text_entries", [])
+
+    for entry in entries:
+        if entry.get("language", {}).get("name") == "en":
+            return (
+                entry.get("flavor_text", "")
+                .replace("\n", " ")
+                .replace("\f", " ")
+            )
+
+    return "No Pokédex description is currently available."
+
+
+def get_genus(species):
+    for entry in species.get("genera", []):
+        if entry.get("language", {}).get("name") == "en":
+            return entry.get("genus", "")
+
+    return "Unknown Pokémon"
+
+
+def get_abilities(pokemon):
+    abilities = []
+
+    for item in pokemon.get("abilities", []):
+        name = pretty(item["ability"]["name"])
+
+        if item.get("is_hidden"):
+            name += " · Hidden Ability"
+
+        abilities.append(name)
+
+    return abilities
+
+
+def get_evolution_names(chain):
+    result = []
+
+    def walk(node):
+        if not node:
+            return
+
+        result.append(node["species"]["name"])
+
+        for child in node.get("evolves_to", []):
+            walk(child)
+
+    walk(chain)
+    return result
+
+
+def get_matchups(type_names):
+    incoming = {}
+
+    for type_name in type_names:
+        relations = get_type_data(type_name)["damage_relations"]
+
+        for relation, multiplier in [
+            ("double_damage_from", 2),
+            ("half_damage_from", 0.5),
+            ("no_damage_from", 0),
+        ]:
+            for item in relations.get(relation, []):
+                name = item["name"]
+                incoming[name] = incoming.get(name, 1) * multiplier
+
+    strong = []
+    weak = []
+    resistant = []
+    immune = []
+
+    for name, multiplier in incoming.items():
+        if multiplier == 0:
+            immune.append(name)
+        elif multiplier >= 2:
+            weak.append((name, multiplier))
+        elif multiplier < 1:
+            resistant.append((name, multiplier))
+
+    return {
+        "weak": sorted(weak),
+        "resistant": sorted(resistant),
+        "immune": sorted(immune),
+    }
+
+
+def render_stat(name, value):
+    percentage = min((value / 255) * 100, 100)
+
+    if value >= 120:
+        color = "#52d69a"
+    elif value >= 80:
+        color = "#68a9ff"
+    elif value >= 50:
+        color = "#f3bd58"
+    else:
+        color = "#ef7777"
+
+    st.markdown(
+        f"""
+        <div class="stat-row">
+            <div class="stat-name">{safe_text(name)}</div>
+            <div class="stat-value">{value}</div>
+            <div class="stat-track">
+                <div class="stat-fill"
+                     style="width:{percentage}%;background:{color};">
                 </div>
             </div>
-            """,
-            unsafe_allow_html=True
-        )
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-        st.session_state.setdefault("pk_query", "pikachu")
 
-        search_col, random_col = st.columns(
-            [4, 1],
-            vertical_alignment="bottom"
-        )
+def render_evolution_node(name, selected_name):
+    try:
+        pokemon = get_pokemon_details(name)
+        pokemon_id = pokemon["id"]
+        image_url = artwork_url(pokemon_id)
 
-        with search_col:
-            search = st.text_input(
-                "Search Pokémon",
-                key="pk_query",
-                placeholder="Enter a Pokémon name or number...",
-                label_visibility="collapsed"
-            ).strip().lower()
-
-        with random_col:
-            st.button(
-                "🎲 Random",
-                on_click=random_pokemon,
-                args=(len(pokemon_list),),
-                width="stretch",
-                key="pk_random"
-            )
-
-        # ----------------------------------------------------
-        # QUICK PICKS
-        # ----------------------------------------------------
-
-        st.markdown(
-            '<div class="pk-favorites-title">Popular Pokémon</div>',
-            unsafe_allow_html=True
-        )
-
-        quick_columns = st.columns(6)
-
-        for column, name in zip(quick_columns, QUICK_PICKS):
-            column.button(
-                name,
-                key=f"pk_pick_{name}",
-                on_click=set_query,
-                args=(name.lower(),),
-                width="stretch"
-            )
-
-        if not search:
-            st.info("Search for a Pokémon to begin exploring.")
-            return
-
-        # ----------------------------------------------------
-        # SEARCH RESOLUTION
-        # ----------------------------------------------------
-
-        selected = None
-
-        if search.isdigit():
-            number = int(search)
-
-            if 1 <= number <= len(pokemon_list):
-                selected = pokemon_list[number - 1]["name"]
-
-        else:
-            matches = [
-                item["name"]
-                for item in pokemon_list
-                if search in item["name"]
-            ]
-
-            if search in matches:
-                selected = search
-
-            elif len(matches) == 1:
-                selected = matches[0]
-
-            elif matches:
-                selected = st.selectbox(
-                    "Choose a matching Pokémon",
-                    matches[:30],
-                    format_func=pretty,
-                    key="pk_match_select"
-                )
-
-        if not selected:
-            st.warning(
-                "Pokémon not found. Check the spelling or Pokédex number."
-            )
-            return
-
-        # ----------------------------------------------------
-        # FETCH DATA
-        # ----------------------------------------------------
-
-        species = get_pokemon_species(selected)
-
-        pokemon_name = default_variety(species, selected)
-        pokemon = get_pokemon_details(pokemon_name)
-
-        types = [
-            item["type"]["name"]
-            for item in pokemon["types"]
-        ]
-
-        primary = TYPE_COLORS.get(types[0], "#D1452C")
+        selected = name == selected_name
+        border = "#78aaff" if selected else "rgba(255,255,255,0.10)"
+        background = "rgba(88,145,255,0.14)" if selected else "rgba(255,255,255,0.035)"
 
         st.markdown(
             f"""
-            <style>
-            :root {{
-                --tc: {primary};
-            }}
-            </style>
-            """,
-            unsafe_allow_html=True
-        )
-
-        # ----------------------------------------------------
-        # POKÉMON SHOWCASE
-        # ----------------------------------------------------
-
-        st.markdown(
-            """
-            <div class="pk-section-heading">
-                <h3>Pokémon profile</h3>
-                <span>National Pokédex</span>
+            <div class="evolution-node"
+                 style="border-color:{border};background:{background};">
+                <img src="{image_url}" alt="{safe_text(name)}">
+                <div class="evolution-number">#{pokemon_id:03d}</div>
+                <div class="evolution-name">{safe_text(pretty(name))}</div>
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
-        left, right = st.columns(
-            [0.9, 1.5],
-            gap="large"
-        )
+        if st.button(
+            f"View {pretty(name)}",
+            key=f"evolution_{name}",
+            use_container_width=True,
+        ):
+            st.session_state.pk_selected = name
+            st.rerun()
 
-        with left:
+    except Exception:
+        st.caption(pretty(name))
 
-            shiny = st.toggle(
-                "✨ Shiny Pokémon",
-                key="pk_shiny"
-            )
 
-            st.markdown(
-                portrait_html(
-                    pokemon,
-                    species,
-                    types,
-                    shiny
-                ),
-                unsafe_allow_html=True
-            )
+# ============================================================
+# PAGE STYLING
+# ============================================================
 
-            # PREVIOUS / NEXT
+def inject_styles():
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background:
+                radial-gradient(ellipse at 12% 5%,
+                    rgba(43, 89, 160, .18), transparent 35%),
+                radial-gradient(ellipse at 90% 18%,
+                    rgba(108, 66, 165, .13), transparent 32%),
+                #0b1020;
+        }
 
-            number = species["id"]
+        .block-container {
+            max-width: 1500px;
+            padding-top: 1.5rem;
+            padding-bottom: 4rem;
+        }
 
-            previous_col, next_col = st.columns(2)
+        .pk-intro {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 25px;
+            padding: 30px 34px;
+            margin: 8px 0 25px 0;
+            background:
+                radial-gradient(circle at 85% 30%,
+                    rgba(88,145,255,.25), transparent 30%),
+                linear-gradient(120deg,#17294b,#111a32 55%,#211c40);
+        }
 
-            previous_col.button(
-                "← Previous",
-                key="pk_previous",
-                on_click=set_query,
-                args=(number - 1,),
-                disabled=number <= 1,
-                width="stretch"
-            )
+        .pk-eyebrow {
+            color: #8fb9ff;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
 
-            next_col.button(
-                "Next →",
-                key="pk_next",
-                on_click=set_query,
-                args=(number + 1,),
-                disabled=number >= len(pokemon_list),
-                width="stretch"
-            )
+        .pk-intro h1 {
+            color: #f5f8ff;
+            font-size: clamp(30px,4vw,48px);
+            line-height: 1.05;
+            margin: 10px 0;
+            font-weight: 900;
+        }
 
-            # CRY PLAYER
+        .pk-intro p {
+            color: #aab9d2;
+            max-width: 620px;
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
 
-            cry = (pokemon.get("cries") or {}).get("latest")
+        .pk-section {
+            margin: 30px 0 16px 0;
+        }
 
-            if cry:
-                st.markdown(
-                    """
-                    <div style="
-                        text-align:center;
-                        color:#858D9B;
-                        font-size:.7rem;
-                        font-weight:800;
-                        margin:15px 0 5px;
-                        letter-spacing:.08em;
-                        text-transform:uppercase;">
-                        Pokémon cry
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+        .pk-section-label {
+            color: #83adf6;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
 
-                st.audio(cry)
+        .pk-section-title {
+            color: #f3f6ff;
+            font-size: 25px;
+            font-weight: 850;
+            margin: 0 0 5px 0;
+        }
 
-        # ----------------------------------------------------
-        # EVOLUTION DATA
-        # ----------------------------------------------------
+        .pk-section-subtitle {
+            color: #8999b5;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
 
-        evolution_url = species.get(
-            "evolution_chain", {}
-        ).get("url")
+        .feature-card {
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 25px;
+            padding: 24px;
+            background: linear-gradient(145deg,
+                rgba(30,48,82,.96),
+                rgba(17,25,46,.96));
+            min-height: 320px;
+        }
 
-        stages = []
+        .feature-number {
+            color: #91baff;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
 
-        if evolution_url:
-            chain_data = get_evolution_chain(evolution_url)
-            stages = evolution_stages(chain_data["chain"])
+        .feature-name {
+            color: #ffffff;
+            font-size: clamp(27px,3vw,42px);
+            font-weight: 950;
+            line-height: 1.05;
+            margin: 7px 0;
+        }
 
-        # ----------------------------------------------------
-        # RIGHT INFORMATION
-        # ----------------------------------------------------
+        .feature-genus {
+            color: #a8b7d0;
+            font-size: 13px;
+            margin-bottom: 13px;
+        }
 
-        with right:
+        .feature-description {
+            color: #b9c6dc;
+            font-size: 13px;
+            line-height: 1.75;
+            margin-top: 14px;
+        }
 
-            st.markdown(
-                entry_html(species),
-                unsafe_allow_html=True
-            )
+        .feature-art {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            filter: drop-shadow(0 15px 22px rgba(0,0,0,.35));
+        }
 
-            st.markdown(
-                details_html(pokemon, species),
-                unsafe_allow_html=True
-            )
+        .info-card {
+            background: rgba(255,255,255,.035);
+            border: 1px solid rgba(255,255,255,.085);
+            border-radius: 17px;
+            padding: 17px;
+            min-height: 85px;
+        }
 
-            st.markdown(
-                stats_html(pokemon["stats"]),
-                unsafe_allow_html=True
-            )
+        .info-label {
+            color: #8799b8;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 800;
+        }
 
-            st.markdown(
-                matchups_html(types),
-                unsafe_allow_html=True
-            )
+        .info-value {
+            color: #f2f5ff;
+            font-size: 19px;
+            font-weight: 850;
+            margin-top: 7px;
+        }
 
-        # ----------------------------------------------------
-        # EVOLUTION FAMILY
-        # ----------------------------------------------------
+        .stat-row {
+            display: grid;
+            grid-template-columns: 115px 42px 1fr;
+            align-items: center;
+            gap: 12px;
+            margin: 13px 0;
+        }
 
-        st.markdown(
-            evolution_html(stages, species["name"]),
-            unsafe_allow_html=True
-        )
+        .stat-name {
+            color: #aab8d0;
+            font-size: 12px;
+            font-weight: 700;
+        }
 
-        # ----------------------------------------------------
-        # EVOLUTION NAVIGATION
-        # ----------------------------------------------------
+        .stat-value {
+            color: #f4f6ff;
+            font-size: 13px;
+            font-weight: 900;
+            text-align: right;
+        }
 
-        family = [
-            member
-            for stage in stages
-            for member in stage
-            if member["name"] != species["name"]
+        .stat-track {
+            height: 8px;
+            background: rgba(255,255,255,.08);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            border-radius: 20px;
+        }
+
+        .evolution-node {
+            border: 1px solid;
+            border-radius: 18px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .evolution-node img {
+            width: 100%;
+            height: 125px;
+            object-fit: contain;
+        }
+
+        .evolution-number {
+            color: #86a9e6;
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .evolution-name {
+            color: #f3f5ff;
+            font-size: 13px;
+            font-weight: 850;
+            margin-top: 4px;
+        }
+
+        .matchup-chip {
+            display: inline-block;
+            padding: 7px 11px;
+            margin: 4px;
+            border-radius: 9px;
+            background: rgba(255,255,255,.07);
+            color: #e5ebf8;
+            font-size: 11px;
+            font-weight: 750;
+        }
+
+        .dex-card {
+            background: linear-gradient(145deg,
+                rgba(29,43,69,.96),
+                rgba(16,24,42,.96));
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 17px;
+            padding: 12px 10px;
+            text-align: center;
+            min-height: 175px;
+        }
+
+        .dex-card img {
+            width: 100%;
+            height: 115px;
+            object-fit: contain;
+        }
+
+        .dex-id {
+            color: #83a9e7;
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .dex-name {
+            color: #f2f5ff;
+            font-size: 13px;
+            font-weight: 850;
+            margin-top: 4px;
+        }
+
+        .stButton > button {
+            border-radius: 10px;
+            font-weight: 750;
+            border: 1px solid rgba(130,170,240,.25);
+            transition: .2s ease;
+        }
+
+        .stButton > button:hover {
+            border-color: #82adff;
+            color: #a9c8ff;
+            transform: translateY(-1px);
+        }
+
+        div[data-testid="stImage"] img {
+            object-fit: contain;
+        }
+
+        div[data-testid="stTabs"] button {
+            font-weight: 750;
+        }
+
+        hr {
+            border-color: rgba(255,255,255,.09);
+        }
+
+        @media(max-width:700px) {
+            .pk-intro {
+                padding: 23px;
+            }
+
+            .stat-row {
+                grid-template-columns: 85px 32px 1fr;
+                gap: 8px;
+            }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# ============================================================
+# SESSION STATE
+# ============================================================
+
+def initialize_state():
+    defaults = {
+        "pk_selected": "pikachu",
+        "pk_shiny": False,
+        "pk_query": "",
+        "pk_type_filter": "All Types",
+        "pk_generation": "All Generations",
+        "pk_visible_count": 24,
+    }
+
+    for key, value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
+
+
+# ============================================================
+# COLLECTION FILTERING
+# ============================================================
+
+def get_filtered_pokemon():
+    pokemon_list = get_pokemon_list()
+
+    query = st.session_state.pk_query.strip().lower()
+    generation = st.session_state.pk_generation
+    type_filter = st.session_state.pk_type_filter
+
+    minimum, maximum = GENERATIONS[generation]
+
+    filtered = []
+
+    for item in pokemon_list:
+        name = item["name"]
+        pokemon_id = int(item["url"].rstrip("/").split("/")[-1])
+
+        if pokemon_id < minimum or pokemon_id > maximum:
+            continue
+
+        if query:
+            if query.isdigit():
+                if pokemon_id != int(query):
+                    continue
+            elif query not in name.lower():
+                continue
+
+        filtered.append({
+            "name": name,
+            "id": pokemon_id,
+        })
+
+    if type_filter != "All Types":
+        type_data = get_type_data(type_filter.lower())
+
+        valid_names = {
+            item["pokemon"]["name"]
+            for item in type_data["pokemon"]
+        }
+
+        filtered = [
+            item for item in filtered
+            if item["name"] in valid_names
         ]
 
-        if family:
+    return filtered
 
-            st.markdown(
-                """
-                <div class="pk-section-heading">
-                    <h3>Explore this evolution family</h3>
-                    <span>Quick navigation</span>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
 
-            family_columns = st.columns(
-                min(len(family), 6)
-            )
+# ============================================================
+# COLLECTION CARD
+# ============================================================
 
-            for index, member in enumerate(family[:12]):
+def render_collection_card(item):
+    name = item["name"]
+    pokemon_id = item["id"]
 
-                family_columns[index % len(family_columns)].button(
-                    pretty(member["name"]),
-                    key=f"pk_family_{member['name']}",
-                    on_click=set_query,
-                    args=(member["name"],),
-                    width="stretch"
-                )
+    st.markdown(
+        f"""
+        <div class="dex-card">
+            <img src="{artwork_url(pokemon_id)}"
+                 alt="{safe_text(name)}">
+            <div class="dex-id">#{pokemon_id:03d}</div>
+            <div class="dex-name">{safe_text(pretty(name))}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button(
+        "Explore Pokémon",
+        key=f"select_{pokemon_id}",
+        use_container_width=True,
+    ):
+        st.session_state.pk_selected = name
+        st.session_state.pk_visible_count = 24
+        st.rerun()
+
+
+# ============================================================
+# MAIN PAGE
+# ============================================================
+
+def render_page():
+    initialize_state()
+    inject_styles()
+
+    # --------------------------------------------------------
+    # INTRO
+    # --------------------------------------------------------
+
+    st.markdown(
+        """
+        <div class="pk-intro">
+            <div class="pk-eyebrow">THE ENGINEER'S HUB · FIELD GUIDE</div>
+            <h1>Pokémon World Explorer</h1>
+            <p>
+                Discover Pokémon, explore their abilities, study their
+                characteristics, and follow their evolutionary journeys.
+                Your Pokédex adventure starts here.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # --------------------------------------------------------
+    # LOAD SELECTED POKÉMON
+    # --------------------------------------------------------
+
+    selected_name = st.session_state.pk_selected
+
+    try:
+        with st.spinner("Gathering Pokémon field data..."):
+            pokemon = get_pokemon_details(selected_name)
+            species = get_species(pokemon["id"])
 
     except requests.RequestException:
         st.error(
-            "Unable to retrieve Pokémon information. "
-            "Please check your internet connection and try again."
+            "Unable to connect to PokéAPI. Please check your connection "
+            "and try again."
+        )
+        return
+
+    except Exception as error:
+        st.error(f"Unable to load Pokémon information: {error}")
+        return
+
+    pokemon_id = pokemon["id"]
+    name = pretty(pokemon["name"])
+    types = [item["type"]["name"] for item in pokemon["types"]]
+    genus = get_genus(species)
+    description = get_flavor_text(species)
+
+    shiny = st.session_state.pk_shiny
+    image = artwork_url(pokemon_id, shiny)
+
+    # --------------------------------------------------------
+    # FEATURED POKÉMON
+    # --------------------------------------------------------
+
+    st.markdown(
+        """
+        <div class="pk-section">
+            <div class="pk-section-label">YOUR CURRENT DISCOVERY</div>
+            <div class="pk-section-title">Pokémon spotlight</div>
+            <div class="pk-section-subtitle">
+                Select any Pokémon from the collection below to update
+                this entire explorer.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.05, 1.3], gap="large")
+
+    with left:
+        st.markdown(
+            f"""
+            <div class="feature-card">
+                <div class="feature-number">NATIONAL DEX #{pokemon_id:03d}</div>
+                <div class="feature-name">{safe_text(name)}</div>
+                <div class="feature-genus">{safe_text(genus)}</div>
+                <div>{''.join(type_badge(t) for t in types)}</div>
+                <div class="feature-description">
+                    {safe_text(description)}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
-    except (KeyError, ValueError, IndexError, TypeError):
-        st.error(
-            "Unable to display this Pokémon's information. "
-            "Please try another entry."
+        st.write("")
+
+        control_a, control_b = st.columns(2)
+
+        with control_a:
+            if st.button(
+                "← Previous",
+                use_container_width=True,
+                disabled=pokemon_id <= 1,
+            ):
+                st.session_state.pk_selected = pokemon_id - 1
+                st.rerun()
+
+        with control_b:
+            if st.button(
+                "Next →",
+                use_container_width=True,
+                disabled=pokemon_id >= 1025,
+            ):
+                st.session_state.pk_selected = pokemon_id + 1
+                st.rerun()
+
+        shiny_value = st.toggle(
+            "Shiny appearance",
+            value=st.session_state.pk_shiny,
+            key="pk_shiny_toggle",
         )
 
+        if shiny_value != st.session_state.pk_shiny:
+            st.session_state.pk_shiny = shiny_value
+            st.rerun()
 
-# ============================================================
-# OPTIONAL JAVASCRIPT ENHANCEMENTS
-# ============================================================
+        random_col, cry_col = st.columns(2)
 
-def inject_pokemon_javascript():
-    script = """
-    <script>
-    (() => {
-        if (window.__pokemonDexEffects) return;
-        window.__pokemonDexEffects = true;
+        with random_col:
+            if st.button("🎲 Random Pokémon", use_container_width=True):
+                st.session_state.pk_selected = random.randint(1, 1025)
+                st.rerun()
 
-        const enhance = () => {
-            const artwork = document.querySelectorAll(".pk-artwork");
+        with cry_col:
+            cry_url = (
+                pokemon.get("cries", {}).get("latest")
+                or pokemon.get("cries", {}).get("legacy")
+            )
 
-            artwork.forEach((image) => {
-                if (image.dataset.enhanced) return;
-                image.dataset.enhanced = "true";
+            if cry_url:
+                st.audio(cry_url)
 
-                image.addEventListener("mouseenter", () => {
-                    image.style.transform = "translateY(-7px) scale(1.045)";
-                });
+    with right:
+        st.markdown(
+            """
+            <div style="
+                background:radial-gradient(circle at 50% 45%,
+                    rgba(88,145,255,.18),transparent 58%);
+                border-radius:24px;
+                min-height:340px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                padding:12px;
+            ">
+            """,
+            unsafe_allow_html=True,
+        )
 
-                image.addEventListener("mouseleave", () => {
-                    image.style.transform = "";
-                });
-            });
-        };
+        st.image(image, use_container_width=True)
 
-        enhance();
+        st.markdown("</div>", unsafe_allow_html=True)
 
-        const observer = new MutationObserver(enhance);
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
-    })();
-    </script>
-    """
+    # --------------------------------------------------------
+    # QUICK INFORMATION
+    # --------------------------------------------------------
+
+    st.markdown(
+        """
+        <div class="pk-section">
+            <div class="pk-section-label">SPECIES INFORMATION</div>
+            <div class="pk-section-title">At a glance</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    info_columns = st.columns(4)
+
+    info = [
+        ("Height", f"{pokemon['height'] / 10:.1f} m"),
+        ("Weight", f"{pokemon['weight'] / 10:.1f} kg"),
+        ("Base Experience", pokemon.get("base_experience") or "Unknown"),
+        ("Abilities", len(pokemon.get("abilities", []))),
+    ]
+
+    for column, (label, value) in zip(info_columns, info):
+        with column:
+            st.markdown(
+                f"""
+                <div class="info-card">
+                    <div class="info-label">{safe_text(label)}</div>
+                    <div class="info-value">{safe_text(value)}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    # --------------------------------------------------------
+    # DETAILS
+    # --------------------------------------------------------
+
+    st.markdown(
+        """
+        <div class="pk-section">
+            <div class="pk-section-label">DEEPER DISCOVERY</div>
+            <div class="pk-section-title">Pokémon field records</div>
+            <div class="pk-section-subtitle">
+                Explore its biological data, abilities, combat attributes,
+                and evolutionary history.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Pokédex entry
+    st.markdown("### 📖 Pokédex entry")
+    st.write(description)
+
+    st.markdown("### ✨ Abilities")
+
+    abilities = get_abilities(pokemon)
+
+    ability_columns = st.columns(max(1, min(len(abilities), 3)))
+
+    for index, ability in enumerate(abilities):
+        with ability_columns[index % len(ability_columns)]:
+            st.markdown(
+                f"""
+                <div class="info-card">
+                    <div class="info-label">ABILITY {index + 1}</div>
+                    <div class="info-value" style="font-size:15px;">
+                        {safe_text(ability)}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    # --------------------------------------------------------
+    # BASE STATS
+    # --------------------------------------------------------
+
+    st.markdown("---")
+    st.markdown("### 📊 Base statistics")
+
+    stats = {
+        item["stat"]["name"]: item["base_stat"]
+        for item in pokemon["stats"]
+    }
+
+    total_stats = sum(stats.values())
+
+    stat_col, total_col = st.columns([2, 1], gap="large")
+
+    with stat_col:
+        for stat_name, label in STAT_LABELS.items():
+            render_stat(label, stats.get(stat_name, 0))
+
+    with total_col:
+        st.markdown(
+            f"""
+            <div class="info-card" style="text-align:center;padding:28px 12px;">
+                <div class="info-label">BASE STAT TOTAL</div>
+                <div style="
+                    color:#ffffff;
+                    font-size:42px;
+                    font-weight:950;
+                    margin:12px 0;
+                ">{total_stats}</div>
+                <div style="color:#91a5c8;font-size:11px;">
+                    Combined stat value
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.write("")
+        st.metric("Highest stat", max(stats, key=stats.get).replace("-", " ").title())
+        st.metric("Lowest stat", min(stats, key=stats.get).replace("-", " ").title())
+
+    # --------------------------------------------------------
+    # TYPE MATCHUPS
+    # --------------------------------------------------------
+
+    st.markdown("---")
+    st.markdown("### ⚔️ Type effectiveness")
 
     try:
-        st.html(script, unsafe_allow_javascript=True)
-    except (AttributeError, TypeError):
-        # Older Streamlit versions simply skip optional JS.
-        pass
+        matchups = get_matchups(types)
+
+        weak_col, resist_col, immune_col = st.columns(3)
+
+        with weak_col:
+            st.markdown("**Weak against**")
+
+            if matchups["weak"]:
+                for type_name, multiplier in matchups["weak"]:
+                    st.markdown(
+                        f'<span class="matchup-chip">'
+                        f'{safe_text(pretty(type_name))} · '
+                        f'{multiplier:g}×</span>',
+                        unsafe_allow_html=True,
+                    )
+            else:
+                st.caption("No weaknesses found.")
+
+        with resist_col:
+            st.markdown("**Resistant to**")
+
+            if matchups["resistant"]:
+                for type_name, multiplier in matchups["resistant"]:
+                    st.markdown(
+                        f'<span class="matchup-chip">'
+                        f'{safe_text(pretty(type_name))} · '
+                        f'{multiplier:g}×</span>',
+                        unsafe_allow_html=True,
+                    )
+            else:
+                st.caption("No resistances found.")
+
+        with immune_col:
+            st.markdown("**Immune to**")
+
+            if matchups["immune"]:
+                for type_name in matchups["immune"]:
+                    st.markdown(
+                        f'<span class="matchup-chip">'
+                        f'{safe_text(pretty(type_name))}</span>',
+                        unsafe_allow_html=True,
+                    )
+            else:
+                st.caption("No immunities found.")
+
+    except Exception:
+        st.info("Type effectiveness information is currently unavailable.")
+
+    # --------------------------------------------------------
+    # EVOLUTION EXPLORER
+    # --------------------------------------------------------
+
+    st.markdown("---")
+    st.markdown("### 🔄 Evolution explorer")
+
+    try:
+        evolution_url = species.get("evolution_chain", {}).get("url")
+
+        if evolution_url:
+            evolution_data = get_evolution_chain(evolution_url)
+            evolution_names = get_evolution_names(evolution_data["chain"])
+
+            if len(evolution_names) > 1:
+                st.caption(
+                    "Explore the evolutionary family. Select a Pokémon "
+                    "to update the main field guide."
+                )
+
+                evolution_columns = st.columns(
+                    min(len(evolution_names), 4)
+                )
+
+                for index, evolution_name in enumerate(evolution_names):
+                    with evolution_columns[index % len(evolution_columns)]:
+                        render_evolution_node(
+                            evolution_name,
+                            pokemon["name"],
+                        )
+            else:
+                st.info(
+                    f"{name} does not have an evolutionary family "
+                    "listed in the PokéAPI."
+                )
+        else:
+            st.info("No evolution chain is available for this Pokémon.")
+
+    except Exception:
+        st.info("Evolution information is currently unavailable.")
+
+    # --------------------------------------------------------
+    # POKÉDEX COLLECTION
+    # --------------------------------------------------------
+
+    st.markdown("---")
+
+    st.markdown(
+        """
+        <div class="pk-section">
+            <div class="pk-section-label">THE NATIONAL POKÉDEX</div>
+            <div class="pk-section-title">Explore the collection</div>
+            <div class="pk-section-subtitle">
+                Search by Pokémon name or National Pokédex number.
+                Filter the collection by generation or type.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    search_col, generation_col, type_col = st.columns(
+        [1.5, 1, 1]
+    )
+
+    with search_col:
+        st.text_input(
+            "Search Pokémon",
+            key="pk_query",
+            placeholder="Try Pikachu or 25...",
+        )
+
+    with generation_col:
+        st.selectbox(
+            "Generation",
+            list(GENERATIONS.keys()),
+            key="pk_generation",
+        )
+
+    with type_col:
+        st.selectbox(
+            "Pokémon type",
+            ["All Types"] + [pretty(t) for t in POKEMON_TYPES],
+            key="pk_type_filter",
+        )
+
+    try:
+        filtered = get_filtered_pokemon()
+
+        total_results = len(filtered)
+
+        st.caption(
+            f"Showing {min(st.session_state.pk_visible_count, total_results)} "
+            f"of {total_results:,} Pokémon"
+        )
+
+        if not filtered:
+            st.warning("No Pokémon match your search or selected filters.")
+
+        else:
+            visible = filtered[:st.session_state.pk_visible_count]
+
+            grid_columns = st.columns(4, gap="medium")
+
+            for index, item in enumerate(visible):
+                with grid_columns[index % 4]:
+                    render_collection_card(item)
+
+            if len(visible) < total_results:
+                if st.button(
+                    "Load more Pokémon",
+                    use_container_width=True,
+                ):
+                    st.session_state.pk_visible_count += 24
+                    st.rerun()
+
+    except requests.RequestException:
+        st.error(
+            "The Pokédex collection could not be loaded. "
+            "Please try refreshing the page."
+        )
+
+    # --------------------------------------------------------
+    # FOOTER
+    # --------------------------------------------------------
+
+    st.markdown("---")
+
+    st.markdown(
+        """
+        <div style="
+            text-align:center;
+            padding:18px 10px;
+            color:#7f91af;
+            font-size:11px;
+            line-height:1.8;
+        ">
+            <div style="
+                color:#a9c4f5;
+                font-weight:900;
+                letter-spacing:2px;
+                margin-bottom:5px;
+            ">POKÉMON WORLD EXPLORER</div>
+
+            Powered by PokéAPI · Part of The Engineer's Hub
+
+            <br>
+            Pokémon and Pokémon character names are trademarks
+            of Nintendo, Game Freak, and The Pokémon Company.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # ============================================================
-# EXECUTION
+# ENTRY POINT
 # ============================================================
 
 render_page()
-inject_pokemon_javascript()
-
-st.markdown(
-    """
-    <div style="
-        text-align:center;
-        padding:25px 0 5px;
-        color:#929BA8;
-        font-size:.68rem;">
-        Pokémon data provided by PokéAPI.
-        Pokémon and related names are trademarks of their
-        respective owners.
-    </div>
-    """,
-    unsafe_allow_html=True
-)
