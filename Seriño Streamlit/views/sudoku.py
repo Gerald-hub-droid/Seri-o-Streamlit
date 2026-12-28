@@ -359,6 +359,10 @@ html, body {
     min-width: 0;
 }
 
+.game-heading-copy h1 {
+    color: var(--text);
+}
+
 .game-kicker {
     color: var(--muted);
     font-size: 10px;
@@ -373,6 +377,28 @@ html, body {
     font-size: 13px;
     line-height: 1.5;
     margin: 6px 0 0;
+}
+
+.board-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 510px;
+    margin: 0 auto 9px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.board-caption span:last-child {
+    color: var(--keyboard-hint);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    text-transform: none;
 }
 
 .theme-control {
@@ -568,6 +594,15 @@ html, body {
     border-radius: 18px;
     padding: clamp(15px, 2vw, 22px);
     box-shadow: 0 10px 24px rgba(0,0,0,.1);
+}
+
+.control-kicker {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    margin-bottom: 13px;
 }
 
 .status-row {
@@ -851,8 +886,8 @@ html, body {
     <div class="game-heading">
         <div class="game-heading-copy">
             <div class="game-kicker">Puzzle desk · Number logic</div>
-            <h1 class="game-title">Sudoku Studio</h1>
-            <p class="game-subtitle">One grid, nine numbers, and a clear next move.</p>
+            <h1 class="game-title">Your next move</h1>
+            <p class="game-subtitle">Scan the grid, choose a number, and solve one step at a time.</p>
         </div>
         <div class="theme-control">
             <label for="themeSelect">Color scheme</label>
@@ -870,6 +905,7 @@ html, body {
     <div class="game-layout">
 
         <div class="board-region">
+            <div class="board-caption"><span>The grid</span><span>Rows · columns · 3×3 boxes</span></div>
             <div class="board-wrap">
                 <div class="board" id="board"></div>
             </div>
@@ -881,6 +917,8 @@ html, body {
         </div>
 
         <div class="side-panel">
+
+            <div class="control-kicker">Game controls</div>
 
             <div class="status-row">
                 <div class="difficulty-label" id="difficultyLabel">
