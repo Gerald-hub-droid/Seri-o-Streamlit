@@ -17,6 +17,90 @@ setup_page(
 )
 
 
+def render_sudoku_overview():
+    solution = [
+        [(row * 3 + row // 3 + column) % 9 + 1 for column in range(9)]
+        for row in range(9)
+    ]
+    cells = []
+    for row in range(9):
+        for column in range(9):
+            is_focus = row == 4 and column == 4
+            show_value = (row * 7 + column * 5) % 4 != 0 and not is_focus
+            value = str(solution[row][column]) if show_value else ""
+            classes = "sudoku-mini-cell"
+            if is_focus:
+                classes += " focus"
+            cells.append(f'<span class="{classes}">{value}</span>')
+
+    st.html(f"""
+    <style>
+        .sudoku-overview {{
+            display:grid; grid-template-columns:minmax(0,1.15fr) minmax(180px,.85fr);
+            align-items:center; gap:clamp(20px,5vw,64px); position:relative; overflow:hidden;
+            padding:clamp(22px,4vw,38px); margin:0 0 18px;
+            border:1px solid rgba(241,207,105,.25); border-radius:20px;
+            background:radial-gradient(ellipse at 82% 50%,rgba(241,207,105,.1),transparent 43%),
+                linear-gradient(135deg,#111c33,#101a30 62%,#20202f);
+            box-shadow:0 16px 36px rgba(2,6,23,.24);
+        }}
+        .sudoku-overview-copy {{ position:relative; z-index:1; }}
+        .sudoku-overview-kicker {{ color:#f1cf69; font-size:.68rem; font-weight:800;
+            letter-spacing:.15em; text-transform:uppercase; }}
+        .sudoku-overview h2 {{ margin:9px 0; color:#f8fafc; font-size:clamp(1.5rem,3.5vw,2.25rem);
+            font-weight:850; line-height:1.1; letter-spacing:-.035em; }}
+        .sudoku-overview h2 span {{ color:#f1cf69; }}
+        .sudoku-overview-copy p {{ max-width:510px; margin:0; color:#b9c6dc;
+            font-size:.9rem; line-height:1.65; }}
+        .sudoku-overview-stats {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }}
+        .sudoku-overview-stat {{ padding:7px 10px; border:1px solid #33415f; border-radius:9px;
+            color:#dbeafe; background:rgba(8,15,30,.55); font-size:.75rem; white-space:nowrap; }}
+        .sudoku-overview-stat strong {{ color:#f1cf69; }}
+        .sudoku-mini-frame {{ justify-self:center; width:min(100%,190px); padding:8px;
+            border:1px solid rgba(255,255,255,.24); border-radius:13px;
+            background:linear-gradient(145deg,#a16b34,#422511);
+            box-shadow:0 16px 32px rgba(0,0,0,.32),0 0 35px rgba(241,207,105,.1);
+            transform:rotate(2deg); }}
+        .sudoku-mini-board {{ display:grid; grid-template-columns:repeat(9,minmax(0,1fr));
+            overflow:hidden; aspect-ratio:1; border:2px solid #5a3c25; border-radius:4px;
+            background:#d5c29b; }}
+        .sudoku-mini-cell {{ display:flex; align-items:center; justify-content:center;
+            min-width:0; aspect-ratio:1; border-right:1px solid #d5c29b;
+            border-bottom:1px solid #d5c29b; background:#fff8e7; color:#392716;
+            font-family:Georgia,"Times New Roman",serif; font-size:clamp(7px,1.25vw,12px);
+            font-weight:700; }}
+        .sudoku-mini-cell:nth-child(3n) {{ border-right:2px solid #5a3c25; }}
+        .sudoku-mini-cell:nth-child(9n) {{ border-right:0; }}
+        .sudoku-mini-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-mini-cell:nth-child(n+46):nth-child(-n+54) {{ border-bottom:2px solid #5a3c25; }}
+        .sudoku-mini-cell.focus {{ background:#f1cf69; color:#382b17; box-shadow:inset 0 0 0 2px #94752e; }}
+        @media(max-width:650px) {{
+            .sudoku-overview {{ grid-template-columns:1fr; }}
+            .sudoku-mini-frame {{ width:min(62vw,155px); }}
+        }}
+        @media(prefers-reduced-motion:reduce) {{ .sudoku-mini-frame {{ transform:none; }} }}
+    </style>
+    <section class="sudoku-overview">
+        <div class="sudoku-overview-copy">
+            <div class="sudoku-overview-kicker">Logic desk · Find the pattern</div>
+            <h2>One grid. <span>Nine numbers.</span></h2>
+            <p>Settle in, scan the rows and boxes, and solve one clear step at a time.</p>
+            <div class="sudoku-overview-stats">
+                <span class="sudoku-overview-stat"><strong>9 × 9</strong> grid</span>
+                <span class="sudoku-overview-stat"><strong>3</strong> difficulty levels</span>
+                <span class="sudoku-overview-stat"><strong>6</strong> color schemes</span>
+            </div>
+        </div>
+        <div class="sudoku-mini-frame" role="img" aria-label="Decorative Sudoku grid preview">
+            <div class="sudoku-mini-board">{''.join(cells)}</div>
+        </div>
+    </section>
+    """)
+
+
+render_sudoku_overview()
+
+
 # =========================================================
 # SUDOKU WIDGET
 # =========================================================
