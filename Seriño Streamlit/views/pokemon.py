@@ -78,19 +78,35 @@ PK_CSS = """
   background:#67e8f9; box-shadow:0 0 12px #67e8f9; }
 .pk-orbit-dot.one { top:16%; right:21%; }
 .pk-orbit-dot.two { bottom:20%; left:16%; width:6px; height:6px; background:#fda4af; box-shadow:0 0 12px #fb7185; }
-.pk-search-wrap { margin-bottom: 13px; }
+.pk-search-wrap { margin-bottom: 12px; }
 .pk-search-wrap div[data-baseweb="input"] > div { border-radius:11px; }
+.st-key-pk-search-station {
+  margin-bottom:20px; padding:16px 18px 12px; border:1px solid #263657;
+  border-radius:15px; background:linear-gradient(145deg,#111c33,#0c1426);
+}
+.pk-search-title { margin-bottom:2px; color:#e2e8f0; font-size:.9rem; font-weight:800; }
+.pk-search-subtitle { margin:0 0 12px; color:#94a3b8; font-size:.76rem; }
 .pk-favorites-label { margin:4px 2px 7px; color:#94a3b8; font-size:.68rem; font-weight:750;
   letter-spacing:.13em; text-transform:uppercase; }
 .pk-quick-picks { margin-bottom:20px; }
 .pk-quick-picks button { min-height:36px; border-radius:10px; }
-/* Push the right column panels down so their top borders align lower than the search bar */
-[data-testid="stHorizontalBlock"]:has(.pk-panel) > [data-testid="stColumn"]:last-child {
-  margin-top: 28px;
+.st-key-pk-data-tabs [data-testid="stTabs"] [role="tablist"] {
+  gap:6px; border-bottom:1px solid #263657;
+}
+.st-key-pk-data-tabs [data-testid="stTabs"] button[role="tab"] {
+  min-height:42px; padding:0 12px; border:1px solid transparent;
+  border-radius:10px 10px 0 0; color:#a8b8d6; font-size:.82rem; font-weight:700;
+}
+.st-key-pk-data-tabs [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  border-color:#33415f; border-bottom-color:var(--tc,#a78bfa); color:#f8fafc;
+  background:linear-gradient(180deg,#1a2742,#111c33);
+}
+.st-key-pk-data-tabs [data-testid="stTabs"] button[role="tab"]:hover {
+  color:#fff; background:rgba(148,163,184,.08);
 }
 .pk-panel {
-  background:#0f172a; border:1px solid #1f2d4d; border-top:3px solid var(--tc); border-radius:16px;
-  padding:28px 22px 20px; margin-bottom:24px;
+  background:linear-gradient(145deg,#111c33,#0f172a); border:1px solid #263657;
+  border-top:2px solid var(--tc); border-radius:14px; padding:20px 18px 18px; margin:12px 0;
 }
 .pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
   background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a;
@@ -129,6 +145,9 @@ PK_CSS = """
   .pk-orbit { width:min(62vw,155px); }
   .pk-ball { width:82px; }
   .pk-ball span { width:22px; height:22px; }
+  .st-key-pk-search-station { padding:13px 12px 9px; }
+  .st-key-pk-data-tabs [data-testid="stTabs"] [role="tablist"] { gap:2px; }
+  .st-key-pk-data-tabs [data-testid="stTabs"] button[role="tab"] { padding:0 7px; font-size:.74rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pk-evo-card { transition:none; }
@@ -413,22 +432,23 @@ def render_page():
         st.markdown(f'<style>{PK_CSS}</style>' + pokedex_overview(len(pokemon_list)), unsafe_allow_html=True)
 
         st.session_state.setdefault('pk_query', 'pikachu')
-        st.markdown('<div class="pk-search-wrap">', unsafe_allow_html=True)
-        search_col, random_col = st.columns([4, 1], vertical_alignment='bottom')
-        with search_col:
-            search = st.text_input('Search by name or Pokédex number', key='pk_query',
-                                   placeholder='Example: Pikachu or 25').strip().lower()
-        with random_col:
-            st.button('🎲 Random', on_click=random_pokemon, args=(len(pokemon_list),), width='stretch')
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(key="pk-search-station"):
+            st.markdown(
+                '<div class="pk-search-title">Search the Pokédex</div>'
+                '<div class="pk-search-subtitle">Find a species by name or national Pokédex number.</div>',
+                unsafe_allow_html=True,
+            )
+            search_col, random_col = st.columns([4, 1], vertical_alignment='bottom')
+            with search_col:
+                search = st.text_input('Pokémon name or number', key='pk_query',
+                                       placeholder='Try Pikachu or 25').strip().lower()
+            with random_col:
+                st.button('🎲 Random', on_click=random_pokemon, args=(len(pokemon_list),), width='stretch')
 
-        st.markdown('<div class="pk-favorites-label">Field picks · jump straight to a species</div>',
-                    unsafe_allow_html=True)
-        st.markdown('<div class="pk-quick-picks">', unsafe_allow_html=True)
-        cols = st.columns(len(QUICK_PICKS))
-        for col, name in zip(cols, QUICK_PICKS):
-            col.button(name, key=f'pk_pick_{name}', on_click=set_query, args=(name.lower(),), width='stretch')
-        st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown('<div class="pk-favorites-label">Field picks</div>', unsafe_allow_html=True)
+            cols = st.columns(len(QUICK_PICKS))
+            for col, name in zip(cols, QUICK_PICKS):
+                col.button(name, key=f'pk_pick_{name}', on_click=set_query, args=(name.lower(),), width='stretch')
 
         if not search:
             st.info('Type a name or number above, tap a quick pick, or roll the dice.')
@@ -457,13 +477,12 @@ def render_page():
         primary = TYPE_COLORS.get(types[0], '#64748b')
         st.markdown(f'<style>:root{{--tc:{primary};--tc-glow:{primary}99;}}</style>', unsafe_allow_html=True)
 
-        left, right = st.columns([1, 1.3], gap='large')
+        left, right = st.columns([.9, 1.5], gap='large')
 
         with left:
             shiny = st.toggle('✨ Shiny', key='pk_shiny')
             st.markdown(portrait_html(pokemon, species, types, shiny), unsafe_allow_html=True)
 
-            st.markdown(gap(), unsafe_allow_html=True)
             number = species['id']
             prev_col, next_col = st.columns(2)
             prev_col.button('◀ Previous', key='pk_prev', on_click=set_query, args=(number - 1,),
@@ -473,36 +492,36 @@ def render_page():
 
             cry = (pokemon.get('cries') or {}).get('latest')
             if cry:
-                st.markdown(gap(), unsafe_allow_html=True)
-                st.markdown('<p class="pk-cry-label">🔊 Cry</p>', unsafe_allow_html=True)
-                st.markdown(gap(), unsafe_allow_html=True)
+                st.markdown('<p class="pk-cry-label">🔊 Pokémon cry</p>', unsafe_allow_html=True)
                 _, audio_col, _ = st.columns([1, 3, 1])
                 with audio_col:
                     st.audio(cry)
 
-        with right:
-            st.markdown(
-                entry_html(species) + details_html(pokemon, species) + stats_html(pokemon['stats'])
-                + matchups_html(types),
-                unsafe_allow_html=True,
-            )
-
         evolution_url = species.get('evolution_chain', {}).get('url')
-        if evolution_url:
-            stages = evolution_stages(get_evolution_chain(evolution_url)['chain'])
-            st.markdown(gap(PANEL_GAP_PX), unsafe_allow_html=True)
-            st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
-            family = [m for stage in stages for m in stage if m['name'] != species['name']]
-            if family:
-                st.markdown(gap(PANEL_GAP_PX), unsafe_allow_html=True)
-                st.caption('Jump to another member of this family')
-                st.markdown(gap(GAP_PX), unsafe_allow_html=True)
-                cols = st.columns(min(len(family), 6))
-                for index, member in enumerate(family[:12]):
-                    cols[index % len(cols)].button(
-                        pretty(member['name']), key=f'pk_fam_{member["name"]}', on_click=set_query,
-                        args=(member['name'],), width='stretch',
-                    )
+        stages = evolution_stages(get_evolution_chain(evolution_url)['chain']) if evolution_url else []
+        with right:
+            with st.container(key="pk-data-tabs"):
+                dex_tab, battle_tab, evolution_tab = st.tabs(
+                    ['📖 Field notes', '⚔️ Battle data', '🔄 Evolution']
+                )
+                with dex_tab:
+                    st.markdown(entry_html(species) + details_html(pokemon, species), unsafe_allow_html=True)
+                with battle_tab:
+                    st.markdown(stats_html(pokemon['stats']) + matchups_html(types), unsafe_allow_html=True)
+                with evolution_tab:
+                    if stages:
+                        st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
+                    family = [m for stage in stages for m in stage if m['name'] != species['name']]
+                    if family:
+                        st.caption('Jump to another member of this evolution family')
+                        cols = st.columns(min(len(family), 6))
+                        for index, member in enumerate(family[:12]):
+                            cols[index % len(cols)].button(
+                                pretty(member['name']), key=f'pk_fam_{member["name"]}', on_click=set_query,
+                                args=(member['name'],), width='stretch',
+                            )
+                    elif not stages:
+                        st.info('Evolution information is not available for this entry.')
     except requests.RequestException:
         st.error('Unable to retrieve Pokémon information. Check your internet connection.')
     except (KeyError, ValueError, IndexError, TypeError):
