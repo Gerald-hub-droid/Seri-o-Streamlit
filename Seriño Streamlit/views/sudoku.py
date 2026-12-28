@@ -187,14 +187,16 @@ html, body {
     position: relative;
     overflow: hidden;
     width: 100%;
-    max-width: 1050px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 28px;
-    background: var(--page);
-    border: 2px solid var(--card-border);
-    border-radius: 22px;
+    padding: clamp(16px, 3vw, 30px);
+    background:
+        radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%),
+        var(--page);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
     color: var(--text);
-    box-shadow: 0 12px 35px rgba(0,0,0,.16);
+    box-shadow: 0 18px 45px rgba(0,0,0,.2);
 }
 
 /* COUNTDOWN OVERLAY */
@@ -251,10 +253,10 @@ html, body {
 }
 
 .game-title {
-    font-size: 42px;
+    font-size: clamp(30px, 4vw, 40px);
     line-height: 1.15;
-    font-weight: 750;
-    letter-spacing: -1px;
+    font-weight: 850;
+    letter-spacing: -1.3px;
     margin: 0;
     color: var(--text);
 }
@@ -264,7 +266,29 @@ html, body {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 26px;
+    padding: 0 0 20px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--instruction-border);
+}
+
+.game-heading-copy {
+    min-width: 0;
+}
+
+.game-kicker {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.game-subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 6px 0 0;
 }
 
 .theme-control {
@@ -275,6 +299,10 @@ html, body {
     font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
+    padding: 9px 11px;
+    border: 1px solid var(--instruction-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--panel) 75%, transparent);
 }
 
 .game-select {
@@ -301,8 +329,8 @@ html, body {
     max-width: 510px;
     margin: 0 auto;
     padding: 9px;
-    border: 3px solid var(--frame-dark);
-    border-radius: 10px;
+    border: 4px solid var(--frame-dark);
+    border-radius: 13px;
     background: repeating-linear-gradient(
         0deg,
         var(--frame-dark) 0 3px,
@@ -310,7 +338,7 @@ html, body {
         var(--frame-light) 13px 17px,
         var(--frame-mid) 17px 25px
     );
-    box-shadow: 0 7px 16px rgba(53, 34, 14, .24), inset 0 0 0 1px var(--frame-light);
+    box-shadow: 0 12px 26px rgba(0,0,0,.24), inset 0 0 0 1px var(--frame-light);
 }
 
 .board-region {
@@ -453,8 +481,9 @@ html, body {
     width: 100%;
     background: var(--panel);
     border: 1px solid var(--control-border);
-    border-radius: 20px;
-    padding: 22px;
+    border-radius: 18px;
+    padding: clamp(15px, 2vw, 22px);
+    box-shadow: 0 10px 24px rgba(0,0,0,.1);
 }
 
 .status-row {
@@ -695,6 +724,11 @@ html, body {
         font-size: 32px;
     }
 
+    .theme-control {
+        align-self: stretch;
+        justify-content: space-between;
+    }
+
     .game-layout {
         grid-template-columns: 1fr;
         gap: 18px;
@@ -731,7 +765,11 @@ html, body {
     </div>
 
     <div class="game-heading">
-        <h1 class="game-title">Sudoku Studio</h1>
+        <div class="game-heading-copy">
+            <div class="game-kicker">Puzzle desk · Number logic</div>
+            <h1 class="game-title">Sudoku Studio</h1>
+            <p class="game-subtitle">One grid, nine numbers, and a clear next move.</p>
+        </div>
         <div class="theme-control">
             <label for="themeSelect">Color scheme</label>
             <select class="game-select" id="themeSelect">
