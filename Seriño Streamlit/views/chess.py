@@ -1,427 +1,1696 @@
-"""Chess Corner: history, rules, openings, tactics, legends and a searchable glossary."""
 
-import re
-import unicodedata
-from pathlib import Path
-
-import requests
 import streamlit as st
-from PIL import Image
+import streamlit.components.v1 as components
 
 from core.ui import setup_page
 
-ROOT = Path(__file__).resolve().parent.parent
+
+# =========================================================
+# PAGE SETUP
+# =========================================================
+
+setup_page(
+    "sudoku",
+    "Sudoku Corner",
+    "Train your concentration, reasoning, and problem-solving skills.",
+    "🔢",
+)
 
 
-def find_folder(markers):
-    """Find the folder holding the given files/subfolders; checks images/ and assets/ (and nested chess/ folders)."""
-    candidates = [ROOT / 'images', ROOT / 'assets' / 'images', ROOT / 'assets', ROOT / 'images' / 'chess',
-                  ROOT / 'assets' / 'chess', Path('images'), Path('assets'), Path('assets/images')]
-    for folder in candidates:
-        if folder.is_dir() and any((folder / marker).exists() for marker in markers):
-            return folder
-    return ROOT / 'images'
-
-
-DIAGRAMS_DIR = find_folder(('basic_rules', 'openings', 'starting_position.png'))   # rule / opening / start diagrams
-IMAGES_DIR = find_folder(('magnus_carlsen.jpg', 'hikaru_nakamura.jpg', 'garry_kasparov.jpg'))  # player photos
-
-
-from core.chess_data import GLOSSARY, OPENING_GROUPS, PHASES, PIECES, PLAYERS, RULES, TACTICS
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def slug(text):
-    """'King's Gambit' -> 'kings_gambit', '1. Open Games' -> '1_open_games' (matches the image file names)."""
-    text = unicodedata.normalize('NFD', text)
-    text = ''.join(c for c in text if unicodedata.category(c) != 'Mn').lower().replace("'", '').replace('’', '')
-    return re.sub(r'[^a-z0-9]+', '_', text).strip('_')
-
-
-@st.cache_data(ttl=86400)
-def get_wikimedia_image(search_term):
-    try:
-        response = requests.get(
-            'https://commons.wikimedia.org/w/api.php',
-            params={
-                'action': 'query', 'generator': 'search', 'gsrsearch': f'filetype:bitmap {search_term}',
-                'gsrnamespace': 6, 'gsrlimit': 1, 'prop': 'imageinfo', 'iiprop': 'url',
-                'iiurlwidth': 900, 'format': 'json',
-            },
-            headers={'User-Agent': 'TheEngineersHub/1.0'}, timeout=15,
-        )
-        response.raise_for_status()
-        for page in response.json().get('query', {}).get('pages', {}).values():
-            info = page.get('imageinfo', [])
-            if info:
-                return info[0].get('thumburl', info[0].get('url'))
-    except requests.RequestException:
-        return None
-    return None
-
-
-def chess_image(search_term, caption=None):
-    image_url = get_wikimedia_image(search_term)
-    if image_url:
-        st.image(image_url, caption=caption, width='stretch')
-    else:
-        st.caption('Image currently unavailable.')
-
-
-def render_cards(items, columns=2):
-    """items: list of (title, line, text). Renders bordered cards in a grid."""
-    for start in range(0, len(items), columns):
-        cols = st.columns(columns)
-        for col, (title, line, text) in zip(cols, items[start:start + columns]):
-            with col:
-                with st.container(border=True):
-                    st.markdown(f'**{title}**')
-                    if line:
-                        st.markdown(line)
-                    st.write(text)
-
-
-def render_chess_overview():
-    """Show a compact chess-study overview with the starting-position board."""
-    black_back = '♜♞♝♛♚♝♞♜'
-    white_back = '♖♘♗♕♔♗♘♖'
-    board_rows = [
-        (black_back, False),
-        ('♟' * 8, False),
-        ('', False),
-        ('', False),
-        ('', False),
-        ('', False),
-        ('♙' * 8, True),
-        (white_back, True),
+def render_sudoku_overview():
+    solution = [
+        [(row * 3 + row // 3 + column) % 9 + 1 for column in range(9)]
+        for row in range(9)
     ]
-    squares = []
-    for rank, (pieces, is_white) in enumerate(board_rows):
-        for file_index in range(8):
-            piece = pieces[file_index] if pieces else ''
-            shade = 'light' if (rank + file_index) % 2 == 0 else 'dark'
-            side = 'white-piece' if is_white else 'black-piece'
-            squares.append(
-                f'<span class="chess-square {shade} {side}">{piece}</span>'
-            )
+    cells = []
+    for row in range(9):
+        for column in range(9):
+            is_focus = row == 4 and column == 4
+            show_value = (row * 7 + column * 5) % 4 != 0 and not is_focus
+            value = str(solution[row][column]) if show_value else ""
+            classes = "sudoku-mini-cell"
+            if is_focus:
+                classes += " focus"
+            cells.append(f'<span class="{classes}">{value}</span>')
 
-    openings_count = sum(len(group[2]) for group in OPENING_GROUPS)
-    tactics_count = sum(len(group) for group in TACTICS.values())
-    glossary_count = sum(len(terms) for terms in GLOSSARY.values())
     st.html(f"""
     <style>
-        .chess-overview {{
-            display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(240px, .85fr);
-            align-items: center;
-            gap: clamp(20px, 5vw, 64px);
-            position: relative;
-            overflow: hidden;
-            padding: clamp(20px, 3vw, 30px);
-            margin: 0 0 22px;
-            border: 1px solid #263657;
-            border-radius: 16px;
-            background:
-                radial-gradient(ellipse at 80% 50%, rgba(167,139,250,.1), transparent 48%),
-                linear-gradient(135deg, #111c33, #101a30 60%, #151b35);
-            box-shadow: 0 10px 26px rgba(2, 6, 23, .2);
+        .sudoku-overview {{
+            display:grid; grid-template-columns:minmax(0,1.15fr) minmax(180px,.85fr);
+            align-items:center; gap:clamp(20px,5vw,64px); position:relative; overflow:hidden;
+            padding:clamp(22px,4vw,38px); margin:0 0 18px;
+            border:1px solid rgba(241,207,105,.25); border-radius:20px;
+            background:radial-gradient(ellipse at 82% 50%,rgba(241,207,105,.1),transparent 43%),
+                linear-gradient(135deg,#111c33,#101a30 62%,#20202f);
+            box-shadow:0 16px 36px rgba(2,6,23,.24);
         }}
-        .chess-overview-copy {{ position: relative; z-index: 1; }}
-        .chess-overview-kicker {{
-            color: #a5b4fc; font-size: .68rem; font-weight: 800;
-            letter-spacing: .14em; text-transform: uppercase;
+        .sudoku-overview-copy {{ position:relative; z-index:1; }}
+        .sudoku-overview-kicker {{ color:#f1cf69; font-size:.68rem; font-weight:800;
+            letter-spacing:.15em; text-transform:uppercase; }}
+        .sudoku-overview h2 {{ margin:9px 0; color:#f8fafc; font-size:clamp(1.5rem,3.5vw,2.25rem);
+            font-weight:850; line-height:1.1; letter-spacing:-.035em; }}
+        .sudoku-overview h2 span {{ color:#f1cf69; }}
+        .sudoku-overview-copy p {{ max-width:510px; margin:0; color:#b9c6dc;
+            font-size:.9rem; line-height:1.65; }}
+        .sudoku-overview-stats {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }}
+        .sudoku-overview-stat {{ padding:7px 10px; border:1px solid #33415f; border-radius:9px;
+            color:#dbeafe; background:rgba(8,15,30,.55); font-size:.75rem; white-space:nowrap; }}
+        .sudoku-overview-stat strong {{ color:#f1cf69; }}
+        .sudoku-mini-frame {{ justify-self:center; width:min(100%,190px); padding:8px;
+            border:1px solid rgba(255,255,255,.24); border-radius:13px;
+            background:linear-gradient(145deg,#a16b34,#422511);
+            box-shadow:0 16px 32px rgba(0,0,0,.32),0 0 35px rgba(241,207,105,.1);
+            transform:rotate(2deg); }}
+        .sudoku-mini-board {{ display:grid; grid-template-columns:repeat(9,minmax(0,1fr));
+            overflow:hidden; aspect-ratio:1; border:2px solid #5a3c25; border-radius:4px;
+            background:#d5c29b; }}
+        .sudoku-mini-cell {{ display:flex; align-items:center; justify-content:center;
+            min-width:0; aspect-ratio:1; border-right:1px solid #d5c29b;
+            border-bottom:1px solid #d5c29b; background:#fff8e7; color:#392716;
+            font-family:Georgia,"Times New Roman",serif; font-size:clamp(7px,1.25vw,12px);
+            font-weight:700; }}
+        .sudoku-mini-cell:nth-child(3n) {{ border-right:2px solid #5a3c25; }}
+        .sudoku-mini-cell:nth-child(9n) {{ border-right:0; }}
+        .sudoku-mini-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-mini-cell:nth-child(n+46):nth-child(-n+54) {{ border-bottom:2px solid #5a3c25; }}
+        .sudoku-mini-cell.focus {{ background:#f1cf69; color:#382b17; box-shadow:inset 0 0 0 2px #94752e; }}
+        @media(max-width:650px) {{
+            .sudoku-overview {{ grid-template-columns:1fr; }}
+            .sudoku-mini-frame {{ width:min(62vw,155px); }}
         }}
-        .chess-overview h2 {{
-            margin: 8px 0; color: #f8fafc;
-            font-size: clamp(1.25rem, 2.5vw, 1.8rem); font-weight: 800;
-            line-height: 1.15; letter-spacing: -.025em;
-        }}
-        .chess-overview h2 span {{ color: #a78bfa; }}
-        .chess-overview-copy p {{
-            max-width: 510px; margin: 0; color: #b9c6dc;
-            font-size: .9rem; line-height: 1.65;
-        }}
-        .chess-overview-stats {{
-            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
-        }}
-        .chess-overview-stat {{
-            padding: 7px 10px; border: 1px solid #33415f; border-radius: 9px;
-            color: #dbeafe; background: rgba(8, 15, 30, .55);
-            font-size: .75rem; white-space: nowrap;
-        }}
-        .chess-overview-stat strong {{ color: #67e8f9; }}
-        .chess-board-wrap {{
-            justify-self: center; width: min(100%, 310px); padding: 9px;
-            border: 1px solid rgba(226, 232, 240, .25); border-radius: 13px;
-            background: linear-gradient(145deg, #d4aa71, #9c704c);
-            box-shadow: 0 18px 36px rgba(0,0,0,.35), 0 0 45px rgba(167,139,250,.14);
-            transform: rotate(1.5deg);
-        }}
-        .chess-board {{
-            display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
-            overflow: hidden; border: 1px solid rgba(31, 41, 55, .5);
-            border-radius: 5px; aspect-ratio: 1;
-        }}
-        .chess-square {{
-            display: flex; align-items: center; justify-content: center;
-            aspect-ratio: 1; font-family: "DejaVu Sans", "Noto Sans Symbols 2", sans-serif;
-            font-size: clamp(17px, 3vw, 31px); line-height: 1;
-        }}
-        .chess-square.light {{ background: #ead9b8; }}
-        .chess-square.dark {{ background: #ad835f; }}
-        .chess-square.white-piece {{ color: #fffdf5; text-shadow: 0 1px 2px #1f2937, 1px 2px 2px #1f2937; }}
-        .chess-square.black-piece {{ color: #172033; text-shadow: 0 1px 1px rgba(255,255,255,.5); }}
-        @media (max-width: 680px) {{
-            .chess-overview {{ grid-template-columns: 1fr; }}
-            .chess-board-wrap {{ width: min(78vw, 280px); }}
-        }}
-        @media (prefers-reduced-motion: reduce) {{
-            .chess-board-wrap {{ transform: none; }}
-        }}
+        @media(prefers-reduced-motion:reduce) {{ .sudoku-mini-frame {{ transform:none; }} }}
     </style>
-    <section class="chess-overview">
-        <div class="chess-overview-copy">
-            <div class="chess-overview-kicker">Study room · Opening position</div>
-            <h2>Every game starts <span>somewhere.</span></h2>
-            <p>Explore the ideas behind openings, tactics, and the players who shaped the game.</p>
-            <div class="chess-overview-stats">
-                <span class="chess-overview-stat"><strong>{openings_count}</strong> openings</span>
-                <span class="chess-overview-stat"><strong>{tactics_count}</strong> tactics</span>
-                <span class="chess-overview-stat"><strong>{len(PLAYERS)}</strong> player profiles</span>
-                <span class="chess-overview-stat"><strong>{glossary_count}</strong> glossary terms</span>
+    <section class="sudoku-overview">
+        <div class="sudoku-overview-copy">
+            <div class="sudoku-overview-kicker">Logic desk · Find the pattern</div>
+            <h2>One grid. <span>Nine numbers.</span></h2>
+            <p>Settle in, scan the rows and boxes, and solve one clear step at a time.</p>
+            <div class="sudoku-overview-stats">
+                <span class="sudoku-overview-stat"><strong>9 × 9</strong> grid</span>
+                <span class="sudoku-overview-stat"><strong>3</strong> difficulty levels</span>
+                <span class="sudoku-overview-stat"><strong>6</strong> color schemes</span>
             </div>
         </div>
-        <div class="chess-board-wrap" role="img" aria-label="Chess board showing the starting position">
-            <div class="chess-board">{''.join(squares)}</div>
+        <div class="sudoku-mini-frame" role="img" aria-label="Decorative Sudoku grid preview">
+            <div class="sudoku-mini-board">{''.join(cells)}</div>
         </div>
     </section>
     """)
 
 
-# ---------------------------------------------------------------------------
-# Tabs
-# ---------------------------------------------------------------------------
-
-def render_openings(group_title, openings):
-    """Two cards per row: board diagram on the left, name / moves / idea on the right."""
-    folder = DIAGRAMS_DIR / 'openings' / slug(group_title)
-    for start in range(0, len(openings), 2):
-        cols = st.columns(2, gap='medium')
-        for col, (name, moves, text) in zip(cols, openings[start:start + 2]):
-            with col:
-                with st.container(border=True):
-                    image = folder / f'{slug(name)}.png'
-                    if image.exists():
-                        left, right = st.columns([1, 1.1], gap='medium')
-                        left.image(str(image), width='stretch')
-                        right.markdown(f'**{name}**')
-                        right.markdown(f'`{moves}`')
-                        right.write(text)
-                    else:
-                        st.markdown(f'**{name}**')
-                        st.markdown(f'**Starting moves:** `{moves}`')
-                        st.write(text)
+render_sudoku_overview()
 
 
-def tab_basics():
-    st.subheader('What is Chess?')
-    col1, col2 = st.columns([1.4, 1], gap='large')
-    with col1:
-        st.write(
-            "Chess is a two-player strategy board game played on an 8 × 8 board consisting of 64 squares.\n\n"
-            "Each player begins with 16 pieces. The objective is to checkmate the opponent's king.\n\n"
-            'Chess develops logical thinking, patience, planning, concentration, and problem-solving skills.'
-        )
-        st.subheader('History')
-        st.write(
-            'Chess originated from an ancient Indian strategy game called Chaturanga, which developed around '
-            'the 6th century.\n\nIt spread through Persia and the Islamic world before reaching Europe. '
-            'Over time, its rules developed into the modern game.'
-        )
-    with col2:
-        start_image = DIAGRAMS_DIR / 'starting_position.png'
-        if start_image.exists():
-            st.image(str(start_image), width='stretch')
-        else:
-            chess_image('wooden chess board chess pieces', 'A traditional chess set')
+# =========================================================
+# SUDOKU WIDGET
+# =========================================================
 
-    st.subheader('The Six Chess Pieces')
-    for start in range(0, len(PIECES), 3):
-        cols = st.columns(3)
-        for col, (symbol, name, text) in zip(cols, PIECES[start:start + 3]):
-            with col:
-                with st.container(border=True):
-                    st.markdown(f"<div style='text-align:center;font-size:56px;line-height:1.1'>{symbol}</div>",
-                                unsafe_allow_html=True)
-                    st.markdown(f"<div style='text-align:center'><b>{name}</b></div>", unsafe_allow_html=True)
-                    st.caption(text)
+SUDOKU_HTML = r"""
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    st.subheader('Basic Rules')
-    rules = list(RULES.items())
-    for start in range(0, len(rules), 3):
-        cols = st.columns(3, gap='medium')
-        for col, (rule, explanation) in zip(cols, rules[start:start + 3]):
-            with col:
-                with st.container(border=True):
-                    image = DIAGRAMS_DIR / 'basic_rules' / f'{slug(rule)}.png'
-                    if image.exists():
-                        st.image(str(image), width='stretch')
-                    else:
-                        st.markdown(f'**{rule}**')
-                        st.write(explanation)
-
-    st.subheader('Three Phases of Chess')
-    cols = st.columns(3, gap='medium')
-    for col, (name, description) in zip(cols, PHASES):
-        with col:
-            with st.container(border=True):
-                st.markdown(f'**{name}**')
-                st.write(description)
-
-
-def tab_openings():
-    st.write(
-        'Chess openings are the first moves of a game. They help players control the center, develop their '
-        'pieces, protect their king, and prepare for the middle game.'
-    )
-    for title, caption, openings in OPENING_GROUPS:
-        st.markdown(f'### {title}')
-        st.caption(caption)
-        render_openings(title, openings)
-
-
-def tab_tactics():
-    st.write('Common and advanced chess tactics, each with an explanation and a practical example.')
-    for category, tactics in TACTICS.items():
-        st.markdown(f'### {category}')
-        image_folder = DIAGRAMS_DIR / 'tactics' / slug(category)
-        for start in range(0, len(tactics), 2):
-            cols = st.columns(2, gap='medium')
-            for col, (name, text, example) in zip(cols, tactics[start:start + 2]):
-                with col:
-                    with st.container(border=True):
-                        image_name = re.sub(r'^\d+\.\s*', '', name)
-                        image = image_folder / f'{slug(image_name)}.png'
-                        if image.exists():
-                            st.image(str(image), width='stretch')
-                        st.markdown(f'**{name}**')
-                        st.write(text)
-                        st.markdown(f'*Example: {example}*')
-
-
-def tab_players():
-    st.write(
-        'Fifteen of the most influential and accomplished chess players in history. This editorial ranking '
-        'considers world championship achievements, playing strength, longevity, and historical influence.'
-    )
-    for name, country, achievement, description, image_name in PLAYERS:
-        with st.container(border=True):
-            col1, col2 = st.columns([1, 3], gap='large')
-            with col1:
-                image_path = IMAGES_DIR / image_name
-                if image_path.exists():
-                    st.image(Image.open(image_path).convert('RGB'), width='stretch')
-                else:
-                    st.caption(f'Image missing: {image_name}')
-            with col2:
-                st.markdown(f'### {name}')
-                st.markdown(f'**Country:** {country}  \n**Achievement:** {achievement}')
-                st.write(description)
-
-    st.markdown('### ⭐ Honorable Mention')
-    with st.container(border=True):
-        col1, col2 = st.columns([1, 3], gap='large')
-        with col1:
-            hikaru = IMAGES_DIR / 'hikaru_nakamura.jpg'
-            if hikaru.exists():
-                st.image(str(hikaru), width='stretch')
-            else:
-                st.caption('Image missing: hikaru_nakamura.jpg')
-        with col2:
-            st.markdown('### Hikaru Nakamura')
-            st.markdown('**Country:** United States  \n**Known for:** Elite blitz and bullet chess, online chess '
-                        'influence, and strong classical performances.')
-            st.write('Hikaru Nakamura is one of the strongest modern chess grandmasters. His achievements in '
-                     'speed chess and his influence on online chess make him an important figure in '
-                     'contemporary chess history.')
-    st.caption('Note: This is an editorial historical ranking, not an official FIDE ranking. Player positions are subjective.')
-
-
-def tab_glossary():
-    st.write('Discover the language of chess through strategic, positional, analytical, and competitive terms.')
-    search_term = st.text_input('🔍 Search terminology', placeholder='Search a term or definition...')
-    total = sum(len(terms) for terms in GLOSSARY.values())
-    st.caption(f'{total} glossary entries across {len(GLOSSARY)} categories.')
-    query = search_term.strip().lower()
-    found = False
-    for category, terms in GLOSSARY.items():
-        matches = [(t, m) for t, m in terms if query in t.lower() or query in m.lower()]
-        if matches:
-            found = True
-            with st.expander(f'{category} ({len(matches)} terms)', expanded=bool(query)):
-                for term, meaning in matches:
-                    st.markdown(f'**{term}**')
-                    st.write(meaning)
-    if query and not found:
-        st.warning('No matching terminology found. Try another keyword.')
-
-    st.subheader('Further Reading')
-    st.markdown(
-        '- [FIDE – International Chess Federation](https://www.fide.com/)\n'
-        '- [History of Chess](https://en.wikipedia.org/wiki/History_of_chess)\n'
-        '- [Chess](https://en.wikipedia.org/wiki/Chess)\n'
-        '- [Wikimedia Commons – Chess](https://commons.wikimedia.org/wiki/Category:Chess)'
-    )
-
-
-# ---------------------------------------------------------------------------
-# Page
-# ---------------------------------------------------------------------------
-
-setup_page(
-    'chess', 'Chess Corner', 'Explore the history, rules, openings, tactics and legends of chess.', '♟️',
-    pills=['♔ ♕ ♖ ♗ ♘ ♙', '34 openings', '24 tactics', '15 legends', '100+ terms'],
-)
-
-render_chess_overview()
-st.html("""
 <style>
-    .st-key-chess-study-room [data-testid="stTabs"] [role="tablist"] {
-        gap: 7px; border-bottom: 1px solid #263657;
-    }
-    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"] {
-        min-height: 43px; padding: 0 14px; border: 1px solid transparent;
-        border-radius: 10px 10px 0 0; color: #a8b8d6; font-weight: 700;
-    }
-    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-        border-color: #3b4567; border-bottom-color: #a78bfa;
-        color: #f5f3ff; background: linear-gradient(180deg, #211d3d, #151d35);
-    }
-    .st-key-chess-study-room [data-testid="stTabs"] button[role="tab"]:hover {
-        color: #e0e7ff; background: rgba(167, 139, 250, .08);
-    }
-    .st-key-chess-study-room [data-testid="stVerticalBlockBorderWrapper"] {
-        border-color: rgba(148, 163, 184, .2);
-        border-radius: 13px;
-        background: rgba(15, 23, 42, .42);
-    }
-</style>
-""")
+* {
+    box-sizing: border-box;
+}
 
-with st.container(key="chess-study-room"):
-    basics, openings, tactics, players, glossary = st.tabs(
-        ['♟️ Learn', '📖 Openings', '🧠 Tactics', '🏆 Players', '📚 Glossary']
-    )
-    with basics:
-        tab_basics()
-    with openings:
-        tab_openings()
-    with tactics:
-        tab_tactics()
-    with players:
-        tab_players()
-    with glossary:
-        tab_glossary()
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: transparent;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+:root {
+    --page: #f1e4c6;
+    --card-border: #9a7040;
+    --panel: #fbf2dc;
+    --cell: #fff8e7;
+    --given: #f4e6bf;
+    --given-text: #392716;
+    --line: #d5c29b;
+    --box-line: #5a3c25;
+    --text: #392716;
+    --muted: #755f44;
+    --accent: #e9bd49;
+    --related: #f8edcf;
+    --same-number: #cbf58c;
+    --selected-outline: #fff2ad;
+    --notes: #8a714e;
+    --overlay: rgba(241, 228, 198, .96);
+    --countdown: #57391e;
+    --countdown-glow: rgba(142, 100, 44, .45);
+    --mistake-dot: #c8b691;
+    --number-button: #f7edd7;
+    --number-button-border: #d8c59e;
+    --number-count: #80694a;
+    --action-button: #eee0c1;
+    --action-border: #d2bd91;
+    --action-hover: #e6d2aa;
+    --active-border: #b88d43;
+    --primary-button: #bd8b3e;
+    --primary-border: #a77731;
+    --primary-hover: #aa7832;
+    --count-label: #705a3d;
+    --instruction-border: #d2bd91;
+    --instruction-title: #51391f;
+    --instruction-text: #705a3d;
+    --keyboard-hint: #806b4e;
+    --control-bg: #fff8e8;
+    --control-border: #cdb98f;
+    --error: #c7494b;
+    --success: #398a53;
+    --error-text: #962f37;
+    --success-text: #286a3e;
+    --info-text: #4c5b72;
+    --frame-dark: #422511;
+    --frame-mid: #6b401e;
+    --frame-light: #a16b34;
+}
+
+:root[data-theme="midnight"] {
+    --page: #141a32; --card-border: #343b5c; --panel: #202a49; --cell: #1a2442;
+    --given: #303c60; --given-text: #f5f6ff; --line: #414d70; --box-line: #7180a9;
+    --text: #f4f5ff; --muted: #c1cbe0; --accent: #535d8b; --related: #263253;
+    --same-number: #39456c; --selected-outline: #aab6ed; --notes: #bfcaf0;
+    --overlay: rgba(12, 17, 39, .96); --countdown: #a5b4fc; --countdown-glow: rgba(129, 140, 248, .7);
+    --mistake-dot: #4b5879; --number-button: #18223f; --number-button-border: #293657;
+    --number-count: #9eabc9; --action-button: #2a3556; --action-border: #303c60;
+    --action-hover: #3a4770; --active-border: #8795c7; --primary-button: #535d8b;
+    --primary-border: #7886b6; --primary-hover: #6470a2; --count-label: #c4cde4;
+    --instruction-border: #343d5c; --instruction-title: #dce4fa; --instruction-text: #bac6e1;
+    --keyboard-hint: #8795b5; --control-bg: #18223f; --control-border: #414d70;
+    --error: #f06c78; --success: #63c9a5; --error-text: #ffabb2;
+    --success-text: #8ee0bd; --info-text: #d1dcff;
+    --frame-dark: #272b38; --frame-mid: #444b5f; --frame-light: #67718a;
+}
+
+:root[data-theme="ocean"] {
+    --page: #0b202a; --card-border: #29515c; --panel: #12313d; --cell: #102a35;
+    --given: #1d4652; --given-text: #effcff; --line: #28515c; --box-line: #70b9bc;
+    --text: #effcff; --muted: #b6d2d6; --accent: #147e8a; --related: #183c47;
+    --same-number: #245460; --selected-outline: #b7f2f0; --notes: #bde5e8;
+    --overlay: rgba(6, 24, 32, .96); --countdown: #8de6e0; --countdown-glow: rgba(45, 212, 191, .65);
+    --mistake-dot: #426a72; --number-button: #153541; --number-button-border: #28515c;
+    --number-count: #a8cbd0; --action-button: #1a414d; --action-border: #2e5c66;
+    --action-hover: #255662; --active-border: #85c8cc; --primary-button: #147e8a;
+    --primary-border: #56b3b7; --primary-hover: #1996a0; --count-label: #c3e1e3;
+    --instruction-border: #2b525d; --instruction-title: #e4f7f7; --instruction-text: #bdd6d8;
+    --keyboard-hint: #91b7bc; --control-bg: #153541; --control-border: #35606a;
+    --frame-dark: #123640; --frame-mid: #1d5863; --frame-light: #33808a;
+}
+
+:root[data-theme="forest"] {
+    --page: #14251c; --card-border: #3a5b46; --panel: #20392b; --cell: #1a3023;
+    --given: #34543b; --given-text: #f3f8ed; --line: #395b43; --box-line: #9fbe79;
+    --text: #f3f8ed; --muted: #c4d1b8; --accent: #607f4e; --related: #294333;
+    --same-number: #3b5b3e; --selected-outline: #d1e7a6; --notes: #cfe0b4;
+    --overlay: rgba(15, 31, 21, .96); --countdown: #c9e89d; --countdown-glow: rgba(163, 210, 115, .6);
+    --mistake-dot: #58705a; --number-button: #1c3325; --number-button-border: #3a5941;
+    --number-count: #bdcdb0; --action-button: #2d4834; --action-border: #45664b;
+    --action-hover: #3b5942; --active-border: #9fbe79; --primary-button: #607f4e;
+    --primary-border: #8caf70; --primary-hover: #71945c; --count-label: #d0dec4;
+    --instruction-border: #3e5c45; --instruction-title: #eef5e8; --instruction-text: #cbd8c1;
+    --keyboard-hint: #9db196; --control-bg: #1c3325; --control-border: #49664e;
+    --frame-dark: #203828; --frame-mid: #3b6041; --frame-light: #64834e;
+}
+
+:root[data-theme="sunset"] {
+    --page: #2a1b22; --card-border: #69434a; --panel: #402832; --cell: #321f28;
+    --given: #5a3740; --given-text: #fff4ee; --line: #69434a; --box-line: #d79570;
+    --text: #fff4ee; --muted: #e0c2b4; --accent: #a34e58; --related: #4a2d37;
+    --same-number: #68404a; --selected-outline: #f6c3a0; --notes: #f0c7ae;
+    --overlay: rgba(38, 20, 28, .96); --countdown: #ffc49a; --countdown-glow: rgba(251, 146, 104, .6);
+    --mistake-dot: #75545a; --number-button: #37232d; --number-button-border: #67424a;
+    --number-count: #d8b9ac; --action-button: #4a3039; --action-border: #704b52;
+    --action-hover: #5b3943; --active-border: #d79570; --primary-button: #a34e58;
+    --primary-border: #d18173; --primary-hover: #b96066; --count-label: #ead0c4;
+    --instruction-border: #68464d; --instruction-title: #fff0e7; --instruction-text: #dfc5b8;
+    --keyboard-hint: #bd9c91; --control-bg: #37232d; --control-border: #704b52;
+    --frame-dark: #3a2026; --frame-mid: #70404a; --frame-light: #a75d55;
+}
+
+:root[data-theme="paper"] {
+    --page: #f0f3ec; --card-border: #c2cdbd; --panel: #ffffff; --cell: #fafbf7;
+    --given: #e0e8d9; --given-text: #26362a; --line: #c5d0c1; --box-line: #627c67;
+    --text: #26362a; --muted: #526653; --accent: #6b8d72; --related: #eaf0e5;
+    --same-number: #d4e2d0; --selected-outline: #456a50; --notes: #4e6853;
+    --overlay: rgba(240, 243, 236, .96); --countdown: #426c4d; --countdown-glow: rgba(89, 139, 98, .3);
+    --mistake-dot: #c2cec0; --number-button: #f2f5ef; --number-button-border: #c8d3c5;
+    --number-count: #667766; --action-button: #e8eee5; --action-border: #c6d2c3;
+    --action-hover: #dce7d9; --active-border: #73927a; --primary-button: #68896f;
+    --primary-border: #52765a; --primary-hover: #587960; --count-label: #536653;
+    --instruction-border: #d0d9cc; --instruction-title: #304734; --instruction-text: #506351;
+    --keyboard-hint: #657565; --control-bg: #f8faf6; --control-border: #c3d0c0;
+    --error: #bd454e; --success: #287a4f; --error-text: #8f2834;
+    --success-text: #21613d; --info-text: #37556d;
+    --frame-dark: #6a7161; --frame-mid: #9ba28e; --frame-light: #c0c4b5;
+}
+
+:root,
+:root[data-theme="timber"],
+:root[data-theme="midnight"],
+:root[data-theme="ocean"],
+:root[data-theme="forest"],
+:root[data-theme="sunset"],
+:root[data-theme="paper"] {
+    --accent: #f1cf69;
+    --related: color-mix(in srgb, var(--cell) 95%, var(--text));
+    --given: color-mix(in srgb, var(--cell) 90%, var(--text));
+    --same-number: #d8edbf;
+    --selected-outline: #94752e;
+    --selected-text: #382b17;
+    --match-text: #2c3d22;
+}
+
+.game-card {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: clamp(16px, 3vw, 30px);
+    background:
+        radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%),
+        var(--page);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    color: var(--text);
+    box-shadow: 0 18px 45px rgba(0,0,0,.2);
+}
+
+/* COUNTDOWN OVERLAY */
+
+.countdown-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: var(--overlay);
+    border-radius: 20px;
+}
+
+.countdown-overlay.active {
+    display: flex;
+}
+
+.countdown-content {
+    text-align: center;
+}
+
+.countdown-label {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.countdown-number {
+    font-size: clamp(90px, 18vw, 150px);
+    font-weight: 900;
+    color: var(--countdown);
+    text-shadow: 0 0 35px var(--countdown-glow);
+    animation: countdownPop 0.65s ease;
+}
+
+@keyframes countdownPop {
+    0% {
+        transform: scale(0.35);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.game-title {
+    font-size: clamp(30px, 4vw, 40px);
+    line-height: 1.15;
+    font-weight: 850;
+    letter-spacing: -1.3px;
+    margin: 0;
+    color: var(--text);
+}
+
+.game-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 0 20px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--instruction-border);
+}
+
+.game-heading-copy {
+    min-width: 0;
+}
+
+.game-kicker {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.game-subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 6px 0 0;
+}
+
+.theme-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 9px 11px;
+    border: 1px solid var(--instruction-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--panel) 75%, transparent);
+}
+
+.game-select {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 9px;
+    background: var(--control-bg);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(300px, 1fr);
+    align-items: center;
+    gap: 26px;
+}
+
+.board-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 510px;
+    margin: 0 auto;
+    padding: 9px;
+    border: 4px solid var(--frame-dark);
+    border-radius: 13px;
+    background: repeating-linear-gradient(
+        0deg,
+        var(--frame-dark) 0 3px,
+        var(--frame-mid) 3px 13px,
+        var(--frame-light) 13px 17px,
+        var(--frame-mid) 17px 25px
+    );
+    box-shadow: 0 12px 26px rgba(0,0,0,.24), inset 0 0 0 1px var(--frame-light);
+}
+
+.board-region {
+    width: 100%;
+    max-width: 510px;
+    margin: 0 auto;
+}
+
+.board-key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.board-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.key-swatch {
+    width: 10px;
+    height: 10px;
+    border: 1px solid #0002;
+    border-radius: 3px;
+}
+
+.key-swatch.selected-key {
+    background: var(--accent);
+}
+
+.key-swatch.match-key {
+    background: var(--same-number);
+}
+
+.key-swatch.related-key {
+    background: var(--related);
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border: 3px solid var(--box-line);
+    background: var(--line);
+    gap: 0;
+    user-select: none;
+}
+
+.cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--cell);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(15px, 2.5vw, 25px);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    transition: background .12s ease;
+}
+
+.cell:nth-child(3n) {
+    border-right: 3px solid var(--box-line);
+}
+
+.cell:nth-child(9n) {
+    border-right: none;
+}
+
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) {
+    border-bottom: 3px solid var(--box-line);
+}
+
+.cell:nth-child(n+73) {
+    border-bottom: none;
+}
+
+.cell.given {
+    background: var(--given);
+    color: var(--given-text);
+    font-weight: 700;
+}
+
+.cell.selected {
+    background: var(--accent) !important;
+    color: var(--selected-text) !important;
+    outline: 2px solid var(--selected-outline);
+    outline-offset: -2px;
+    z-index: 2;
+}
+
+.cell.related {
+    background: var(--related);
+}
+
+.cell.same-number {
+    background: var(--same-number);
+    color: var(--match-text);
+    font-weight: 750;
+}
+
+.cell.error {
+    color: #ff9ba5 !important;
+    background: #552f48 !important;
+}
+
+.cell .notes-grid {
+    position: absolute;
+    inset: 2px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+    justify-items: center;
+    font-size: clamp(7px, 1vw, 10px);
+    color: var(--notes);
+    line-height: 1;
+}
+
+.cell .notes-grid span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.side-panel {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--control-border);
+    border-radius: 18px;
+    padding: clamp(15px, 2vw, 22px);
+    box-shadow: 0 10px 24px rgba(0,0,0,.1);
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.difficulty-label {
+    font-size: 17px;
+    font-weight: 750;
+    color: var(--text);
+    letter-spacing: .3px;
+}
+
+.timer {
+    font-size: 25px;
+    font-weight: 750;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.mistakes {
+    margin: 15px 0 20px;
+    color: var(--muted);
+    font-size: 18px;
+}
+
+.mistakes strong {
+    color: var(--text);
+}
+
+.mistake-dots {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.mistake-dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    background: var(--mistake-dot);
+}
+
+.mistake-dot.used {
+    background: var(--error);
+}
+
+.number-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.number-button {
+    border: 1px solid var(--number-button-border);
+    background: var(--number-button);
+    color: var(--text);
+    min-height: 55px;
+    border-radius: 11px;
+    font-size: 23px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .12s ease, transform .12s ease;
+}
+
+.number-button:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+}
+
+.number-button:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.number-button .count {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--number-count);
+    margin-top: 2px;
+}
+
+.action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.action-button {
+    min-height: 50px;
+    border: 1px solid var(--action-border);
+    border-radius: 11px;
+    background: var(--action-button);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 10px;
+}
+
+.action-button:hover {
+    background: var(--action-hover);
+}
+
+.action-button.active {
+    background: var(--accent);
+    border-color: var(--active-border);
+}
+
+.action-button.primary {
+    background: var(--primary-button);
+    border-color: var(--primary-border);
+}
+
+.action-button.primary:hover {
+    background: var(--primary-hover);
+}
+
+.action-button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.selected-info {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 16px;
+    min-height: 18px;
+}
+
+.number-counts {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 18px;
+}
+
+.number-count {
+    flex: 1;
+    text-align: center;
+    color: var(--count-label);
+    font-size: 11px;
+}
+
+.number-count strong {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+
+.number-count.complete strong {
+    color: var(--success);
+}
+
+.game-message {
+    display: none;
+    margin-top: 17px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.game-message.show {
+    display: block;
+}
+
+.game-message.success {
+    background: rgba(58, 153, 117, .17);
+    color: var(--success-text);
+    border: 1px solid rgba(99, 201, 165, .35);
+}
+
+.game-message.error {
+    background: rgba(240, 108, 120, .14);
+    color: var(--error-text);
+    border: 1px solid rgba(240, 108, 120, .3);
+}
+
+.game-message.info {
+    background: rgba(113, 128, 169, .16);
+    color: var(--info-text);
+    border: 1px solid rgba(113, 128, 169, .3);
+}
+
+.instructions {
+    margin-top: 22px;
+    border-top: 1px solid var(--instruction-border);
+    padding-top: 17px;
+}
+
+.instructions summary {
+    color: var(--instruction-title);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.instructions-content {
+    color: var(--instruction-text);
+    font-size: 13px;
+    line-height: 1.7;
+    padding-top: 10px;
+}
+
+.instructions-content ul {
+    padding-left: 20px;
+}
+
+.keyboard-hint {
+    color: var(--keyboard-hint);
+    font-size: 11px;
+    margin-top: 13px;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .game-card {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .game-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 18px;
+    }
+
+    .game-title {
+        font-size: 32px;
+    }
+
+    .theme-control {
+        align-self: stretch;
+        justify-content: space-between;
+    }
+
+    .game-layout {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .board-wrap {
+        max-width: 100%;
+    }
+
+    .side-panel {
+        padding: 16px;
+    }
+
+    .cell {
+        font-size: clamp(13px, 4vw, 22px);
+    }
+
+    .number-button {
+        min-height: 48px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-card">
+
+    <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-content">
+            <div class="countdown-label">Get ready</div>
+            <div class="countdown-number" id="countdownNumber">3</div>
+        </div>
+    </div>
+
+    <div class="game-heading">
+        <div class="game-heading-copy">
+            <div class="game-kicker">Puzzle desk · Number logic</div>
+            <h1 class="game-title">Sudoku Studio</h1>
+            <p class="game-subtitle">One grid, nine numbers, and a clear next move.</p>
+        </div>
+        <div class="theme-control">
+            <label for="themeSelect">Color scheme</label>
+            <select class="game-select" id="themeSelect">
+                <option value="timber">Timber Classic</option>
+                <option value="midnight">Midnight</option>
+                <option value="ocean">Ocean</option>
+                <option value="forest">Forest</option>
+                <option value="sunset">Sunset</option>
+                <option value="paper">Paper</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="game-layout">
+
+        <div class="board-region">
+            <div class="board-wrap">
+                <div class="board" id="board"></div>
+            </div>
+            <div class="board-key" aria-label="Board color guide">
+                <span><i class="key-swatch selected-key"></i>Selected cell</span>
+                <span><i class="key-swatch match-key"></i>Matching number</span>
+                <span><i class="key-swatch related-key"></i>Related row, column, or box</span>
+            </div>
+        </div>
+
+        <div class="side-panel">
+
+            <div class="status-row">
+                <div class="difficulty-label" id="difficultyLabel">
+                    MEDIUM
+                </div>
+                <div class="timer" id="timer">00:00</div>
+            </div>
+
+            <div class="mistakes">
+                Mistakes <strong id="mistakeCount">0 / 3</strong>
+                <span class="mistake-dots" id="mistakeDots">
+                    <span class="mistake-dot"></span>
+                    <span class="mistake-dot"></span>
+                    <span class="mistake-dot"></span>
+                </span>
+            </div>
+
+            <div class="number-pad" id="numberPad"></div>
+
+            <div class="number-counts" id="numberCounts"></div>
+
+            <div class="action-row">
+                <button class="action-button" id="notesButton">
+                    Notes
+                </button>
+
+                <button class="action-button primary" id="newGameButton">
+                    New game
+                </button>
+            </div>
+
+            <div class="action-row" style="margin-top:10px;">
+                <button class="action-button" id="eraseButton">
+                    Clear cell
+                </button>
+
+                <button class="action-button" id="difficultyButton">
+                    Difficulty
+                </button>
+            </div>
+
+            <div id="difficultyMenu" style="display:none; margin-top:10px;">
+                <select id="difficultySelect" class="game-select" style="width:100%;">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                </select>
+            </div>
+
+            <div class="selected-info" id="selectedInfo">
+                Select a cell to begin.
+            </div>
+
+            <div class="game-message" id="gameMessage"></div>
+
+            <div class="keyboard-hint">
+                Keyboard: 1–9 enter · Backspace clear · N notes · Arrow keys move
+            </div>
+
+        </div>
+    </div>
+
+    <details class="instructions">
+        <summary>How to play</summary>
+        <div class="instructions-content">
+            <ul>
+                <li>Fill every empty cell with a number from 1 to 9.</li>
+                <li>Each row must contain every number exactly once.</li>
+                <li>Each column must contain every number exactly once.</li>
+                <li>Each 3×3 box must contain every number exactly once.</li>
+                <li>Select a cell and enter a number using the keypad or keyboard.</li>
+                <li>Use Notes to record possible numbers in a cell.</li>
+                <li>You can make up to three mistakes.</li>
+            </ul>
+        </div>
+    </details>
+
+</div>
+
+
+<script>
+(function () {
+    "use strict";
+
+    const SIZE = 9;
+
+    let puzzle = [];
+    let solution = [];
+    let values = [];
+    let notes = [];
+    let selected = null;
+    let mistakes = 0;
+    let noteMode = false;
+    let gameOver = false;
+    let startedAt = null;
+    let difficulty = "Medium";
+    let timerInterval = null;
+    let countdownInterval = null;
+    let countdownTimeout = null;
+    let countdownActive = false;
+
+    const boardElement = document.getElementById("board");
+    const numberPad = document.getElementById("numberPad");
+    const numberCounts = document.getElementById("numberCounts");
+
+    const timerElement = document.getElementById("timer");
+    const mistakeElement = document.getElementById("mistakeCount");
+    const mistakeDots = document.getElementById("mistakeDots");
+    const difficultyLabel = document.getElementById("difficultyLabel");
+    const selectedInfo = document.getElementById("selectedInfo");
+    const gameMessage = document.getElementById("gameMessage");
+
+    const notesButton = document.getElementById("notesButton");
+    const newGameButton = document.getElementById("newGameButton");
+    const eraseButton = document.getElementById("eraseButton");
+    const difficultyButton = document.getElementById("difficultyButton");
+    const difficultyMenu = document.getElementById("difficultyMenu");
+    const difficultySelect = document.getElementById("difficultySelect");
+    const themeSelect = document.getElementById("themeSelect");
+
+    const countdownOverlay = document.getElementById("countdownOverlay");
+    const countdownNumber = document.getElementById("countdownNumber");
+
+
+    // -----------------------------------------------------
+    // SUDOKU GENERATION
+    // -----------------------------------------------------
+
+    function shuffle(array) {
+        const result = array.slice();
+
+        for (let i = result.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [result[i], result[j]] = [result[j], result[i]];
+        }
+
+        return result;
+    }
+
+    function pattern(row, col) {
+        return (3 * (row % 3) + Math.floor(row / 3) + col) % 9;
+    }
+
+    function makeSolution() {
+        const groups = [0, 1, 2];
+
+        const rows = shuffle(groups).flatMap(group =>
+            shuffle([0, 1, 2]).map(n => group * 3 + n)
+        );
+
+        const cols = shuffle(groups).flatMap(group =>
+            shuffle([0, 1, 2]).map(n => group * 3 + n)
+        );
+
+        const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+        return rows.map(r =>
+            cols.map(c => numbers[pattern(r, c)])
+        );
+    }
+
+    function candidates(grid, row, col) {
+        const used = new Set();
+
+        for (let i = 0; i < 9; i++) {
+            used.add(grid[row][i]);
+            used.add(grid[i][col]);
+        }
+
+        const boxRow = Math.floor(row / 3) * 3;
+        const boxCol = Math.floor(col / 3) * 3;
+
+        for (let r = boxRow; r < boxRow + 3; r++) {
+            for (let c = boxCol; c < boxCol + 3; c++) {
+                used.add(grid[r][c]);
+            }
+        }
+
+        const result = [];
+
+        for (let n = 1; n <= 9; n++) {
+            if (!used.has(n)) result.push(n);
+        }
+
+        return result;
+    }
+
+    function findBestEmpty(grid) {
+        let best = null;
+        let bestOptions = null;
+
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (grid[r][c] !== 0) continue;
+
+                const options = candidates(grid, r, c);
+
+                if (options.length === 0) {
+                    return { row: r, col: c, options: [] };
+                }
+
+                if (bestOptions === null || options.length < bestOptions.length) {
+                    best = { row: r, col: c };
+                    bestOptions = options;
+
+                    if (options.length === 1) {
+                        return { ...best, options };
+                    }
+                }
+            }
+        }
+
+        if (best === null) return null;
+
+        return { ...best, options: bestOptions };
+    }
+
+    function solveGrid(grid) {
+        const empty = findBestEmpty(grid);
+
+        if (!empty) return true;
+        if (!empty.options.length) return false;
+
+        for (const n of empty.options) {
+            grid[empty.row][empty.col] = n;
+
+            if (solveGrid(grid)) return true;
+
+            grid[empty.row][empty.col] = 0;
+        }
+
+        return false;
+    }
+
+    function countSolutions(grid, limit = 2) {
+        const empty = findBestEmpty(grid);
+
+        if (!empty) return 1;
+        if (!empty.options.length) return 0;
+
+        let total = 0;
+
+        for (const n of empty.options) {
+            grid[empty.row][empty.col] = n;
+            total += countSolutions(grid, limit - total);
+            grid[empty.row][empty.col] = 0;
+
+            if (total >= limit) return total;
+        }
+
+        return total;
+    }
+
+    function makePuzzle(level) {
+        const solved = makeSolution();
+        const grid = solved.map(row => row.slice());
+
+        const targetHoles = {
+            Easy: 38,
+            Medium: 46,
+            Hard: 52
+        }[level];
+
+        const positions = shuffle(
+            Array.from({ length: 81 }, (_, i) => i)
+        );
+
+        let removed = 0;
+
+        for (const index of positions) {
+            if (removed >= targetHoles) break;
+
+            const r = Math.floor(index / 9);
+            const c = index % 9;
+            const original = grid[r][c];
+
+            grid[r][c] = 0;
+
+            const test = grid.map(row => row.slice());
+
+            if (countSolutions(test) === 1) {
+                removed++;
+            } else {
+                grid[r][c] = original;
+            }
+        }
+
+        return {
+            puzzle: grid,
+            solution: solved
+        };
+    }
+
+
+    // -----------------------------------------------------
+    // COUNTDOWN
+    // -----------------------------------------------------
+
+    function startCountdown() {
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
+
+        if (countdownTimeout) {
+            clearTimeout(countdownTimeout);
+            countdownTimeout = null;
+        }
+
+        countdownActive = true;
+
+        let count = 3;
+
+        countdownOverlay.classList.add("active");
+        countdownNumber.textContent = count;
+        countdownNumber.style.animation = "none";
+        void countdownNumber.offsetWidth;
+        countdownNumber.style.animation = "countdownPop 0.65s ease";
+
+        countdownInterval = setInterval(() => {
+            count--;
+
+            if (count > 0) {
+                countdownNumber.textContent = count;
+
+                countdownNumber.style.animation = "none";
+                void countdownNumber.offsetWidth;
+                countdownNumber.style.animation = "countdownPop 0.65s ease";
+            } else {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+
+                countdownNumber.textContent = "GO!";
+
+                countdownNumber.style.animation = "none";
+                void countdownNumber.offsetWidth;
+                countdownNumber.style.animation = "countdownPop 0.65s ease";
+
+                countdownTimeout = setTimeout(() => {
+                    countdownOverlay.classList.remove("active");
+
+                    startedAt = Date.now();
+
+                    if (timerInterval) {
+                        clearInterval(timerInterval);
+                    }
+
+                    timerInterval = setInterval(updateTimer, 1000);
+
+                    countdownActive = false;
+                    countdownTimeout = null;
+                }, 600);
+            }
+        }, 1000);
+    }
+
+
+    // -----------------------------------------------------
+    // GAME INITIALIZATION
+    // -----------------------------------------------------
+
+    function startNewGame(level) {
+        difficulty = level || difficulty;
+
+        const generated = makePuzzle(difficulty);
+
+        puzzle = generated.puzzle;
+        solution = generated.solution;
+
+        values = puzzle.map(row => row.slice());
+
+        notes = Array.from(
+            { length: 9 },
+            () => Array.from({ length: 9 }, () => new Set())
+        );
+
+        selected = null;
+        mistakes = 0;
+        noteMode = false;
+        gameOver = false;
+        startedAt = null;
+
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        difficultySelect.value = difficulty;
+        difficultyLabel.textContent = difficulty.toUpperCase();
+
+        notesButton.classList.remove("active");
+
+        timerElement.textContent = "00:00";
+
+        hideMessage();
+        renderAll();
+
+        startCountdown();
+    }
+
+
+    // -----------------------------------------------------
+    // BOARD RENDERING
+    // -----------------------------------------------------
+
+    function renderBoard() {
+        boardElement.innerHTML = "";
+
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                const cell = document.createElement("button");
+
+                cell.type = "button";
+                cell.className = "cell";
+                cell.setAttribute(
+                    "aria-label",
+                    `Row ${r + 1}, column ${c + 1}`
+                );
+
+                const value = values[r][c];
+                const isGiven = puzzle[r][c] !== 0;
+
+                const isSelected = selected &&
+                    selected.row === r &&
+                    selected.col === c;
+
+                const selectedValue = selected
+                    ? values[selected.row][selected.col]
+                    : 0;
+
+                const related = selected && (
+                    selected.row === r ||
+                    selected.col === c ||
+                    (
+                        Math.floor(selected.row / 3) === Math.floor(r / 3) &&
+                        Math.floor(selected.col / 3) === Math.floor(c / 3)
+                    )
+                );
+
+                if (isGiven) cell.classList.add("given");
+                if (related) cell.classList.add("related");
+                if (isSelected) cell.classList.add("selected");
+
+                if (
+                    value !== 0 &&
+                    selectedValue !== 0 &&
+                    value === selectedValue &&
+                    !isSelected
+                ) {
+                    cell.classList.add("same-number");
+                }
+
+                if (value !== 0) {
+                    cell.textContent = value;
+                } else if (notes[r][c].size > 0) {
+                    const notesGrid = document.createElement("div");
+                    notesGrid.className = "notes-grid";
+
+                    for (let n = 1; n <= 9; n++) {
+                        const span = document.createElement("span");
+                        span.textContent = notes[r][c].has(n) ? n : "";
+                        notesGrid.appendChild(span);
+                    }
+
+                    cell.appendChild(notesGrid);
+                } else {
+                    cell.innerHTML = "&nbsp;";
+                }
+
+                cell.addEventListener("click", () => {
+                    if (gameOver || countdownActive) return;
+
+                    selected = { row: r, col: c };
+                    renderAll();
+                });
+
+                boardElement.appendChild(cell);
+            }
+        }
+
+        updateSelectedInfo();
+    }
+
+
+    // -----------------------------------------------------
+    // NUMBER PAD AND COUNTS
+    // -----------------------------------------------------
+
+    function renderNumberPad() {
+        numberPad.innerHTML = "";
+
+        for (let n = 1; n <= 9; n++) {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "number-button";
+
+            const remaining = 9 - values.flat().filter(v => v === n).length;
+
+            button.innerHTML = `
+                ${n}
+                <span class="count">${remaining} remaining</span>
+            `;
+
+            button.disabled = gameOver || countdownActive || remaining === 0;
+
+            button.addEventListener("click", () => enterNumber(n));
+
+            numberPad.appendChild(button);
+        }
+
+        renderNumberCounts();
+    }
+
+    function renderNumberCounts() {
+        numberCounts.innerHTML = "";
+
+        for (let n = 1; n <= 9; n++) {
+            const count = values.flat().filter(v => v === n).length;
+            const item = document.createElement("div");
+
+            item.className = "number-count";
+
+            if (count >= 9) item.classList.add("complete");
+
+            item.innerHTML = `
+                <strong>${n}</strong>
+                ${count}/9
+            `;
+
+            numberCounts.appendChild(item);
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // CELL INTERACTION
+    // -----------------------------------------------------
+
+    function enterNumber(number) {
+        if (gameOver || countdownActive || !selected) {
+            if (!selected && !countdownActive) {
+                showMessage("Select a cell first.", "info");
+            }
+            return;
+        }
+
+        const r = selected.row;
+        const c = selected.col;
+
+        if (puzzle[r][c] !== 0) {
+            showMessage("Original puzzle numbers cannot be changed.", "info");
+            return;
+        }
+
+        hideMessage();
+
+        if (noteMode) {
+            if (notes[r][c].has(number)) {
+                notes[r][c].delete(number);
+            } else {
+                notes[r][c].add(number);
+            }
+
+            renderAll();
+            return;
+        }
+
+        notes[r][c].clear();
+
+        if (number === solution[r][c]) {
+            values[r][c] = number;
+
+            if (isPuzzleComplete()) {
+                gameOver = true;
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
+                showMessage(
+                    `Congratulations! You solved the puzzle in ${timerElement.textContent}.`,
+                    "success"
+                );
+            }
+        } else {
+            mistakes++;
+
+            if (mistakes >= 3) {
+                gameOver = true;
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
+                showMessage(
+                    "Game over! You reached the maximum of three mistakes. Start a new game to try again.",
+                    "error"
+                );
+            } else {
+                showMessage(
+                    `That number is incorrect. You have ${3 - mistakes} mistake(s) remaining.`,
+                    "error"
+                );
+            }
+        }
+
+        renderAll();
+    }
+
+    function clearSelected() {
+        if (gameOver || countdownActive || !selected) return;
+
+        const r = selected.row;
+        const c = selected.col;
+
+        if (puzzle[r][c] !== 0) return;
+
+        values[r][c] = 0;
+        notes[r][c].clear();
+
+        hideMessage();
+        renderAll();
+    }
+
+    function toggleNotes() {
+        if (gameOver || countdownActive) return;
+
+        noteMode = !noteMode;
+
+        notesButton.classList.toggle("active", noteMode);
+
+        if (noteMode) {
+            showMessage(
+                "Notes mode is active. Select a number to add or remove a note.",
+                "info"
+            );
+        } else {
+            hideMessage();
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // KEYBOARD CONTROLS
+    // -----------------------------------------------------
+
+    document.addEventListener("keydown", function (event) {
+        if (gameOver || countdownActive) return;
+
+        if (event.key >= "1" && event.key <= "9") {
+            enterNumber(Number(event.key));
+            return;
+        }
+
+        if (
+            event.key === "Backspace" ||
+            event.key === "Delete" ||
+            event.key === "0"
+        ) {
+            clearSelected();
+            return;
+        }
+
+        if (event.key.toLowerCase() === "n") {
+            toggleNotes();
+            return;
+        }
+
+        if (!selected) return;
+
+        let { row, col } = selected;
+
+        if (event.key === "ArrowUp") row = Math.max(0, row - 1);
+        else if (event.key === "ArrowDown") row = Math.min(8, row + 1);
+        else if (event.key === "ArrowLeft") col = Math.max(0, col - 1);
+        else if (event.key === "ArrowRight") col = Math.min(8, col + 1);
+        else return;
+
+        event.preventDefault();
+
+        selected = { row, col };
+        renderAll();
+    });
+
+
+    // -----------------------------------------------------
+    // GAME STATUS
+    // -----------------------------------------------------
+
+    function isPuzzleComplete() {
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (values[r][c] !== solution[r][c]) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    function updateMistakes() {
+        mistakeElement.textContent = `${mistakes} / 3`;
+
+        const dots = mistakeDots.querySelectorAll(".mistake-dot");
+
+        dots.forEach((dot, index) => {
+            dot.classList.toggle("used", index < mistakes);
+        });
+    }
+
+    function updateSelectedInfo() {
+        if (!selected) {
+            selectedInfo.textContent = "Select a cell to begin.";
+            return;
+        }
+
+        selectedInfo.textContent =
+            `Selected cell: Row ${selected.row + 1}, Column ${selected.col + 1}`;
+    }
+
+    function updateTimer() {
+        if (gameOver || startedAt === null) return;
+
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+
+        timerElement.textContent =
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(seconds).padStart(2, "0");
+    }
+
+    function showMessage(message, type) {
+        gameMessage.textContent = message;
+        gameMessage.className = `game-message show ${type}`;
+    }
+
+    function hideMessage() {
+        gameMessage.textContent = "";
+        gameMessage.className = "game-message";
+    }
+
+    function renderAll() {
+        renderBoard();
+        renderNumberPad();
+        updateMistakes();
+
+        if (gameOver) {
+            numberPad.querySelectorAll("button").forEach(button => {
+                button.disabled = true;
+            });
+        }
+    }
+
+
+    // -----------------------------------------------------
+    // CONTROL EVENTS
+    // -----------------------------------------------------
+
+    notesButton.addEventListener("click", toggleNotes);
+
+    eraseButton.addEventListener("click", clearSelected);
+
+    themeSelect.addEventListener("change", () => {
+        document.documentElement.dataset.theme = themeSelect.value;
+    });
+
+    newGameButton.addEventListener("click", () => {
+        startNewGame(difficulty);
+    });
+
+    difficultyButton.addEventListener("click", () => {
+        difficultyMenu.style.display =
+            difficultyMenu.style.display === "none"
+                ? "block"
+                : "none";
+    });
+
+    difficultySelect.addEventListener("change", () => {
+        startNewGame(difficultySelect.value);
+        difficultyMenu.style.display = "none";
+    });
+
+
+    // -----------------------------------------------------
+    // START
+    // -----------------------------------------------------
+
+    startNewGame("Medium");
+
+})();
+</script>
+
+</body>
+</html>
+"""
+
+
+# =========================================================
+# RENDER INTERACTIVE GAME
+# =========================================================
+
+components.html(
+    SUDOKU_HTML,
+    height=940,
+    scrolling=True,
+)
