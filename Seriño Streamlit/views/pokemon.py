@@ -40,21 +40,44 @@ def gap(px=GAP_PX):
 
 
 PK_CSS = """
-.pk-bar {
-  display:flex; align-items:center; gap:14px; padding:16px 20px; margin-bottom:18px;
-  border:1px solid #33415f; border-radius:16px;
-  background:radial-gradient(ellipse at 12% 50%,rgba(239,68,68,.17),transparent 38%),
-    linear-gradient(135deg,#111c33,#0b1222);
-  box-shadow:0 12px 28px rgba(2,6,23,.2);
+.pk-overview {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(180px,.85fr);
+  align-items:center; gap:clamp(20px,5vw,64px); position:relative; overflow:hidden;
+  padding:clamp(22px,4vw,38px); margin-bottom:18px;
+  border:1px solid rgba(248,113,113,.24); border-radius:20px;
+  background:radial-gradient(ellipse at 82% 50%,rgba(239,68,68,.12),transparent 43%),
+    linear-gradient(135deg,#111c33,#101a30 62%,#211b34);
+  box-shadow:0 16px 36px rgba(2,6,23,.24);
 }
-.pk-lens { flex:0 0 auto; width:48px; height:48px; border-radius:50%; border:4px solid #e2e8f0;
-  background:radial-gradient(circle at 35% 30%,#bae6fd,#0ea5e9 55%,#075985);
-  box-shadow:0 0 0 4px rgba(239,68,68,.65),0 0 22px rgba(56,189,248,.45); }
-.pk-dots { display:flex; gap:7px; }
-.pk-dots span { width:10px; height:10px; border-radius:50%; border:1px solid rgba(0,0,0,.4); }
-.pk-title { margin-left:5px; font-weight:850; font-size:1.15rem; letter-spacing:.18em; color:#f8fafc; }
-.pk-count { margin-left:auto; padding:7px 10px; border:1px solid #33415f; border-radius:999px;
-  color:#cbd5e1; background:#0f172a; font-weight:700; font-size:.78rem; text-align:right; }
+.pk-overview-copy { position:relative; z-index:1; }
+.pk-overview-kicker { color:#fca5a5; font-size:.68rem; font-weight:800;
+  letter-spacing:.15em; text-transform:uppercase; }
+.pk-overview h2 { margin:9px 0; color:#f8fafc; font-size:clamp(1.5rem,3.5vw,2.25rem);
+  font-weight:850; line-height:1.1; letter-spacing:-.035em; }
+.pk-overview h2 span { color:#fb7185; }
+.pk-overview-copy p { max-width:510px; margin:0; color:#b9c6dc; font-size:.9rem; line-height:1.65; }
+.pk-overview-stats { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.pk-overview-stat { padding:7px 10px; border:1px solid #33415f; border-radius:9px;
+  color:#dbeafe; background:rgba(8,15,30,.55); font-size:.75rem; white-space:nowrap; }
+.pk-overview-stat strong { color:#fda4af; }
+.pk-orbit { justify-self:center; position:relative; display:grid; place-items:center;
+  width:min(100%,190px); aspect-ratio:1; border:1px solid rgba(248,113,113,.2);
+  border-radius:50%; background:radial-gradient(circle,rgba(239,68,68,.12),transparent 68%);
+  box-shadow:0 0 45px rgba(239,68,68,.1),inset 0 0 24px rgba(167,139,250,.06); }
+.pk-orbit::before,.pk-orbit::after { content:""; position:absolute; border:1px solid rgba(226,232,240,.14); border-radius:50%; }
+.pk-orbit::before { inset:10%; }
+.pk-orbit::after { inset:-8%; border-style:dashed; }
+.pk-ball { position:relative; z-index:1; width:104px; aspect-ratio:1; overflow:hidden;
+  border:7px solid #e2e8f0; border-radius:50%; background:linear-gradient(#ef4444 0 47%,#1e293b 47% 54%,#f8fafc 54%);
+  box-shadow:0 10px 26px rgba(0,0,0,.32),0 0 25px rgba(248,113,113,.24); transform:rotate(-12deg); }
+.pk-ball::before { content:""; position:absolute; left:0; right:0; top:43%; height:14%;
+  border-top:5px solid #1e293b; border-bottom:5px solid #1e293b; background:#f8fafc; }
+.pk-ball span { position:absolute; z-index:2; top:50%; left:50%; width:26px; height:26px;
+  border:5px solid #1e293b; border-radius:50%; background:#f8fafc; transform:translate(-50%,-50%); }
+.pk-orbit-dot { position:absolute; z-index:2; width:8px; height:8px; border-radius:50%;
+  background:#67e8f9; box-shadow:0 0 12px #67e8f9; }
+.pk-orbit-dot.one { top:16%; right:21%; }
+.pk-orbit-dot.two { bottom:20%; left:16%; width:6px; height:6px; background:#fda4af; box-shadow:0 0 12px #fb7185; }
 .pk-search-wrap { margin-bottom: 13px; }
 .pk-search-wrap div[data-baseweb="input"] > div { border-radius:11px; }
 .pk-favorites-label { margin:4px 2px 7px; color:#94a3b8; font-size:.68rem; font-weight:750;
@@ -102,11 +125,10 @@ PK_CSS = """
 .pk-arrow { font-size:1.9rem; color:#64748b; }
 .pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:0; }
 @media (max-width: 650px) {
-  .pk-bar { gap:10px; padding:13px; }
-  .pk-lens { width:38px; height:38px; }
-  .pk-dots { display:none; }
-  .pk-title { font-size:1rem; }
-  .pk-count { font-size:.68rem; }
+  .pk-overview { grid-template-columns:1fr; }
+  .pk-orbit { width:min(62vw,155px); }
+  .pk-ball { width:82px; }
+  .pk-ball span { width:22px; height:22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pk-evo-card { transition:none; }
@@ -260,12 +282,21 @@ def evolution_stages(chain):
 # HTML builders
 # ---------------------------------------------------------------------------
 
-def device_bar(total):
+def pokedex_overview(total):
     return (
-        '<div class="pk-bar"><div class="pk-lens"></div>'
-        '<div class="pk-dots"><span style="background:#ef4444"></span><span style="background:#facc15"></span>'
-        '<span style="background:#22c55e"></span></div><div class="pk-title">POKÉDEX</div>'
-        f'<div class="pk-count">{total:,} species</div></div>'
+        '<section class="pk-overview">'
+        '<div class="pk-overview-copy">'
+        '<div class="pk-overview-kicker">Field guide · Pokédex</div>'
+        '<h2>Meet your next <span>favorite.</span></h2>'
+        '<p>Search the collection, study a Pokémon’s strengths, and follow its evolution story.</p>'
+        '<div class="pk-overview-stats">'
+        f'<span class="pk-overview-stat"><strong>{total:,}</strong> species indexed</span>'
+        '<span class="pk-overview-stat"><strong>18</strong> elemental types</span>'
+        '<span class="pk-overview-stat">Search by name or number</span>'
+        '</div></div>'
+        '<div class="pk-orbit" role="img" aria-label="Poké Ball-inspired Pokédex illustration">'
+        '<span class="pk-orbit-dot one"></span><span class="pk-orbit-dot two"></span>'
+        '<div class="pk-ball"><span></span></div></div></section>'
     )
 
 
@@ -379,7 +410,7 @@ setup_page('pokemon', 'Pokémon Encyclopedia', 'A field guide to species, abilit
 def render_page():
     try:
         pokemon_list = get_pokemon_list()
-        st.markdown(f'<style>{PK_CSS}</style>' + device_bar(len(pokemon_list)), unsafe_allow_html=True)
+        st.markdown(f'<style>{PK_CSS}</style>' + pokedex_overview(len(pokemon_list)), unsafe_allow_html=True)
 
         st.session_state.setdefault('pk_query', 'pikachu')
         st.markdown('<div class="pk-search-wrap">', unsafe_allow_html=True)
