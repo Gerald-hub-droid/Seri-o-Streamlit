@@ -134,7 +134,7 @@ section.stMain {
     background: transparent !important;
     border: none !important;
 
-    padding: 6px max(24px, calc((100vw - 1180px) / 2)) !important;
+    padding: 64px max(24px, calc((100vw - 1180px) / 2)) 6px !important;
 }
 
 
@@ -368,7 +368,7 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
 @media (max-width: 640px) {
 
     .st-key-topnav {
-        padding: 4px 6px !important;
+        padding: 64px 6px 4px !important;
     }
 
     .st-key-topnav [data-testid="stHorizontalBlock"] {
