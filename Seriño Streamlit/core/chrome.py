@@ -441,7 +441,7 @@ def render_nav(current_page):
     with st.container(key='topnav'):
 
         # Six columns:
-        # Home | Tools | Engineering | Interests | Motion | Profile/Logout
+        # Home | Tools | Engineering | Interests | Settings | Profile/Logout
 
         cols = st.columns(
             [0.8, 1.05, 1.25, 1.1, 1.8, 1.8],
@@ -485,20 +485,19 @@ def render_nav(current_page):
                                     width='stretch',
                                 )
 
-        # MOTION SETTING
+        # SETTINGS
         with cols[4]:
-            with st.popover(
-                'Motion',
-                width='stretch',
-            ):
-                st.toggle(
-                    'Override reduced motion',
-                    key='header_motion_override',
-                    help=(
-                        'Play the animated page headers even when your device '
-                        'requests reduced motion.'
-                    ),
-                )
+            settings = page_by_key('settings')
+            if settings:
+                with st.container(
+                    key=f"nav_settings_{'on' if current['key'] == 'settings' else 'off'}"
+                ):
+                    st.page_link(
+                        settings['path'],
+                        label=settings['title'],
+                        icon=':material/settings:',
+                        width='stretch',
+                    )
 
         # PROFILE AND LOG OUT
         with cols[5]:

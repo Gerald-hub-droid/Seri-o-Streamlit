@@ -236,6 +236,24 @@ PAGES = [
         ],
         'prompts': ['Who made this site?', 'How can I contact the developer?'],
     },
+
+    {
+        'key': 'settings',
+        'path': 'views/settings.py',
+        'title': 'Settings',
+        'icon': '⚙️',
+        'section': 'Settings',
+        'keywords': [
+            'settings', 'preferences', 'appearance', 'animations',
+            'motion', 'accessibility'
+        ],
+        'summary': 'Choose whether page headers follow your device motion preference, always animate, or stay still.',
+        'steps': [
+            'Open Settings from the top navigation.',
+            'Choose System to follow your device accessibility preference, Always on to play header animations, or Off to disable them.'
+        ],
+        'prompts': ['How do I turn off header animations?'],
+    },
 ]
 
 

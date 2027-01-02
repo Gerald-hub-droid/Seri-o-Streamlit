@@ -23,6 +23,7 @@ THEMES = {
     'pokemon': ('#ef4444', '#f59e0b'),
     'sudoku': ('#8b7cf6', '#40c9a2'),
     'profile': ('#10b981', '#3b82f6'),
+    'settings': ('#38bdf8', '#a78bfa'),
 }
 
 PAGE_STORIES = {
@@ -65,6 +66,10 @@ PAGE_STORIES = {
     'profile': (
         'THE PERSON BEHIND THE PROJECT',
         'Every tool starts with curiosity. Here is a little of the journey behind this one.',
+    ),
+    'settings': (
+        'MAKE OMNIMAX YOURS',
+        'Fine-tune the little details so every visit feels right for you.',
     ),
 }
 
@@ -121,6 +126,10 @@ HEADER_ART = {
         '<div class="profile-card"><div class="profile-avatar"><span></span></div>'
         '<div class="profile-lines"><b>THE MAKER</b><i></i><i></i><i></i>'
         '<small>IDEAS INTO ACTION</small></div></div>'
+    ),
+    'settings': (
+        '<div class="settings-dial"><span>⚙</span>'
+        '<i class="settings-satellite"></i></div>'
     ),
     'sudoku': (
         '<div class="sudoku-board"><span>8</span><span></span><span>2</span><span></span>'
@@ -1385,8 +1394,82 @@ div[data-baseweb="textarea"] {
 }
 .hero-profile .hero-page-icon { border-radius: 14px 14px 14px 4px; }
 
+.hero-settings {
+    min-height: 266px;
+    border-bottom: 3px solid #38bdf8;
+    border-radius: 0 0 24px 0;
+    background: #101b32;
+    clip-path: none;
+}
+.hero-settings .hero-light {
+    background:
+        radial-gradient(circle at 50% 45%, rgba(56,189,248,.17), transparent 54%),
+        linear-gradient(145deg, #102944, #17213b);
+}
+.hero-settings .hero-dark {
+    background:
+        radial-gradient(ellipse at 92% 12%, rgba(167,139,250,.16), transparent 43%),
+        linear-gradient(115deg, #101b32, #17152e);
+}
+.hero-settings .hero-brand .hb-kicker { color: #bae6fd; }
+.hero-settings .hero-brand-note { color: #c4b5fd; }
+.hero-settings .hero-page-icon {
+    border: 1px solid rgba(125,211,252,.45);
+    border-radius: 12px;
+    background: rgba(56,189,248,.12);
+}
+
+.settings-dial {
+    position: relative;
+    width: 138px;
+    height: 138px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(125,211,252,.32);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,.16), rgba(167,139,250,.05) 62%, transparent 64%);
+    box-shadow: 0 0 0 10px rgba(56,189,248,.04), 0 0 32px rgba(56,189,248,.14);
+}
+.settings-dial::before,
+.settings-dial::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(167,139,250,.25);
+    border-radius: 50%;
+}
+.settings-dial::before { inset: 10px; }
+.settings-dial::after { inset: -8px; border-style: dashed; }
+.settings-dial span {
+    color: #7dd3fc;
+    font-size: 76px;
+    line-height: 1;
+    text-shadow: 0 0 24px rgba(56,189,248,.5);
+    animation: settings-turn 24s linear infinite;
+}
+.settings-satellite {
+    position: absolute;
+    z-index: 1;
+    top: 13px;
+    right: 18px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c4b5fd;
+    box-shadow: 0 0 12px rgba(196,181,253,.8);
+    animation: settings-orbit 5s ease-in-out infinite;
+}
+
 @keyframes home-orbit {
     to { transform: rotate(360deg); }
+}
+
+@keyframes settings-turn {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes settings-orbit {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-14px, 13px); }
 }
 
 @keyframes star-twinkle {
@@ -1544,12 +1627,19 @@ div[data-baseweb="textarea"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hero-band:not(.hero-motion-on) *,
-    .hero-band:not(.hero-motion-on) *::before,
-    .hero-band:not(.hero-motion-on) *::after {
+    .hero-band:not(.hero-motion-always) *,
+    .hero-band:not(.hero-motion-always) *::before,
+    .hero-band:not(.hero-motion-always) *::after {
         animation: none !important;
         transition: none !important;
     }
+}
+
+.hero-motion-off *,
+.hero-motion-off *::before,
+.hero-motion-off *::after {
+    animation: none !important;
+    transition: none !important;
 }
 """
 
@@ -1612,11 +1702,14 @@ def setup_page(
         if theme in REVERSED_HEADERS
         else ''
     )
-    motion_class = (
-        ' hero-motion-on'
-        if st.session_state.get('header_motion_override', False)
-        else ''
+    motion_preference = st.session_state.get(
+        'header_motion_preference',
+        'System',
     )
+    motion_class = {
+        'Always on': ' hero-motion-always',
+        'Off': ' hero-motion-off',
+    }.get(motion_preference, '')
     st.markdown(
         f'<div class="hero-band hero-{html.escape(theme)}'
         f'{reverse_class}{motion_class}">'
