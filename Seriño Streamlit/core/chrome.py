@@ -68,52 +68,6 @@ section.stMain {
 
 
 /* ============================================================
-   HEADER BAND
-   ============================================================ */
-
-.site-header {
-    margin-left: calc(50% - 50vw);
-    width: 100vw;
-    background: linear-gradient(90deg, #0b1120, #10244a);
-    border-bottom: 1px solid #1f2d4d;
-}
-
-.sh-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 16px 24px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.sh-logo {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    background: linear-gradient(135deg, #3b82f6, #06b6d4);
-    box-shadow: 0 6px 18px rgba(59,130,246,.35);
-}
-
-.sh-title {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: #fff;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-}
-
-.sh-tag {
-    font-size: .82rem;
-    color: #8fa3c7;
-}
-
-
-/* ============================================================
    FULL-WIDTH NAVIGATION BAR
    ============================================================ */
 
@@ -413,14 +367,6 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
 
 @media (max-width: 640px) {
 
-    .sh-tag {
-        display: none;
-    }
-
-    .sh-inner {
-        padding: 12px 16px;
-    }
-
     .st-key-topnav {
         padding: 4px 6px !important;
     }
@@ -499,22 +445,6 @@ def render_header():
         f'<style>{CHROME_CSS}{motion_override}</style>',
         unsafe_allow_html=True,
     )
-
-    st.markdown(
-        '<div class="site-header">'
-        '<div class="sh-inner">'
-        '<div class="sh-logo">⚙️</div>'
-        '<div>'
-        '<div class="sh-title">The Engineer\'s Hub</div>'
-        '<div class="sh-tag">'
-        'Engineering tools, a Pokédex, chess and more'
-        '</div>'
-        '</div>'
-        '</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-
 
 # ============================================================
 # NAVIGATION
