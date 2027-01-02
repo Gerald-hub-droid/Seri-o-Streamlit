@@ -41,55 +41,75 @@ def gap(px=GAP_PX):
 
 PK_CSS = """
 .pk-overview {
-  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(180px,.85fr);
-  align-items:center; gap:clamp(20px,5vw,64px); position:relative; overflow:hidden;
-  padding:clamp(22px,4vw,38px); margin-bottom:18px;
-  border:1px solid rgba(248,113,113,.24); border-radius:20px;
-  background:radial-gradient(ellipse at 82% 50%,rgba(239,68,68,.12),transparent 43%),
-    linear-gradient(135deg,#111c33,#101a30 62%,#211b34);
-  box-shadow:0 16px 36px rgba(2,6,23,.24);
+  display:flex; align-items:center; gap:18px; position:relative; overflow:hidden;
+  min-height:112px; padding:18px 22px; margin-bottom:18px;
+  border:1px solid #7f1d1d; border-bottom:5px solid #7f1d1d; border-radius:18px 18px 28px 18px;
+  background:linear-gradient(135deg,#ef4444 0%,#dc2626 58%,#b91c1c 100%);
+  box-shadow:0 15px 32px rgba(69,10,10,.28),inset 0 -7px 0 rgba(127,29,29,.22);
 }
-.pk-overview-copy { position:relative; z-index:1; }
-.pk-overview-kicker { color:#fca5a5; font-size:.68rem; font-weight:800;
-  letter-spacing:.15em; text-transform:uppercase; }
-.pk-overview h2 { margin:9px 0; color:#f8fafc; font-size:clamp(1.5rem,3.5vw,2.25rem);
-  font-weight:850; line-height:1.1; letter-spacing:-.035em; }
-.pk-overview h2 span { color:#fb7185; }
-.pk-overview-copy p { max-width:510px; margin:0; color:#b9c6dc; font-size:.9rem; line-height:1.65; }
-.pk-overview-stats { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
-.pk-overview-stat { padding:7px 10px; border:1px solid #33415f; border-radius:9px;
-  color:#dbeafe; background:rgba(8,15,30,.55); font-size:.75rem; white-space:nowrap; }
-.pk-overview-stat strong { color:#fda4af; }
-.pk-orbit { justify-self:center; position:relative; display:grid; place-items:center;
-  width:min(100%,190px); aspect-ratio:1; border:1px solid rgba(248,113,113,.2);
-  border-radius:50%; background:radial-gradient(circle,rgba(239,68,68,.12),transparent 68%);
-  box-shadow:0 0 45px rgba(239,68,68,.1),inset 0 0 24px rgba(167,139,250,.06); }
-.pk-orbit::before,.pk-orbit::after { content:""; position:absolute; border:1px solid rgba(226,232,240,.14); border-radius:50%; }
-.pk-orbit::before { inset:10%; }
-.pk-orbit::after { inset:-8%; border-style:dashed; }
-.pk-ball { position:relative; z-index:1; width:104px; aspect-ratio:1; overflow:hidden;
-  border:7px solid #e2e8f0; border-radius:50%; background:linear-gradient(#ef4444 0 47%,#1e293b 47% 54%,#f8fafc 54%);
-  box-shadow:0 10px 26px rgba(0,0,0,.32),0 0 25px rgba(248,113,113,.24); transform:rotate(-12deg); }
-.pk-ball::before { content:""; position:absolute; left:0; right:0; top:43%; height:14%;
-  border-top:5px solid #1e293b; border-bottom:5px solid #1e293b; background:#f8fafc; }
-.pk-ball span { position:absolute; z-index:2; top:50%; left:50%; width:26px; height:26px;
-  border:5px solid #1e293b; border-radius:50%; background:#f8fafc; transform:translate(-50%,-50%); }
-.pk-orbit-dot { position:absolute; z-index:2; width:8px; height:8px; border-radius:50%;
-  background:#67e8f9; box-shadow:0 0 12px #67e8f9; }
-.pk-orbit-dot.one { top:16%; right:21%; }
-.pk-orbit-dot.two { bottom:20%; left:16%; width:6px; height:6px; background:#fda4af; box-shadow:0 0 12px #fb7185; }
+.pk-overview::after { content:""; position:absolute; right:-34px; bottom:-74px; width:210px; height:210px;
+  border:16px solid rgba(255,255,255,.09); border-radius:50%; }
+.pk-overview-copy { position:relative; z-index:2; min-width:0; }
+.pk-overview-kicker { color:#fee2e2; font-size:.66rem; font-weight:850;
+  letter-spacing:.16em; text-transform:uppercase; }
+.pk-overview h2 { margin:7px 0 4px; color:#fff; font-size:clamp(1.45rem,3vw,2.05rem);
+  font-weight:850; line-height:1.05; letter-spacing:-.035em; }
+.pk-overview h2 span { color:#fde68a; }
+.pk-overview-copy p { max-width:520px; margin:0; color:#fee2e2; font-size:.82rem; line-height:1.55; }
+.pk-overview-lens { position:relative; z-index:2; flex:0 0 76px; width:76px; height:76px;
+  border:7px solid #f8fafc; border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#e0f2fe 0 12%,#38bdf8 13% 36%,#0284c7 37% 65%,#075985 66%);
+  box-shadow:0 0 0 5px #991b1b,0 8px 18px rgba(69,10,10,.35); }
+.pk-overview-lights { position:absolute; z-index:2; left:118px; top:18px; display:flex; gap:7px; }
+.pk-overview-lights i { width:10px; height:10px; border:1px solid rgba(69,10,10,.35); border-radius:50%; }
+.pk-overview-lights i:nth-child(1) { background:#ef4444; }
+.pk-overview-lights i:nth-child(2) { background:#facc15; }
+.pk-overview-lights i:nth-child(3) { background:#22c55e; }
+.pk-overview-stats { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+.pk-overview-stat { padding:5px 8px; border:1px solid rgba(254,226,226,.28); border-radius:7px;
+  color:#fff7ed; background:rgba(127,29,29,.24); font-size:.68rem; white-space:nowrap; }
+.pk-overview-stat strong { color:#fde68a; }
 .pk-search-wrap { margin-bottom: 12px; }
 .pk-search-wrap div[data-baseweb="input"] > div { border-radius:11px; }
-.st-key-pk-search-station {
-  margin-bottom:20px; padding:16px 18px 12px; border:1px solid #263657;
-  border-radius:15px; background:linear-gradient(145deg,#111c33,#0c1426);
+.st-key-pk-device-shell {
+  position:relative; padding:14px; margin:8px 0 18px;
+  border:1px solid #991b1b; border-bottom:7px solid #7f1d1d;
+  border-radius:18px 18px 28px 18px;
+  background:linear-gradient(135deg,#dc2626 0,#b91c1c 52%,#991b1b 100%);
+  box-shadow:0 16px 34px rgba(69,10,10,.28),inset 0 1px 0 rgba(255,255,255,.16);
 }
-.pk-search-title { margin-bottom:2px; color:#e2e8f0; font-size:.9rem; font-weight:800; }
-.pk-search-subtitle { margin:0 0 12px; color:#94a3b8; font-size:.76rem; }
-.pk-favorites-label { margin:4px 2px 7px; color:#94a3b8; font-size:.68rem; font-weight:750;
+.st-key-pk-device-shell > div[data-testid="stVerticalBlock"] {
+  gap:12px;
+}
+.st-key-pk-search-station {
+  position:relative; margin-bottom:20px; padding:18px 18px 14px 88px;
+  border:1px solid #991b1b; border-bottom:5px solid #7f1d1d; border-radius:18px;
+  background:linear-gradient(135deg,#ef4444,#dc2626 72%,#b91c1c);
+  box-shadow:0 14px 30px rgba(69,10,10,.26),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.st-key-pk-search-station::before {
+  content:""; position:absolute; left:18px; top:17px; width:54px; height:54px;
+  border:5px solid #f8fafc; border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#e0f2fe 0 12%,#38bdf8 13% 36%,#0284c7 37% 65%,#075985 66%);
+  box-shadow:0 0 0 4px #991b1b;
+}
+.st-key-pk-search-station::after {
+  content:"●  ●  ●"; position:absolute; left:76px; top:8px; color:#fef3c7;
+  font-size:.55rem; letter-spacing:7px;
+}
+.pk-search-title { margin-bottom:2px; color:#fff; font-size:.9rem; font-weight:850; }
+.pk-search-subtitle { margin:0 0 12px; color:#fee2e2; font-size:.76rem; }
+.pk-favorites-label { margin:4px 2px 7px; color:#fee2e2; font-size:.68rem; font-weight:750;
   letter-spacing:.13em; text-transform:uppercase; }
 .pk-quick-picks { margin-bottom:20px; }
 .pk-quick-picks button { min-height:36px; border-radius:10px; }
+.st-key-pk-search-station button[kind="secondary"],
+.st-key-pk-search-station button[kind="primary"] {
+  border:1px solid #7f1d1d; background:#fee2e2; color:#991b1b; font-weight:800;
+}
+.st-key-pk-search-station div[data-baseweb="input"] > div {
+  border:2px solid #7f1d1d; border-radius:8px; background:#fff7ed;
+}
 .st-key-pk-data-tabs [data-testid="stTabs"] [role="tablist"] {
   gap:6px; border-bottom:1px solid #263657;
 }
@@ -108,18 +128,22 @@ PK_CSS = """
   background:linear-gradient(145deg,#111c33,#0f172a); border:1px solid #263657;
   border-top:2px solid var(--tc); border-radius:14px; padding:20px 18px 18px; margin:12px 0;
 }
-.pk-portrait { text-align:center; padding:22px 20px 24px; margin-bottom:0; border-radius:22px; border:2px solid var(--tc);
-  background:radial-gradient(circle at 50% 34%, var(--tc-glow), rgba(15,23,42,.9) 68%), #0f172a;
-  box-shadow:0 16px 36px rgba(2,6,23,.2),inset 0 1px 0 rgba(255,255,255,.06); }
-.pk-no { text-align:left; font-weight:800; font-size:1.05rem; letter-spacing:.08em; color:#cbd5e1; }
+.pk-portrait { text-align:center; padding:15px 18px 18px; margin-bottom:0;
+  border:8px solid #7f1d1d; border-radius:12px 12px 22px 12px;
+  background:linear-gradient(145deg,#cbd5e1 0 3%,#475569 3% 7%,#dbeafe 7% 94%,#94a3b8 94%);
+  box-shadow:0 10px 24px rgba(69,10,10,.25),inset 0 0 0 3px #1e293b;
+  outline:1px solid #fecaca;
+}
+.pk-no { text-align:left; font-weight:850; font-size:.82rem; letter-spacing:.08em; color:#334155;
+  padding:6px 8px; border-radius:5px; background:rgba(248,250,252,.72); }
 .pk-art { display:block; margin:6px auto 2px; width:100%; max-width:320px; aspect-ratio:1/1; object-fit:contain;
-  filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
-.pk-name { font-size:1.9rem; font-weight:800; color:#fff; margin-top:4px; }
-.pk-genus { color:#cbd5e1; font-size:.92rem; margin-bottom:10px; }
+  filter:drop-shadow(0 8px 10px rgba(15,23,42,.35)); }
+.pk-name { font-size:1.9rem; font-weight:850; color:#1e293b; margin-top:4px; }
+.pk-genus { color:#475569; font-size:.82rem; margin-bottom:10px; }
 .pk-vitals { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
-.pk-vitals div { padding:10px 6px; border-radius:12px; background:rgba(2,6,23,.55); border:1px solid rgba(148,163,184,.25); }
-.pk-vitals span { display:block; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; }
-.pk-vitals b { color:#fff; font-size:1.02rem; }
+.pk-vitals div { padding:8px 5px; border-radius:7px; background:#f8fafc; border:1px solid #94a3b8; }
+.pk-vitals span { display:block; font-size:.64rem; letter-spacing:.08em; text-transform:uppercase; color:#64748b; }
+.pk-vitals b { color:#1e293b; font-size:.95rem; }
 .pk-h { font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#94a3b8; font-weight:700;
   padding-top:4px; margin-bottom:12px; }
 .pk-text { color:#e2e8f0; line-height:1.7; margin:0; }
@@ -141,11 +165,16 @@ PK_CSS = """
 .pk-arrow { font-size:1.9rem; color:#64748b; }
 .pk-cry-label { text-align:center; color:#94a3b8; font-size:.82rem; margin:0; }
 @media (max-width: 650px) {
-  .pk-overview { grid-template-columns:1fr; }
-  .pk-orbit { width:min(62vw,155px); }
-  .pk-ball { width:82px; }
-  .pk-ball span { width:22px; height:22px; }
-  .st-key-pk-search-station { padding:13px 12px 9px; }
+  .pk-overview { align-items:flex-start; min-height:0; padding:16px; }
+  .pk-overview-lens { order:-1; flex-basis:58px; width:58px; height:58px; border-width:5px; }
+  .pk-overview-lights { left:auto; right:14px; top:12px; }
+  .pk-overview-copy { width:100%; }
+  .pk-overview h2 { font-size:1.35rem; }
+  .pk-overview-copy p { font-size:.76rem; }
+  .pk-overview-stat { font-size:.62rem; }
+  .st-key-pk-search-station { padding:68px 12px 9px; }
+  .st-key-pk-search-station::before { left:12px; top:9px; }
+  .st-key-pk-search-station::after { left:72px; top:3px; }
   .st-key-pk-data-tabs [data-testid="stTabs"] [role="tablist"] { gap:2px; }
   .st-key-pk-data-tabs [data-testid="stTabs"] button[role="tab"] { padding:0 7px; font-size:.74rem; }
 }
@@ -304,6 +333,8 @@ def evolution_stages(chain):
 def pokedex_overview(total):
     return (
         '<section class="pk-overview">'
+        '<div class="pk-overview-lights"><i></i><i></i><i></i></div>'
+        '<div class="pk-overview-lens" role="img" aria-label="Blue Pokedex status lens"></div>'
         '<div class="pk-overview-copy">'
         '<div class="pk-overview-kicker">Field guide · Pokédex</div>'
         '<h2>Meet your next <span>favorite.</span></h2>'
@@ -312,10 +343,7 @@ def pokedex_overview(total):
         f'<span class="pk-overview-stat"><strong>{total:,}</strong> species indexed</span>'
         '<span class="pk-overview-stat"><strong>18</strong> elemental types</span>'
         '<span class="pk-overview-stat">Search by name or number</span>'
-        '</div></div>'
-        '<div class="pk-orbit" role="img" aria-label="Poké Ball-inspired Pokédex illustration">'
-        '<span class="pk-orbit-dot one"></span><span class="pk-orbit-dot two"></span>'
-        '<div class="pk-ball"><span></span></div></div></section>'
+        '</div></div></section>'
     )
 
 
@@ -477,51 +505,52 @@ def render_page():
         primary = TYPE_COLORS.get(types[0], '#64748b')
         st.markdown(f'<style>:root{{--tc:{primary};--tc-glow:{primary}99;}}</style>', unsafe_allow_html=True)
 
-        left, right = st.columns([.9, 1.5], gap='large')
-
-        with left:
-            shiny = st.toggle('✨ Shiny', key='pk_shiny')
-            st.markdown(portrait_html(pokemon, species, types, shiny), unsafe_allow_html=True)
-
-            number = species['id']
-            prev_col, next_col = st.columns(2)
-            prev_col.button('◀ Previous', key='pk_prev', on_click=set_query, args=(number - 1,),
-                            disabled=number <= 1, width='stretch')
-            next_col.button('Next ▶', key='pk_next', on_click=set_query, args=(number + 1,),
-                            disabled=number >= len(pokemon_list), width='stretch')
-
-            cry = (pokemon.get('cries') or {}).get('latest')
-            if cry:
-                st.markdown('<p class="pk-cry-label">🔊 Pokémon cry</p>', unsafe_allow_html=True)
-                _, audio_col, _ = st.columns([1, 3, 1])
-                with audio_col:
-                    st.audio(cry)
-
         evolution_url = species.get('evolution_chain', {}).get('url')
         stages = evolution_stages(get_evolution_chain(evolution_url)['chain']) if evolution_url else []
-        with right:
-            with st.container(key="pk-data-tabs"):
-                dex_tab, battle_tab, evolution_tab = st.tabs(
-                    ['📖 Field notes', '⚔️ Battle data', '🔄 Evolution']
-                )
-                with dex_tab:
-                    st.markdown(entry_html(species) + details_html(pokemon, species), unsafe_allow_html=True)
-                with battle_tab:
-                    st.markdown(stats_html(pokemon['stats']) + matchups_html(types), unsafe_allow_html=True)
-                with evolution_tab:
-                    if stages:
-                        st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
-                    family = [m for stage in stages for m in stage if m['name'] != species['name']]
-                    if family:
-                        st.caption('Jump to another member of this evolution family')
-                        cols = st.columns(min(len(family), 6))
-                        for index, member in enumerate(family[:12]):
-                            cols[index % len(cols)].button(
-                                pretty(member['name']), key=f'pk_fam_{member["name"]}', on_click=set_query,
-                                args=(member['name'],), width='stretch',
-                            )
-                    elif not stages:
-                        st.info('Evolution information is not available for this entry.')
+        with st.container(key="pk-device-shell"):
+            left, right = st.columns([.9, 1.5], gap='large')
+
+            with left:
+                shiny = st.toggle('✨ Shiny', key='pk_shiny')
+                st.markdown(portrait_html(pokemon, species, types, shiny), unsafe_allow_html=True)
+
+                number = species['id']
+                prev_col, next_col = st.columns(2)
+                prev_col.button('◀ Previous', key='pk_prev', on_click=set_query, args=(number - 1,),
+                                disabled=number <= 1, width='stretch')
+                next_col.button('Next ▶', key='pk_next', on_click=set_query, args=(number + 1,),
+                                disabled=number >= len(pokemon_list), width='stretch')
+
+                cry = (pokemon.get('cries') or {}).get('latest')
+                if cry:
+                    st.markdown('<p class="pk-cry-label">🔊 Pokémon cry</p>', unsafe_allow_html=True)
+                    _, audio_col, _ = st.columns([1, 3, 1])
+                    with audio_col:
+                        st.audio(cry)
+
+            with right:
+                with st.container(key="pk-data-tabs"):
+                    dex_tab, battle_tab, evolution_tab = st.tabs(
+                        ['📖 Field notes', '⚔️ Battle data', '🔄 Evolution']
+                    )
+                    with dex_tab:
+                        st.markdown(entry_html(species) + details_html(pokemon, species), unsafe_allow_html=True)
+                    with battle_tab:
+                        st.markdown(stats_html(pokemon['stats']) + matchups_html(types), unsafe_allow_html=True)
+                    with evolution_tab:
+                        if stages:
+                            st.markdown(evolution_html(stages, species['name']), unsafe_allow_html=True)
+                        family = [m for stage in stages for m in stage if m['name'] != species['name']]
+                        if family:
+                            st.caption('Jump to another member of this evolution family')
+                            cols = st.columns(min(len(family), 6))
+                            for index, member in enumerate(family[:12]):
+                                cols[index % len(cols)].button(
+                                    pretty(member['name']), key=f'pk_fam_{member["name"]}', on_click=set_query,
+                                    args=(member['name'],), width='stretch',
+                                )
+                        elif not stages:
+                            st.info('Evolution information is not available for this entry.')
     except requests.RequestException:
         st.error('Unable to retrieve Pokémon information. Check your internet connection.')
     except (KeyError, ValueError, IndexError, TypeError):
