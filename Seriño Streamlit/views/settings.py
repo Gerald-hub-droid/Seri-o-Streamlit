@@ -5,6 +5,12 @@ import streamlit as st
 from core.ui import setup_page
 
 
+def _save_header_motion_preference():
+    st.session_state['header_motion_preference'] = (
+        st.session_state['_header_motion_selection']
+    )
+
+
 setup_page(
     'settings',
     'Settings',
@@ -19,11 +25,16 @@ st.write(
     'accessibility setting, always play, or stay still.'
 )
 
+st.session_state.setdefault(
+    '_header_motion_selection',
+    st.session_state.get('header_motion_preference', 'System'),
+)
+
 st.segmented_control(
     'Header animations',
     options=['System', 'Always on', 'Off'],
-    default='System',
-    key='header_motion_preference',
+    key='_header_motion_selection',
+    on_change=_save_header_motion_preference,
     help=(
         'System respects your device’s Reduce Motion preference. '
         'Always on plays the animations regardless of that preference. '

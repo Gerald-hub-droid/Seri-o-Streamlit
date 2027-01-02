@@ -26,6 +26,20 @@ DROPDOWNS = [
     ]),
 ]
 
+NAV_LAMP_POSITIONS = {
+    'home': 5.13,
+    'unit': 16.99,
+    'currency': 16.99,
+    'bmi': 16.99,
+    'periodic_table': 31.73,
+    'flags': 31.73,
+    'chess': 46.79,
+    'pokemon': 46.79,
+    'sudoku': 46.79,
+    'settings': 65.38,
+    'profile': 82.29,
+}
+
 
 # ============================================================
 # SHARED CHROME CSS
@@ -183,7 +197,7 @@ section.stMain {
 .nav-active-lamp {
     position: absolute;
     z-index: 20;
-    top: -62px;
+    top: 0;
     left: 50%;
     width: 36px;
     height: 68px;
@@ -194,7 +208,11 @@ section.stMain {
     filter:
         drop-shadow(0 0 5px var(--lamp-glow))
         drop-shadow(0 0 11px var(--lamp-color));
-    animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both;
+}
+
+.nav-active-lamp.nav-lamp-moving {
+    animation: lamp-arrive .9s cubic-bezier(.22,.72,.24,1) both;
+    --lamp-travel: var(--lamp-shift);
 }
 
 .nav-torch-svg {
@@ -218,7 +236,7 @@ section.stMain {
 }
 
 @keyframes lamp-arrive {
-    from { opacity: 0; translate: 0 30px; }
+    from { opacity: .65; translate: var(--lamp-travel) 13px; }
     to { opacity: 1; translate: 0 0; }
 }
 
@@ -233,6 +251,18 @@ section.stMain {
     .nav-active-lamp,
     .nav-active-lamp * {
         animation: none !important;
+    }
+}
+
+@media (min-width: 1228px) {
+    .nav-active-lamp.nav-lamp-moving {
+        --lamp-travel: var(--lamp-shift-wide);
+    }
+}
+
+@media (max-width: 640px) {
+    .nav-active-lamp.nav-lamp-moving {
+        --lamp-travel: 0px;
     }
 }
 
@@ -422,8 +452,8 @@ def render_header():
     if motion_preference == 'Always on':
         motion_override = """
             @media (prefers-reduced-motion: reduce) {
-                .st-key-topnav .nav-active-lamp {
-                    animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both !important;
+                .st-key-topnav .nav-active-lamp.nav-lamp-moving {
+                    animation: lamp-arrive .9s cubic-bezier(.22,.72,.24,1) both !important;
                 }
                 .st-key-topnav .torch-flame-outer {
                     animation: lamp-flame 1s ease-in-out infinite alternate !important;
@@ -463,9 +493,28 @@ def render_nav(current_page):
         current['key'],
         THEMES['home'],
     )
+    lamp_target = NAV_LAMP_POSITIONS.get(
+        current['key'],
+        NAV_LAMP_POSITIONS['home'],
+    )
+    previous_page = st.session_state.get('header_lamp_page')
+    lamp_source = NAV_LAMP_POSITIONS.get(
+        previous_page,
+        lamp_target,
+    )
+    lamp_delta = lamp_source - lamp_target
+    moving_class = (
+        ' nav-lamp-moving'
+        if previous_page is not None and previous_page != current['key']
+        else ''
+    )
     active_lamp = (
-        '<span class="nav-active-lamp" aria-hidden="true" '
-        f'style="--lamp-color:{lamp_accent};--lamp-glow:{lamp_glow}">'
+        f'<span class="nav-active-lamp{moving_class}" aria-hidden="true" '
+        'style="'
+        f'--lamp-color:{lamp_accent};--lamp-glow:{lamp_glow};'
+        f'--lamp-shift:calc({lamp_delta:.2f}vw + {-lamp_delta * 0.48:.2f}px);'
+        f'--lamp-shift-wide:{lamp_delta * 11.8:.2f}px;'
+        f'left:{lamp_target:.2f}%">'
         '<svg class="nav-torch-svg" viewBox="0 0 80 150" focusable="false">'
         '<defs>'
         '<linearGradient id="torch-wood" x1="0" y1="0" x2="1" y2="0">'
@@ -514,6 +563,7 @@ def render_nav(current_page):
         '</svg>'
         '</span>'
     )
+    st.session_state['header_lamp_page'] = current['key']
 
     with st.container(key='topnav'):
 
@@ -525,13 +575,13 @@ def render_nav(current_page):
             vertical_alignment='center',
         )
 
+        st.markdown(active_lamp, unsafe_allow_html=True)
+
         # HOME
         with cols[0]:
             with st.container(
                 key=f"nav_home_{'on' if current['key'] == 'home' else 'off'}"
             ):
-                if current['key'] == 'home':
-                    st.markdown(active_lamp, unsafe_allow_html=True)
                 st.page_link(
                     home['path'],
                     label='Home',
@@ -550,8 +600,6 @@ def render_nav(current_page):
                 with st.container(
                     key=f"nav_{group_key}_{'on' if active else 'off'}"
                 ):
-                    if active:
-                        st.markdown(active_lamp, unsafe_allow_html=True)
                     with st.popover(
                         label,
                         icon=icon,
@@ -575,8 +623,6 @@ def render_nav(current_page):
                 with st.container(
                     key=f"nav_settings_{'on' if current['key'] == 'settings' else 'off'}"
                 ):
-                    if current['key'] == 'settings':
-                        st.markdown(active_lamp, unsafe_allow_html=True)
                     st.page_link(
                         settings['path'],
                         label=settings['title'],
@@ -597,8 +643,6 @@ def render_nav(current_page):
                 with st.container(
                     key=f"nav_profile_{'on' if current['key'] == 'profile' else 'off'}"
                 ):
-                    if current['key'] == 'profile':
-                        st.markdown(active_lamp, unsafe_allow_html=True)
                     st.page_link(
                         profile['path'],
                         label='Profile',
