@@ -1061,6 +1061,7 @@ div[data-baseweb="textarea"] {
     border-radius: 13px;
     background: rgba(var(--accent-rgb), 0.14);
     font-size: 22px;
+    animation: page-icon-pulse 3.8s ease-in-out infinite;
 }
 
 .hero-heading h1 {
@@ -1148,7 +1149,7 @@ div[data-baseweb="textarea"] {
 .hero-home .home-emblem { border-radius: 34px; transform: rotate(-5deg); }
 .hero-home .home-emblem::before { border-radius: 27px; }
 .hero-home .home-emblem::after { border-radius: 20px; }
-.hero-home .home-emblem span { animation: none; }
+.hero-home .home-emblem span { animation: home-gear 32s linear infinite; }
 .hero-home .hero-page-icon { border-radius: 50%; }
 
 .hero-unit {
@@ -1385,6 +1386,17 @@ div[data-baseweb="textarea"] {
 @keyframes sudoku-hint {
     0%, 100% { filter: brightness(1); }
     50% { filter: brightness(1.45); }
+}
+
+@keyframes page-icon-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 rgba(var(--accent-rgb), 0);
+        filter: brightness(1);
+    }
+    50% {
+        box-shadow: 0 0 20px rgba(var(--accent-rgb), .24);
+        filter: brightness(1.14);
+    }
 }
 
 @media (max-width: 760px) {
