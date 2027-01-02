@@ -1,4 +1,4 @@
-"""Shared look and feel for The Engineer's Hub."""
+"""Shared look and feel for Omnimax."""
 
 import html
 import time
@@ -27,7 +27,7 @@ THEMES = {
 
 PAGE_STORIES = {
     'home': (
-        'THE ENGINEER\'S HUB',
+        'TOOLS · KNOWLEDGE · PLAY',
         'A curious mind needs room to roam: discover practical tools, new ideas, and fresh ways to learn.',
     ),
     'unit': (
@@ -70,8 +70,8 @@ PAGE_STORIES = {
 
 HEADER_ART = {
     'home': (
-        '<div class="home-emblem"><span>⚙</span>'
-        '<i>ENGINEERING<br>DESIGN · IDEAS · IMPACT</i></div>'
+        '<div class="home-emblem"><span>✦</span>'
+        '<i>TOOLS<br>KNOWLEDGE · PLAY</i></div>'
     ),
     'unit': (
         '<div class="measure-ruler"><span class="measure-mark">0</span>'
@@ -1099,35 +1099,6 @@ div[data-baseweb="textarea"] {
     border-color: rgba(248, 250, 252, 0.2);
 }
 
-.hero-ribbons {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    left: calc(46% - 96px);
-    width: 192px;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-    filter: drop-shadow(0 6px 7px rgba(15, 23, 42, 0.16));
-}
-
-.hero-ribbons path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.hero-ribbon-shadow { stroke: rgba(15, 23, 42, 0.14); stroke-width: 82px; }
-.hero-ribbon-base { stroke: #dce2e9; stroke-width: 70px; }
-.hero-ribbon-accent { stroke: var(--accent); stroke-width: 52px; }
-.hero-ribbon-white { stroke: #f8fafc; stroke-width: 38px; }
-.hero-ribbon-accent2 { stroke: var(--accent2); stroke-width: 19px; }
-
-.hero-reversed .hero-ribbons {
-    left: calc(54% - 96px);
-    transform: scaleX(-1);
-}
-
 .hero-pokemon .hero-light {
     background:
         radial-gradient(circle at 50% 36%, rgba(239, 68, 68, 0.15), transparent 50%),
@@ -1153,6 +1124,200 @@ div[data-baseweb="textarea"] {
         linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
         #fafaff;
 }
+
+/* Omnimax page headers each get their own visual language and silhouette. */
+
+.hero-home {
+    min-height: 286px;
+    border-bottom: 3px solid #22d3ee;
+    background: #0b1222;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), 0 100%);
+}
+.hero-home .hero-light {
+    background:
+        radial-gradient(circle at 50% 45%, rgba(34,211,238,.2), transparent 48%),
+        linear-gradient(145deg, #0e2944, #11203c);
+}
+.hero-home .hero-dark {
+    background:
+        radial-gradient(ellipse at 90% 10%, rgba(167,139,250,.2), transparent 40%),
+        linear-gradient(115deg, #111c33, #10172a);
+}
+.hero-home .hero-brand .hb-kicker { color: #67e8f9; }
+.hero-home .hero-brand-note { color: #c4b5fd; }
+.hero-home .home-emblem { border-radius: 34px; transform: rotate(-5deg); }
+.hero-home .home-emblem::before { border-radius: 27px; }
+.hero-home .home-emblem::after { border-radius: 20px; }
+.hero-home .home-emblem span { animation: none; }
+.hero-home .hero-page-icon { border-radius: 50%; }
+
+.hero-unit {
+    min-height: 250px;
+    background: #082f49;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 4% 100%);
+}
+.hero-unit .hero-light {
+    background:
+        linear-gradient(rgba(34,211,238,.1) 1px, transparent 1px) 0 0 / 22px 22px,
+        linear-gradient(90deg, rgba(34,211,238,.1) 1px, transparent 1px) 0 0 / 22px 22px,
+        linear-gradient(135deg, #083344, #0e3a55);
+}
+.hero-unit .hero-dark { background: linear-gradient(115deg, #082f49, #10243d); }
+.hero-unit .hero-heading h1 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hero-unit .hero-page-icon { border-radius: 5px; }
+
+.hero-currency {
+    min-height: 268px;
+    border-bottom: 4px solid #22c55e;
+    background: #062c2b;
+    clip-path: none;
+}
+.hero-currency .hero-light {
+    background:
+        radial-gradient(circle at 48% 48%, rgba(74,222,128,.2), transparent 56%),
+        linear-gradient(145deg, #064e3b, #0b3b3b);
+}
+.hero-currency .hero-dark {
+    background:
+        radial-gradient(ellipse at 95% 10%, rgba(34,211,238,.16), transparent 42%),
+        linear-gradient(115deg, #062c2b, #102a35);
+}
+.hero-currency .hero-page-icon { border-radius: 50%; border-style: double; }
+.hero-currency .hero-copy .hb-story { border-left-style: dashed; }
+
+.hero-bmi {
+    min-height: 254px;
+    border-radius: 0 0 30px 0;
+    background: #431d15;
+    clip-path: none;
+}
+.hero-bmi .hero-light {
+    background:
+        radial-gradient(ellipse at 50% 60%, rgba(251,146,60,.21), transparent 60%),
+        linear-gradient(145deg, #431d15, #51251b);
+}
+.hero-bmi .hero-dark {
+    background:
+        radial-gradient(ellipse at 90% 50%, rgba(239,68,68,.17), transparent 46%),
+        linear-gradient(110deg, #351c20, #1f1b2b);
+}
+.hero-bmi .hero-heading h1 { letter-spacing: -.02em; }
+.hero-bmi .hero-page-icon { border-radius: 50% 50% 8px 50%; }
+
+.hero-periodic_table {
+    min-height: 278px;
+    border-top: 3px solid #a78bfa;
+    background: #161329;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 12px));
+}
+.hero-periodic_table .hero-light {
+    background:
+        linear-gradient(rgba(167,139,250,.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, rgba(167,139,250,.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        radial-gradient(circle at 54% 48%, rgba(124,58,237,.24), transparent 58%),
+        #17152e;
+}
+.hero-periodic_table .hero-dark { background: linear-gradient(120deg, #151329, #10172a); }
+.hero-periodic_table .element-card { transform: rotate(4deg); }
+.hero-periodic_table .hero-page-icon { border-radius: 6px; }
+
+.hero-flags {
+    min-height: 264px;
+    border-bottom: 3px solid #38bdf8;
+    background: #0b2532;
+    clip-path: ellipse(105% 100% at 50% 0%);
+}
+.hero-flags .hero-light {
+    background:
+        radial-gradient(circle at 50% 44%, rgba(56,189,248,.2), transparent 54%),
+        linear-gradient(135deg, #0b3442, #12334a);
+}
+.hero-flags .hero-dark {
+    background:
+        radial-gradient(ellipse at 86% 20%, rgba(45,212,191,.16), transparent 44%),
+        linear-gradient(115deg, #0b2532, #102238);
+}
+.hero-flags .hero-page-icon { border-radius: 50% 50% 50% 8px; }
+
+.hero-chess {
+    min-height: 280px;
+    border-top: 4px solid #d6a86a;
+    background: #221a17;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 94%);
+}
+.hero-chess .hero-light {
+    background:
+        linear-gradient(45deg, rgba(214,168,106,.14) 25%, transparent 25% 75%, rgba(214,168,106,.14) 75%) 0 0 / 40px 40px,
+        linear-gradient(45deg, transparent 25%, rgba(64,42,31,.28) 25% 75%, transparent 75%) 20px 20px / 40px 40px,
+        #33251d;
+}
+.hero-chess .hero-dark {
+    background:
+        radial-gradient(ellipse at 90% 50%, rgba(245,158,11,.12), transparent 46%),
+        linear-gradient(115deg, #251b18, #151722);
+}
+.hero-chess .hero-heading h1 { font-family: Georgia, "Times New Roman", serif; }
+.hero-chess .hero-page-icon { border-radius: 4px; background: rgba(214,168,106,.16); }
+
+.hero-pokemon {
+    min-height: 270px;
+    border: 2px solid #991b1b;
+    border-bottom-width: 8px;
+    border-radius: 22px 22px 34px 22px;
+    background: #b91c1c;
+    clip-path: none;
+}
+.hero-pokemon .hero-light {
+    background:
+        radial-gradient(circle at 50% 40%, rgba(255,255,255,.12), transparent 55%),
+        linear-gradient(145deg, #ef4444, #b91c1c);
+}
+.hero-pokemon .hero-dark {
+    background:
+        radial-gradient(ellipse at 88% 16%, rgba(248,113,113,.2), transparent 38%),
+        linear-gradient(115deg, #991b1b, #3b1728);
+}
+.hero-pokemon .hero-brand .hb-kicker,
+.hero-pokemon .hero-brand-note { color: #fff1f2; }
+.hero-pokemon .hero-heading h1 { font-family: ui-rounded, "Trebuchet MS", sans-serif; }
+.hero-pokemon .hero-page-icon { border: 3px solid #fecaca; border-radius: 50%; background: #dc2626; }
+
+.hero-sudoku {
+    min-height: 260px;
+    border-right: 5px solid #a78bfa;
+    border-radius: 0 0 26px 0;
+    background: #17152e;
+    clip-path: none;
+}
+.hero-sudoku .hero-light {
+    background:
+        linear-gradient(rgba(167,139,250,.1) 1px, transparent 1px) 0 0 / 30px 30px,
+        linear-gradient(90deg, rgba(167,139,250,.1) 1px, transparent 1px) 0 0 / 30px 30px,
+        linear-gradient(rgba(167,139,250,.1) 2px, transparent 2px) 0 0 / 90px 90px,
+        linear-gradient(90deg, rgba(167,139,250,.1) 2px, transparent 2px) 0 0 / 90px 90px,
+        #211d3d;
+}
+.hero-sudoku .hero-dark { background: linear-gradient(115deg, #17152e, #111827); }
+.hero-sudoku .hero-heading h1 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hero-sudoku .hero-page-icon { border-radius: 5px; }
+
+.hero-profile {
+    min-height: 266px;
+    border-bottom: 3px solid #34d399;
+    background: #082b2b;
+    clip-path: ellipse(110% 100% at 50% 0%);
+}
+.hero-profile .hero-light {
+    background:
+        radial-gradient(circle at 50% 45%, rgba(52,211,153,.17), transparent 54%),
+        linear-gradient(145deg, #064e3b, #0b3439);
+}
+.hero-profile .hero-dark {
+    background:
+        radial-gradient(ellipse at 92% 12%, rgba(59,130,246,.16), transparent 43%),
+        linear-gradient(115deg, #082b2b, #111d33);
+}
+.hero-profile .hero-page-icon { border-radius: 14px 14px 14px 4px; }
 
 @keyframes home-orbit {
     to { transform: rotate(360deg); }
@@ -1264,10 +1429,6 @@ div[data-baseweb="textarea"] {
         transform-origin: center;
     }
 
-    .hero-ribbons {
-        display: none;
-    }
-
     .hero-heading h1 {
         font-size: clamp(1.55rem, 7vw, 2rem);
     }
@@ -1338,35 +1499,19 @@ def setup_page(
     )
     kicker, story = PAGE_STORIES.get(
         theme,
-        ('THE ENGINEER\'S HUB', subtitle),
+        ('OMNIMAX', subtitle),
     )
     reverse_class = (
         ' hero-reversed'
         if theme in REVERSED_HEADERS
         else ''
     )
-    ribbons = (
-        '<svg class="hero-ribbons" viewBox="0 0 200 280" '
-        'preserveAspectRatio="none" aria-hidden="true">'
-        '<path class="hero-ribbon-shadow" d="M-24 -24 C78 8 28 54 96 82 '
-        'S160 138 98 168 S66 232 170 304"/>'
-        '<path class="hero-ribbon-base" d="M-24 -24 C78 8 28 54 96 82 '
-        'S160 138 98 168 S66 232 170 304"/>'
-        '<path class="hero-ribbon-accent" d="M-24 -24 C78 8 28 54 96 82 '
-        'S160 138 98 168 S66 232 170 304"/>'
-        '<path class="hero-ribbon-white" d="M-24 -24 C78 8 28 54 96 82 '
-        'S160 138 98 168 S66 232 170 304"/>'
-        '<path class="hero-ribbon-accent2" d="M-24 -24 C78 8 28 54 96 82 '
-        'S160 138 98 168 S66 232 170 304"/>'
-        '</svg>'
-    )
-
     st.markdown(
         f'<div class="hero-band hero-{html.escape(theme)}{reverse_class}">'
         '<div class="hero-light"><div class="hero-brand">'
         f'<div class="hero-art" aria-hidden="true">{HEADER_ART.get(theme, "")}</div>'
         f'<div class="hero-brand-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
-        '<div class="hero-brand-note">THE ENGINEER\'S HUB</div></div>'
+        '<div class="hero-brand-note">OMNIMAX</div></div>'
         '</div></div>'
         '<div class="hero-dark"><div class="hero-copy">'
         f'<div class="hero-heading"><span class="hero-page-icon">{html.escape(icon)}</span>'
@@ -1374,8 +1519,7 @@ def setup_page(
         f'<p class="hb-subtitle">{html.escape(subtitle)}</p>'
         f'<div class="hb-story">{html.escape(story)}</div>'
         f'{f"<div class=pills>{pill_html}</div>" if pill_html else ""}'
-        '</div></div>'
-        f'{ribbons}</div>',
+        '</div></div></div>',
         unsafe_allow_html=True,
     )
 
