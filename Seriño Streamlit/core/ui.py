@@ -1544,9 +1544,9 @@ div[data-baseweb="textarea"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hero-band *,
-    .hero-band *::before,
-    .hero-band *::after {
+    .hero-band:not(.hero-motion-on) *,
+    .hero-band:not(.hero-motion-on) *::before,
+    .hero-band:not(.hero-motion-on) *::after {
         animation: none !important;
         transition: none !important;
     }
@@ -1612,8 +1612,14 @@ def setup_page(
         if theme in REVERSED_HEADERS
         else ''
     )
+    motion_class = (
+        ' hero-motion-on'
+        if st.session_state.get('header_motion_override', False)
+        else ''
+    )
     st.markdown(
-        f'<div class="hero-band hero-{html.escape(theme)}{reverse_class}">'
+        f'<div class="hero-band hero-{html.escape(theme)}'
+        f'{reverse_class}{motion_class}">'
         '<div class="hero-light"><div class="hero-brand">'
         f'<div class="hero-art" aria-hidden="true">{HEADER_ART.get(theme, "")}</div>'
         f'<div class="hero-brand-copy"><div class="hb-kicker">{html.escape(kicker)}</div>'
