@@ -224,7 +224,6 @@ with st.container(key="omnimax-hero"):
             "views/unit_converter.py",
             label="Explore the workspace",
             icon=":material/arrow_forward:",
-            type="primary",
         )
     with right:
         st.markdown('<div class="omni-orbit" aria-hidden="true">✦</div>', unsafe_allow_html=True)
