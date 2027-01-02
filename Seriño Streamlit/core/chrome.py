@@ -5,6 +5,7 @@ import streamlit as st
 
 from core.auth import perform_logout
 from core.site import PAGES, page_by_key, page_by_title
+from core.ui import THEMES
 
 
 # ============================================================
@@ -12,15 +13,15 @@ from core.site import PAGES, page_by_key, page_by_title
 # ============================================================
 
 DROPDOWNS = [
-    ('Tools', ':material/build:', [
+    ('tools', 'Tools', ':material/build:', [
         'unit', 'currency', 'bmi'
     ]),
 
-    ('Reference & Knowledge', ':material/menu_book:', [
+    ('knowledge', 'Reference & Knowledge', ':material/menu_book:', [
         'periodic_table', 'flags'
     ]),
 
-    ('Interests', ':material/interests:', [
+    ('interests', 'Interests', ':material/interests:', [
         'chess', 'pokemon', 'sudoku'
     ]),
 ]
@@ -210,6 +211,115 @@ section.stMain {
     position: relative;
 }
 
+.st-key-nav_home_on,
+.st-key-nav_tools_on,
+.st-key-nav_knowledge_on,
+.st-key-nav_interests_on,
+.st-key-nav_settings_on,
+.st-key-nav_profile_on {
+    position: relative !important;
+}
+
+.st-key-topnav [data-testid="stElementContainer"]:has(.nav-active-lamp) {
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+
+.nav-active-lamp {
+    position: absolute;
+    z-index: 20;
+    top: -46px;
+    left: 50%;
+    width: 28px;
+    height: 46px;
+    display: block;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 0 9px var(--lamp-color));
+    animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both;
+}
+
+.nav-lamp-flame {
+    position: absolute;
+    top: 0;
+    left: 7px;
+    width: 15px;
+    height: 22px;
+    border-radius: 70% 20% 58% 42%;
+    background: linear-gradient(155deg, #fff7cc 4%, var(--lamp-glow) 40%, var(--lamp-color) 88%);
+    box-shadow: 0 0 10px var(--lamp-color), 0 0 23px var(--lamp-glow);
+    transform: rotate(2deg);
+    animation: lamp-flame 1.1s ease-in-out infinite alternate;
+}
+
+.nav-lamp-flame::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    width: 6px;
+    height: 11px;
+    border-radius: 70% 20% 60% 40%;
+    background: #fff8d6;
+    filter: blur(.4px);
+}
+
+.nav-lamp-basket {
+    position: absolute;
+    top: 18px;
+    left: 4px;
+    width: 21px;
+    height: 9px;
+    border: 1px solid color-mix(in srgb, var(--lamp-glow), white 38%);
+    border-radius: 3px 3px 8px 8px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--lamp-color), white 24%), color-mix(in srgb, var(--lamp-color), #111827 60%));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--lamp-color), transparent 35%);
+}
+
+.nav-lamp-basket::before,
+.nav-lamp-basket::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    height: 7px;
+    border-left: 1px solid color-mix(in srgb, var(--lamp-glow), white 32%);
+}
+
+.nav-lamp-basket::before { left: 5px; transform: rotate(-18deg); }
+.nav-lamp-basket::after { right: 5px; transform: rotate(18deg); }
+
+.nav-lamp-stem {
+    position: absolute;
+    top: 26px;
+    left: 13px;
+    width: 2px;
+    height: 15px;
+    border-radius: 2px;
+    background: linear-gradient(var(--lamp-glow), color-mix(in srgb, var(--lamp-color), #111827 35%));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--lamp-color), transparent 38%);
+}
+
+@keyframes lamp-arrive {
+    from { opacity: 0; translate: 0 24px; }
+    to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes lamp-flame {
+    0% { transform: rotate(-5deg) scale(.92, 1.04); }
+    35% { transform: rotate(4deg) scale(1.08, .94); }
+    70% { transform: rotate(-2deg) scale(.96, 1.08); }
+    100% { transform: rotate(5deg) scale(1.04, .98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-active-lamp,
+    .nav-active-lamp * {
+        animation: none !important;
+    }
+}
+
 
 /* ============================================================
    ANGLED NAVIGATION DIVIDERS
@@ -364,13 +474,6 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
         min-width: max-content !important;
     }
 
-    /* Hide only the spacer column, not the Interests dropdown. */
-
-    .st-key-topnav [data-testid="stColumn"]:nth-child(5),
-    .st-key-topnav [data-testid="column"]:nth-child(5) {
-        display: none !important;
-    }
-
     .st-key-topnav [data-testid="stColumn"]::after,
     .st-key-topnav [data-testid="column"]::after {
         display: none !important;
@@ -403,8 +506,32 @@ body:has(.engineering-loader) div[data-testid="stPopoverBody"] {
 
 def render_header():
 
+    motion_preference = st.session_state.get(
+        'header_motion_preference',
+        'System',
+    )
+    motion_override = ''
+    if motion_preference == 'Always on':
+        motion_override = """
+            @media (prefers-reduced-motion: reduce) {
+                .st-key-topnav .nav-active-lamp {
+                    animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both !important;
+                }
+                .st-key-topnav .nav-lamp-flame {
+                    animation: lamp-flame 1.1s ease-in-out infinite alternate !important;
+                }
+            }
+        """
+    elif motion_preference == 'Off':
+        motion_override = """
+            .st-key-topnav .nav-active-lamp,
+            .st-key-topnav .nav-active-lamp * {
+                animation: none !important;
+            }
+        """
+
     st.markdown(
-        f'<style>{CHROME_CSS}</style>',
+        f'<style>{CHROME_CSS}{motion_override}</style>',
         unsafe_allow_html=True,
     )
 
@@ -437,6 +564,18 @@ def render_nav(current_page):
 
     home = page_by_key('home')
     profile = page_by_key('profile')
+    lamp_accent, lamp_glow = THEMES.get(
+        current['key'],
+        THEMES['home'],
+    )
+    active_lamp = (
+        '<span class="nav-active-lamp" aria-hidden="true" '
+        f'style="--lamp-color:{lamp_accent};--lamp-glow:{lamp_glow}">'
+        '<i class="nav-lamp-flame"></i>'
+        '<i class="nav-lamp-basket"></i>'
+        '<i class="nav-lamp-stem"></i>'
+        '</span>'
+    )
 
     with st.container(key='topnav'):
 
@@ -450,7 +589,11 @@ def render_nav(current_page):
 
         # HOME
         with cols[0]:
-            with st.container(key='nav_home'):
+            with st.container(
+                key=f"nav_home_{'on' if current['key'] == 'home' else 'off'}"
+            ):
+                if current['key'] == 'home':
+                    st.markdown(active_lamp, unsafe_allow_html=True)
                 st.page_link(
                     home['path'],
                     label='Home',
@@ -459,7 +602,7 @@ def render_nav(current_page):
                 )
 
         # TOOLS, ENGINEERING AND INTERESTS
-        for col, (label, icon, keys) in zip(
+        for col, (group_key, label, icon, keys) in zip(
             cols[1:4],
             DROPDOWNS,
         ):
@@ -467,8 +610,10 @@ def render_nav(current_page):
 
             with col:
                 with st.container(
-                    key=f"nav_{label.lower()}_{'on' if active else 'off'}"
+                    key=f"nav_{group_key}_{'on' if active else 'off'}"
                 ):
+                    if active:
+                        st.markdown(active_lamp, unsafe_allow_html=True)
                     with st.popover(
                         label,
                         icon=icon,
@@ -492,6 +637,8 @@ def render_nav(current_page):
                 with st.container(
                     key=f"nav_settings_{'on' if current['key'] == 'settings' else 'off'}"
                 ):
+                    if current['key'] == 'settings':
+                        st.markdown(active_lamp, unsafe_allow_html=True)
                     st.page_link(
                         settings['path'],
                         label=settings['title'],
@@ -512,6 +659,8 @@ def render_nav(current_page):
                 with st.container(
                     key=f"nav_profile_{'on' if current['key'] == 'profile' else 'off'}"
                 ):
+                    if current['key'] == 'profile':
+                        st.markdown(active_lamp, unsafe_allow_html=True)
                     st.page_link(
                         profile['path'],
                         label='Profile',
