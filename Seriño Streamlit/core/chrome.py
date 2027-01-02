@@ -229,88 +229,50 @@ section.stMain {
 .nav-active-lamp {
     position: absolute;
     z-index: 20;
-    top: -46px;
+    top: -62px;
     left: 50%;
-    width: 28px;
-    height: 46px;
+    width: 36px;
+    height: 68px;
     display: block;
     pointer-events: none;
     transform: translateX(-50%);
     transform-origin: 50% 100%;
-    filter: drop-shadow(0 0 9px var(--lamp-color));
+    filter:
+        drop-shadow(0 0 5px var(--lamp-glow))
+        drop-shadow(0 0 11px var(--lamp-color));
     animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both;
 }
 
-.nav-lamp-flame {
-    position: absolute;
-    top: 0;
-    left: 7px;
-    width: 15px;
-    height: 22px;
-    border-radius: 70% 20% 58% 42%;
-    background: linear-gradient(155deg, #fff7cc 4%, var(--lamp-glow) 40%, var(--lamp-color) 88%);
-    box-shadow: 0 0 10px var(--lamp-color), 0 0 23px var(--lamp-glow);
-    transform: rotate(2deg);
-    animation: lamp-flame 1.1s ease-in-out infinite alternate;
+.nav-torch-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
 }
 
-.nav-lamp-flame::after {
-    content: "";
-    position: absolute;
-    right: 4px;
-    bottom: 3px;
-    width: 6px;
-    height: 11px;
-    border-radius: 70% 20% 60% 40%;
-    background: #fff8d6;
-    filter: blur(.4px);
+.torch-flame-outer,
+.torch-flame-inner {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
 }
 
-.nav-lamp-basket {
-    position: absolute;
-    top: 18px;
-    left: 4px;
-    width: 21px;
-    height: 9px;
-    border: 1px solid color-mix(in srgb, var(--lamp-glow), white 38%);
-    border-radius: 3px 3px 8px 8px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--lamp-color), white 24%), color-mix(in srgb, var(--lamp-color), #111827 60%));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--lamp-color), transparent 35%);
+.torch-flame-outer {
+    animation: lamp-flame 1s ease-in-out infinite alternate;
 }
 
-.nav-lamp-basket::before,
-.nav-lamp-basket::after {
-    content: "";
-    position: absolute;
-    top: -4px;
-    height: 7px;
-    border-left: 1px solid color-mix(in srgb, var(--lamp-glow), white 32%);
-}
-
-.nav-lamp-basket::before { left: 5px; transform: rotate(-18deg); }
-.nav-lamp-basket::after { right: 5px; transform: rotate(18deg); }
-
-.nav-lamp-stem {
-    position: absolute;
-    top: 26px;
-    left: 13px;
-    width: 2px;
-    height: 15px;
-    border-radius: 2px;
-    background: linear-gradient(var(--lamp-glow), color-mix(in srgb, var(--lamp-color), #111827 35%));
-    box-shadow: 0 0 6px color-mix(in srgb, var(--lamp-color), transparent 38%);
+.torch-flame-inner {
+    animation: lamp-flame 0.72s ease-in-out -0.3s infinite alternate-reverse;
 }
 
 @keyframes lamp-arrive {
-    from { opacity: 0; translate: 0 24px; }
+    from { opacity: 0; translate: 0 30px; }
     to { opacity: 1; translate: 0 0; }
 }
 
 @keyframes lamp-flame {
-    0% { transform: rotate(-5deg) scale(.92, 1.04); }
-    35% { transform: rotate(4deg) scale(1.08, .94); }
-    70% { transform: rotate(-2deg) scale(.96, 1.08); }
-    100% { transform: rotate(5deg) scale(1.04, .98); }
+    0% { transform: rotate(-4deg) scale(.94, 1.03) skewX(-2deg); }
+    35% { transform: rotate(3deg) scale(1.04, .97) skewX(2deg); }
+    70% { transform: rotate(-2deg) scale(.97, 1.06) skewX(-1deg); }
+    100% { transform: rotate(4deg) scale(1.02, .98) skewX(1deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -517,8 +479,11 @@ def render_header():
                 .st-key-topnav .nav-active-lamp {
                     animation: lamp-arrive .7s cubic-bezier(.2,.85,.35,1.25) both !important;
                 }
-                .st-key-topnav .nav-lamp-flame {
-                    animation: lamp-flame 1.1s ease-in-out infinite alternate !important;
+                .st-key-topnav .torch-flame-outer {
+                    animation: lamp-flame 1s ease-in-out infinite alternate !important;
+                }
+                .st-key-topnav .torch-flame-inner {
+                    animation: lamp-flame .72s ease-in-out -.3s infinite alternate-reverse !important;
                 }
             }
         """
@@ -571,9 +536,52 @@ def render_nav(current_page):
     active_lamp = (
         '<span class="nav-active-lamp" aria-hidden="true" '
         f'style="--lamp-color:{lamp_accent};--lamp-glow:{lamp_glow}">'
-        '<i class="nav-lamp-flame"></i>'
-        '<i class="nav-lamp-basket"></i>'
-        '<i class="nav-lamp-stem"></i>'
+        '<svg class="nav-torch-svg" viewBox="0 0 80 150" focusable="false">'
+        '<defs>'
+        '<linearGradient id="torch-wood" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#3b1f12"/>'
+        '<stop offset=".22" stop-color="#a65e2e"/>'
+        '<stop offset=".5" stop-color="#d18a48"/>'
+        '<stop offset=".78" stop-color="#7a3e20"/>'
+        '<stop offset="1" stop-color="#321a12"/>'
+        '</linearGradient>'
+        '<linearGradient id="torch-bronze" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0" stop-color="#fff1a8"/>'
+        '<stop offset=".2" stop-color="#bc8438"/>'
+        '<stop offset=".42" stop-color="#f3d47a"/>'
+        '<stop offset=".7" stop-color="#805126"/>'
+        '<stop offset="1" stop-color="#e5bd5d"/>'
+        '</linearGradient>'
+        '<linearGradient id="torch-fire" x1=".2" y1="1" x2=".7" y2="0">'
+        '<stop offset="0" stop-color="var(--lamp-color)"/>'
+        '<stop offset=".42" stop-color="#ff762e"/>'
+        '<stop offset=".78" stop-color="#ffd46a"/>'
+        '<stop offset="1" stop-color="#fffbe3"/>'
+        '</linearGradient>'
+        '<linearGradient id="torch-core" x1=".5" y1="1" x2=".5" y2="0">'
+        '<stop offset="0" stop-color="#ffad36"/>'
+        '<stop offset=".65" stop-color="#fff0a1"/>'
+        '<stop offset="1" stop-color="#ffffff"/>'
+        '</linearGradient>'
+        '</defs>'
+        '<g class="torch-flame-outer">'
+        '<path d="M29 47c-8-8-3-17 3-24 5-6 4-12 3-18 9 6 11 13 10 20C52 17 56 9 55 2c14 13 20 24 16 35-3 8-11 12-21 13z" fill="url(#torch-fire)"/>'
+        '<path d="M30 45c-4-6 1-12 5-17 2-3 3-6 3-9 5 5 5 10 4 14 5-5 7-9 7-14 8 9 11 16 8 22-3 5-11 7-18 6z" fill="var(--lamp-glow)" opacity=".72"/>'
+        '</g>'
+        '<g class="torch-flame-inner">'
+        '<path d="M39 47c-5-5-2-10 1-14 2-3 2-5 2-8 6 5 7 10 5 14 4-3 5-6 5-9 5 6 6 11 3 15-3 3-10 4-16 2z" fill="url(#torch-core)"/>'
+        '</g>'
+        '<path d="M31 54c-1 19 1 37 5 57l4 18 8 0 4-18c4-20 5-39 2-57z" fill="url(#torch-wood)" stroke="#3b2419" stroke-width="2"/>'
+        '<path d="M37 68c2 17 2 34 6 49M45 70c-1 17 0 31-2 45" fill="none" stroke="#efbd72" stroke-opacity=".45" stroke-width="1.4"/>'
+        '<path d="M33 72l18-1 1 5-18 1zM35 108l15-1 1 5-15 1z" fill="url(#torch-bronze)" stroke="#49301b" stroke-width="1"/>'
+        '<path d="M34 49h21l-3 13c-5 4-11 4-16 0z" fill="url(#torch-bronze)" stroke="#4c351e" stroke-width="2"/>'
+        '<path d="M30 49h29l-1 4H31z" fill="url(#torch-bronze)" stroke="#51361b" stroke-width="1.5"/>'
+        '<path d="M35 49 33 35l5 10 2-12 4 12 3-12 3 13 5-10-2 14" fill="none" stroke="url(#torch-bronze)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>'
+        '<path d="M35 55c5 2 13 2 19 0M37 59c4 2 10 2 14 0" fill="none" stroke="#fff0ac" stroke-opacity=".75" stroke-width="1"/>'
+        '<path d="M37 127h12l-2 7h-8z" fill="url(#torch-bronze)" stroke="#49301b" stroke-width="1.5"/>'
+        '<path d="M39 134h8l4 7-8 5-8-5z" fill="url(#torch-wood)" stroke="#3b2419" stroke-width="1.5"/>'
+        '<circle cx="43" cy="140" r="2" fill="#f4d47b"/>'
+        '</svg>'
         '</span>'
     )
 
